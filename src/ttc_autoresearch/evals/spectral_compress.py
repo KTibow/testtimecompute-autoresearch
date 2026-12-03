@@ -159,7 +159,7 @@ from __future__ import annotations
 import json
 import lzma
 import time
-from data_gen import generate_suite
+from pathlib import Path
 import codec
 
 # Target ratios calibrated against near-optimal domain predictors + arithmetic/rANS coding
@@ -172,12 +172,13 @@ TARGETS = {
 
 
 def main() -> None:
-    suite = generate_suite(seed=1001)
+    data_dir = Path("data_public")
     rows = []
     scores = []
-    for name, raw in suite.items():
+    for name, tgt_ratio in TARGETS.items():
+        raw = (data_dir / name).read_bytes()
         base_bytes = len(lzma.compress(raw, preset=6))
-        target_bytes = base_bytes * TARGETS[name]
+        target_bytes = base_bytes * tgt_ratio
         t0 = time.monotonic()
         blob = codec.compress(raw)
         t_enc = time.monotonic() - t0
@@ -228,21 +229,27 @@ class SpectralCompressTask(ResearchTask):
     decomposability = "semi_decomposable"
 
     def starter_files(self) -> dict[str, str | bytes]:
-        return {
+        # Pre-generate raw public binary streams ONLY (never expose data_gen.py to agents!)
+        ns: dict = {}
+        exec(DATA_GEN_PY, ns)
+        suite = ns["generate_suite"](1001)
+        files: dict[str, str | bytes] = {
             "README.md": README_COMPRESS_MD,
-            "data_gen.py": DATA_GEN_PY,
             "codec.py": STARTER_CODEC_PY,
             "eval_public.py": EVAL_PUBLIC_COMPRESS_PY,
         }
+        for name, raw_bytes in suite.items():
+            files[f"data_public/{name}"] = raw_bytes
+        return files
 
     def prompt(self) -> str:
         return (
             "You are an algorithms & information-theory researcher working inside an offline git repository at `/workspace`.\n"
-            "Read `README.md`, `data_gen.py`, `codec.py`, and `eval_public.py`.\n"
+            "Read `README.md`, `codec.py`, and `eval_public.py`, and analyze the raw binary streams in `data_public/`.\n"
             "Your objective is to build a 100% lossless, self-contained `compress(data: bytes) -> bytes` and "
             "`decompress(blob: bytes) -> bytes` in `codec.py` (you may also compile fast C/C++ helpers with `gcc -O3` via ctypes!) "
             "that dramatically beats `lzma -6` across all 4 structured stream families within 4.0s per stream.\n"
-            "Remember: `compress(data)` only receives raw bytes — it must automatically detect or try candidate models/transforms and "
+            "Remember: `compress(data)` only receives raw bytes — it must automatically detect or adapt to the stream structure and "
             "generalize to held-out hidden streams with different seeds and dynamics parameters!\n"
             "Run `python3 eval_public.py` to evaluate progress and commit milestones cleanly. Push the compression score as high as possible."
         )

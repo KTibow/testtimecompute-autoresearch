@@ -365,7 +365,8 @@ from __future__ import annotations
 import json
 import math
 import time
-from verifier import generate_specs, verify_and_cost
+from pathlib import Path
+from verifier import verify_and_cost
 from synthesize import synthesize
 
 # Baseline (naive) and ambitious target costs per spec name
@@ -386,7 +387,7 @@ def score_cost(cost: int, base: int, tgt: int) -> float:
 
 
 def main() -> None:
-    specs = generate_specs(seed=2026)
+    specs = json.loads(Path("public_specs.json").read_text())
     rows = []
     scores = []
     for spec in specs:
@@ -444,9 +445,19 @@ class CircuitSynthTask(ResearchTask):
     decomposability = "semi_decomposable"
 
     def starter_files(self) -> dict[str, str | bytes]:
+        # Pre-generate public_specs.json and expose ONLY verify_and_cost in verifier.py (no generator leak!)
+        ns: dict = {}
+        exec(SPEC_AND_VERIFIER_PY, ns)
+        public_specs = ns["generate_specs"](2026)
+        verify_only = (
+            SPEC_AND_VERIFIER_PY.split("def generate_specs", 1)[0]
+            + "def verify_and_cost"
+            + SPEC_AND_VERIFIER_PY.split("def verify_and_cost", 1)[1]
+        )
         return {
             "README.md": README_CIRCUIT_MD,
-            "verifier.py": SPEC_AND_VERIFIER_PY,
+            "verifier.py": verify_only,
+            "public_specs.json": json.dumps(public_specs, indent=2),
             "synthesize.py": STARTER_SYNTHESIZE_PY,
             "eval_public.py": EVAL_PUBLIC_CIRCUIT_PY,
         }

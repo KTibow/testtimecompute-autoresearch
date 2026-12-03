@@ -446,6 +446,97 @@ class InferHubClient:
             raw_message=msg,
         )
 
+    def _stream_chat_once(
+        self,
+        model: str,
+        hdrs: dict[str, str],
+        payload: dict[str, Any],
+        read_idle_timeout_s: float = 75.0,
+    ) -> tuple[int, Any, float]:
+        """Execute one streaming SSE chat completion; detects hung upstreams quickly while allowing long CoTs."""
+        t0 = time.monotonic()
+        timeout = httpx.Timeout(connect=20.0, write=30.0, read=read_idle_timeout_s, pool=30.0)
+        with httpx.Client(timeout=timeout) as client:
+            with client.stream("POST", f"{INFERENCE_BASE}/v1/chat/completions", headers=hdrs, json=payload) as r:
+                if r.status_code != 200:
+                    body_bytes = r.read()
+                    body_text = body_bytes.decode(errors="replace")[:1000]
+                    return r.status_code, (body_text, dict(r.headers)), time.monotonic() - t0
+
+                content_parts: list[str] = []
+                reasoning_parts: list[str] = []
+                tool_calls_map: dict[int, dict[str, Any]] = {}
+                finish_reason: str | None = None
+                model_returned: str | None = None
+                usage_raw: dict[str, Any] = {}
+
+                for raw_line in r.iter_lines():
+                    if not raw_line:
+                        continue
+                    line = raw_line.strip()
+                    if line.startswith(":"):
+                        # InferHub ': heartbeat' comment while waiting in sticky queue
+                        continue
+                    if not line.startswith("data:"):
+                        continue
+                    data_str = line[5:].strip()
+                    if data_str == "[DONE]":
+                        break
+                    try:
+                        chunk = json.loads(data_str)
+                    except json.JSONDecodeError:
+                        continue
+                    if chunk.get("model"):
+                        model_returned = chunk["model"]
+                    if chunk.get("usage"):
+                        usage_raw = chunk["usage"]
+                    choices = chunk.get("choices") or []
+                    if not choices:
+                        continue
+                    c0 = choices[0]
+                    if c0.get("finish_reason"):
+                        finish_reason = c0["finish_reason"]
+                    delta = c0.get("delta") or {}
+                    if delta.get("content"):
+                        content_parts.append(delta["content"])
+                    rc = delta.get("reasoning_content")
+                    if rc is None and "reasoning" in delta:
+                        rc = delta.get("reasoning")
+                    if rc:
+                        reasoning_parts.append(rc)
+                    for tc_delta in delta.get("tool_calls") or []:
+                        idx = int(tc_delta.get("index", 0))
+                        entry = tool_calls_map.setdefault(
+                            idx,
+                            {
+                                "id": tc_delta.get("id") or f"call_{idx}",
+                                "type": tc_delta.get("type") or "function",
+                                "function": {"name": "", "arguments": ""},
+                            },
+                        )
+                        if tc_delta.get("id"):
+                            entry["id"] = tc_delta["id"]
+                        if tc_delta.get("type"):
+                            entry["type"] = tc_delta["type"]
+                        fn = tc_delta.get("function") or {}
+                        if fn.get("name"):
+                            entry["function"]["name"] += fn["name"]
+                        if fn.get("arguments"):
+                            entry["function"]["arguments"] += fn["arguments"]
+
+                dt = time.monotonic() - t0
+                msg: dict[str, Any] = {"role": "assistant", "content": "".join(content_parts)}
+                if reasoning_parts:
+                    msg["reasoning_content"] = "".join(reasoning_parts)
+                if tool_calls_map:
+                    msg["tool_calls"] = [tool_calls_map[i] for i in sorted(tool_calls_map)]
+                assembled = {
+                    "model": model_returned,
+                    "choices": [{"message": msg, "finish_reason": finish_reason}],
+                    "usage": usage_raw,
+                }
+                return 200, assembled, dt
+
     def chat(
         self,
         model: str,
@@ -459,8 +550,9 @@ class InferHubClient:
         max_tokens: int | None = None,
         session_id: str | None = None,
         max_retries: int = 6,
+        stream: bool = True,
     ) -> LLMResponse:
-        """Synchronous chat completion with strict reasoning mode, route pinning, and retry logic."""
+        """Synchronous chat completion with streaming SSE, strict reasoning mode, route pinning, and retries."""
         if "/" not in model:
             raise ValueError(
                 f"Model {model!r} is an unpinned alias! Always pin explicit <prefix>/<model> routes."
@@ -470,8 +562,10 @@ class InferHubClient:
         payload: dict[str, Any] = {
             "model": model,
             "messages": messages,
-            "stream": False,
+            "stream": stream,
         }
+        if stream:
+            payload["stream_options"] = {"include_usage": True}
         if reasoning_effort is not None:
             payload["reasoning_effort"] = reasoning_effort
         if tools:
@@ -487,34 +581,40 @@ class InferHubClient:
 
         last_err: Exception | None = None
         for attempt in range(max_retries):
-            t0 = time.monotonic()
             try:
-                with httpx.Client(timeout=self.timeout_s) as client:
-                    r = client.post(f"{INFERENCE_BASE}/v1/chat/completions", headers=hdrs, json=payload)
-                dt = time.monotonic() - t0
+                if stream:
+                    status, result, dt = self._stream_chat_once(model, hdrs, payload, read_idle_timeout_s=75.0)
+                    if status == 200:
+                        return self._parse_response(model, result, dt)
+                    body_text, resp_headers = result
+                else:
+                    t0 = time.monotonic()
+                    with httpx.Client(timeout=self.timeout_s) as client:
+                        r = client.post(f"{INFERENCE_BASE}/v1/chat/completions", headers=hdrs, json=payload)
+                    dt = time.monotonic() - t0
+                    if r.status_code == 200:
+                        return self._parse_response(model, r.json(), dt)
+                    status = r.status_code
+                    body_text = r.text[:1000]
+                    resp_headers = dict(r.headers)
 
-                if r.status_code == 200:
-                    return self._parse_response(model, r.json(), dt)
-
-                body_text = r.text[:1000]
                 try:
-                    body_json = r.json()
+                    body_json = json.loads(body_text)
                 except Exception:
                     body_json = body_text
 
                 # Retryable transient errors
-                if r.status_code in (429, 500, 502, 503, 504):
-                    retry_after = r.headers.get("Retry-After")
+                if status in (429, 500, 502, 503, 504):
+                    retry_after = resp_headers.get("Retry-After") or resp_headers.get("retry-after")
                     wait = float(retry_after) if retry_after and retry_after.replace(".", "", 1).isdigit() else min(30.0, 2.0 ** attempt)
                     time.sleep(max(1.0, min(wait, 45.0)))
-                    last_err = InferHubError(r.status_code, body_text, body_json)
+                    last_err = InferHubError(status, body_text, body_json)
                     continue
 
-                # Non-retryable (400 unsupported_reasoning_effort, 402 insufficient_balance, 422 no_provider_under_bid, etc.)
-                raise InferHubError(r.status_code, body_text, body_json)
+                raise InferHubError(status, body_text, body_json)
             except (httpx.TimeoutException, httpx.TransportError) as e:
                 last_err = e
-                time.sleep(min(30.0, 2.0 ** attempt))
+                time.sleep(min(25.0, 2.0 ** attempt))
 
         raise RuntimeError(f"Failed after {max_retries} retries on {model}: {last_err}")
 
