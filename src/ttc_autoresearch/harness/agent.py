@@ -306,6 +306,7 @@ def run_agent_session(
                 reasoning_effort=reasoning_effort,
                 strict_reasoning=True,
                 tools=dispatcher.schemas,
+                max_tokens=32768,
                 session_id=session_id,
             )
         except SpendLimitExceeded as e:
@@ -321,9 +322,13 @@ def run_agent_session(
         turn += 1
 
         # Build assistant message faithfully preserving reasoning_content for DeepSeek V4.1 Flash 1017!
+        # CRITICAL: On ds/deepseek-flash, omitting reasoning_content on Turn 0 disables thinking for all later turns;
+        # always send "" when reasoning_effort != "none" and resp.reasoning_content is None.
         asst_msg: dict[str, Any] = {"role": "assistant", "content": resp.content or ""}
         if resp.reasoning_content is not None:
             asst_msg["reasoning_content"] = resp.reasoning_content
+        elif reasoning_effort and reasoning_effort != "none" and "deepseek" in model.lower():
+            asst_msg["reasoning_content"] = ""
         if resp.tool_calls:
             asst_msg["tool_calls"] = resp.tool_calls
         messages.append(asst_msg)

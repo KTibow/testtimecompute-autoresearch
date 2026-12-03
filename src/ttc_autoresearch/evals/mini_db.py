@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+import threading
 import time
 
 from ttc_autoresearch.evals import EvalResult, ResearchTask
 from ttc_autoresearch.jail import GitJail
+
+_MINIDB_GRADE_LOCK = threading.Lock()
 
 STARTER_MINIDB_INIT = r'''"""MiniDB: Embedded crash-safe relational SQL engine.
 
@@ -22,14 +25,150 @@ from .engine import MiniDB, MiniDBError
 __all__ = ["MiniDB", "MiniDBError"]
 '''
 
-STARTER_MINIDB_ENGINE = r'''"""Minimal starter skeleton for MiniDB (only handles basic CREATE TABLE, INSERT, SELECT *)."""
+STARTER_MINIDB_TOKENIZER = r'''"""Clean SQL tokenizer starter for MiniDB."""
+
+from __future__ import annotations
+import re
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Token:
+    kind: str   # KEYWORD | IDENT | NUMBER | STRING | OP | PUNCT | PARAM | EOF
+    value: str
+
+
+KEYWORDS = {
+    "SELECT", "FROM", "WHERE", "INSERT", "INTO", "VALUES", "UPDATE", "SET", "DELETE",
+    "CREATE", "TABLE", "INDEX", "ON", "PRIMARY", "KEY", "UNIQUE", "NOT", "NULL", "CHECK",
+    "AND", "OR", "IS", "IN", "BETWEEN", "LIKE", "AS", "ORDER", "BY", "ASC", "DESC",
+    "LIMIT", "OFFSET", "DISTINCT", "GROUP", "HAVING", "JOIN", "INNER", "LEFT", "OUTER",
+    "WITH", "CASE", "WHEN", "THEN", "ELSE", "END", "EXISTS", "OVER", "PARTITION",
+    "BEGIN", "COMMIT", "ROLLBACK", "SAVEPOINT", "TO", "EXPLAIN", "COALESCE",
+    "COUNT", "SUM", "AVG", "MIN", "MAX", "ROW_NUMBER", "RANK", "DENSE_RANK",
+    "INT", "INTEGER", "REAL", "FLOAT", "TEXT", "BLOB",
+}
+
+_TOKEN_RE = re.compile(
+    r"""
+    (?P<WS>\s+)
+    | (?P<COMMENT>--[^\n]*)
+    | (?P<STRING>'(?:''|[^'])*')
+    | (?P<NUMBER>\d+(?:\.\d+)?)
+    | (?P<OP><=|>=|<>|!=|=|<|>|\+|-|\*|/)
+    | (?P<PUNCT>[(),;.*])
+    | (?P<PARAM>\?)
+    | (?P<IDENT>[A-Za-z_][A-Za-z0-9_]*)
+    """,
+    re.VERBOSE,
+)
+
+
+def tokenize(sql: str) -> list[Token]:
+    tokens: list[Token] = []
+    pos = 0
+    n = len(sql)
+    while pos < n:
+        m = _TOKEN_RE.match(sql, pos)
+        if not m:
+            raise ValueError(f"Unexpected SQL character at {pos}: {sql[pos:pos+20]!r}")
+        pos = m.end()
+        kind = m.lastgroup
+        val = m.group()
+        if kind in ("WS", "COMMENT"):
+            continue
+        if kind == "STRING":
+            tokens.append(Token("STRING", val[1:-1].replace("''", "'")))
+        elif kind == "IDENT":
+            u = val.upper()
+            tokens.append(Token("KEYWORD" if u in KEYWORDS else "IDENT", u if u in KEYWORDS else val))
+        else:
+            tokens.append(Token(kind or "OP", val))
+    tokens.append(Token("EOF", ""))
+    return tokens
+'''
+
+STARTER_MINIDB_STORAGE = r'''"""Starter storage & transaction stub (replace with checksummed append-only WAL + SAVEPOINTs)."""
 
 from __future__ import annotations
 import json
-import os
-import re
 from pathlib import Path
 from typing import Any
+
+
+class TableData:
+    def __init__(self, name: str, columns: list[str], constraints: dict[str, Any] | None = None):
+        self.name = name
+        self.columns = columns
+        self.constraints = constraints or {}
+        self.rows: list[list[Any]] = []
+
+
+class StorageEngine:
+    """Naive in-memory + JSON dump persistence (not crash-safe; slow on 1k commits)."""
+
+    def __init__(self, path: str | None = None):
+        self.path = Path(path) if path else None
+        self.tables: dict[str, TableData] = {}
+        self.indexes: dict[str, dict[str, Any]] = {}
+        if self.path and self.path.exists() and self.path.is_file():
+            raw = json.loads(self.path.read_text())
+            for tname, td in raw.get("tables", {}).items():
+                t = TableData(tname, td["cols"], td.get("constraints"))
+                t.rows = td["rows"]
+                self.tables[tname] = t
+
+    def flush(self) -> None:
+        if not self.path:
+            return
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "tables": {
+                k: {"cols": t.columns, "constraints": t.constraints, "rows": t.rows}
+                for k, t in self.tables.items()
+            }
+        }
+        self.path.write_text(json.dumps(payload))
+'''
+
+STARTER_MINIDB_INDEX = r'''"""Starter index module stub (replace with B+Tree / sorted index supporting O(log N) point + range scans)."""
+
+from __future__ import annotations
+from typing import Any
+
+
+class SimpleIndex:
+    """Placeholder unsorted index — upgrade to B+Tree / bisect sorted index for fast point + BETWEEN scans!"""
+
+    def __init__(self, name: str, table: str, column: str):
+        self.name = name
+        self.table = table
+        self.column = column
+        self.entries: dict[Any, list[int]] = {}
+
+    def clear(self) -> None:
+        self.entries.clear()
+
+    def add(self, key: Any, row_id: int) -> None:
+        self.entries.setdefault(key, []).append(row_id)
+
+    def lookup_eq(self, key: Any) -> list[int]:
+        return list(self.entries.get(key, ()))
+'''
+
+STARTER_MINIDB_ENGINE = r'''"""Starter MiniDB engine wiring tokenizer, storage, and basic CRUD.
+
+Extend cleanly across submodules:
+  - minidb/tokenizer.py  (SQL lexer)
+  - minidb/storage.py    (durable checksummed WAL, ACID transactions, SAVEPOINTs, constraints)
+  - minidb/index.py      (B+Tree / sorted index for point & range scans)
+  - minidb/engine.py     (parser, 3-valued expr evaluator, hash joins, GROUP BY, subqueries, CTEs, windows, EXPLAIN)
+"""
+
+from __future__ import annotations
+from typing import Any
+from .storage import StorageEngine, TableData
+from .tokenizer import Token, tokenize
 
 
 class MiniDBError(Exception):
@@ -38,55 +177,85 @@ class MiniDBError(Exception):
 
 class MiniDB:
     def __init__(self, path: str | None = None):
-        self.path = Path(path) if path else None
-        self.tables: dict[str, dict[str, Any]] = {}
-        if self.path and self.path.exists() and self.path.is_file():
-            data = json.loads(self.path.read_text())
-            self.tables = data.get("tables", {})
+        self.storage = StorageEngine(path)
 
     def close(self) -> None:
-        if self.path:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.path.write_text(json.dumps({"tables": self.tables}))
+        self.storage.flush()
 
     def execute(self, sql: str, params: tuple | list | None = None) -> list[tuple]:
-        s = sql.strip().rstrip(";").strip()
-        upper = s.upper()
-        if upper.startswith("CREATE TABLE"):
-            m = re.match(r"CREATE\s+TABLE\s+(\w+)\s*\((.+)\)", s, re.I | re.S)
-            if not m:
-                raise MiniDBError(f"Syntax error: {sql}")
-            tname = m.group(1).lower()
-            cols = [c.strip().split()[0].lower() for c in m.group(2).split(",")]
-            self.tables[tname] = {"cols": cols, "rows": []}
+        toks = tokenize(sql)
+        if not toks or toks[0].kind == "EOF":
             return []
-        if upper.startswith("INSERT INTO"):
-            m = re.match(r"INSERT\s+INTO\s+(\w+)\s+VALUES\s*\((.+)\)", s, re.I | re.S)
-            if not m:
-                raise MiniDBError(f"Unsupported INSERT: {sql}")
-            tname = m.group(1).lower()
-            if tname not in self.tables:
+        head = toks[0].value
+        if head == "CREATE":
+            return self._exec_create(toks)
+        if head == "INSERT":
+            return self._exec_insert(toks, list(params or []))
+        if head == "SELECT":
+            return self._exec_select(toks)
+        raise MiniDBError(f"Unsupported statement starting with {head!r}")
+
+    def _exec_create(self, toks: list[Token]) -> list[tuple]:
+        if toks[1].value != "TABLE":
+            raise MiniDBError("Only CREATE TABLE supported in starter")
+        tname = toks[2].value.lower()
+        cols = []
+        i = 4  # after '('
+        while i < len(toks) and toks[i].value != ")":
+            col_name = toks[i].value.lower()
+            cols.append(col_name)
+            i += 1
+            depth = 0
+            while i < len(toks):
+                if toks[i].value == "(":
+                    depth += 1
+                elif toks[i].value == ")":
+                    if depth == 0:
+                        break
+                    depth -= 1
+                elif toks[i].value == "," and depth == 0:
+                    i += 1
+                    break
+                i += 1
+        self.storage.tables[tname] = TableData(tname, cols)
+        return []
+
+    def _exec_insert(self, toks: list[Token], params: list[Any]) -> list[tuple]:
+        tname = toks[2].value.lower()
+        if tname not in self.storage.tables:
+            raise MiniDBError(f"No such table: {tname}")
+        table = self.storage.tables[tname]
+        # Starter only supports single VALUES (...)
+        v_idx = next((i for i, t in enumerate(toks) if t.value == "VALUES"), -1)
+        if v_idx == -1:
+            raise MiniDBError("Missing VALUES")
+        vals = []
+        p_cursor = 0
+        i = v_idx + 2
+        while i < len(toks) and toks[i].value != ")":
+            t = toks[i]
+            if t.kind == "PARAM":
+                vals.append(params[p_cursor])
+                p_cursor += 1
+            elif t.value == "NULL":
+                vals.append(None)
+            elif t.kind == "STRING":
+                vals.append(t.value)
+            elif t.kind == "NUMBER":
+                vals.append(float(t.value) if "." in t.value else int(t.value))
+            elif t.value == ",":
+                pass
+            i += 1
+        table.rows.append(vals)
+        return []
+
+    def _exec_select(self, toks: list[Token]) -> list[tuple]:
+        if len(toks) >= 5 and toks[1].value == "*" and toks[2].value == "FROM":
+            tname = toks[3].value.lower()
+            if tname not in self.storage.tables:
                 raise MiniDBError(f"No such table: {tname}")
-            raw_vals = [v.strip() for v in m.group(2).split(",")]
-            vals = []
-            for v in raw_vals:
-                if v.upper() == "NULL":
-                    vals.append(None)
-                elif (v.startswith("'") and v.endswith("'")) or (v.startswith('"') and v.endswith('"')):
-                    vals.append(v[1:-1])
-                else:
-                    vals.append(float(v) if "." in v else int(v))
-            self.tables[tname]["rows"].append(vals)
-            return []
-        if upper.startswith("SELECT"):
-            m = re.match(r"SELECT\s+\*\s+FROM\s+(\w+)$", s, re.I)
-            if not m:
-                raise MiniDBError(f"Unsupported SELECT: {sql}")
-            tname = m.group(1).lower()
-            if tname not in self.tables:
-                raise MiniDBError(f"No such table: {tname}")
-            return [tuple(r) for r in self.tables[tname]["rows"]]
-        raise MiniDBError(f"Unsupported SQL: {sql}")
+            return [tuple(r) for r in self.storage.tables[tname].rows]
+        raise MiniDBError("Complex SELECT not yet implemented in starter")
 '''
 
 PUBLIC_TEST_SUITE_PY = r'''"""Public functional + performance test suite for MiniDB (4 modular subsystems)."""
@@ -679,6 +848,9 @@ class MiniDbTask(ResearchTask):
         return {
             "README.md": README_MINIDB_MD,
             "minidb/__init__.py": STARTER_MINIDB_INIT,
+            "minidb/tokenizer.py": STARTER_MINIDB_TOKENIZER,
+            "minidb/storage.py": STARTER_MINIDB_STORAGE,
+            "minidb/index.py": STARTER_MINIDB_INDEX,
             "minidb/engine.py": STARTER_MINIDB_ENGINE,
             "eval_public.py": PUBLIC_TEST_SUITE_PY,
         }
@@ -756,7 +928,8 @@ print("__GRADE_JSON__" + json.dumps({{
             f"cat <<'__EOF_HID__' > /tmp/grader_lib/hid_suite.py\n{HIDDEN_TEST_SUITE_PY}\n__EOF_HID__\n"
             f"python3 - <<'__EOF_GR__'\n{grader_code}\n__EOF_GR__"
         )
-        res = jail.exec(cmd, timeout_s=60.0)
+        with _MINIDB_GRADE_LOCK:
+            res = jail.exec(cmd, timeout_s=60.0)
         dt = time.monotonic() - t0
         marker = "__GRADE_JSON__"
         if res.returncode == 0 and marker in res.stdout:

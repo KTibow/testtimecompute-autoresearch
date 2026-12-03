@@ -583,7 +583,7 @@ class InferHubClient:
         for attempt in range(max_retries):
             try:
                 if stream:
-                    status, result, dt = self._stream_chat_once(model, hdrs, payload, read_idle_timeout_s=75.0)
+                    status, result, dt = self._stream_chat_once(model, hdrs, payload, read_idle_timeout_s=90.0)
                     if status == 200:
                         return self._parse_response(model, result, dt)
                     body_text, resp_headers = result

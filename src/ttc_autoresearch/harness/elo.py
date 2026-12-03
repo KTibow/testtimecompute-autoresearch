@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import concurrent.futures
 import json
 import math
 import random
@@ -157,17 +158,19 @@ def run_elo_tournament(
 
     matches_log: list[dict[str, Any]] = []
 
-    # 2. Swiss-system Elo tournament rounds
+    # 2. Swiss-system Elo tournament rounds (parallelized pairwise judging within each round!)
     for rnd in range(rounds):
         ordered = sorted(ideas, key=lambda x: (-x.elo, rng.random()))
-        for i in range(0, len(ordered) - 1, 2):
-            a, b = ordered[i], ordered[i + 1]
-            win, lose, rat = judge_pair(a, b)
-            _update_elo(win, lose)
-            matches_log.append({
-                "round": rnd + 1, "a": a.idea_id, "b": b.idea_id,
-                "winner": win.idea_id, "rationale": rat[:220],
-            })
+        pairs = [(ordered[i], ordered[i + 1]) for i in range(0, len(ordered) - 1, 2)]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, max(1, len(pairs)))) as pool:
+            futs = [(a, b, pool.submit(judge_pair, a, b)) for a, b in pairs]
+            for a, b, fut in futs:
+                win, lose, rat = fut.result()
+                _update_elo(win, lose)
+                matches_log.append({
+                    "round": rnd + 1, "a": a.idea_id, "b": b.idea_id,
+                    "winner": win.idea_id, "rationale": rat[:220],
+                })
 
     # 3. Optional Evolution / Crossover round: synthesize 2 evolved hybrids from top contenders + critiques
     if evolve and len(ideas) >= 4:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import fcntl
 import json
 import sys
 import time
@@ -83,26 +84,38 @@ def run_job(
         method_slug = f"{method_slug}_e{effort}"
     run_id = f"{task_name}__{model_slug}__{method_slug}__r{rep}"
     run_dir = out_root / run_id
-    summary_file = run_dir / "summary.json"
-    if summary_file.exists() and not force:
-        s = json.loads(summary_file.read_text())
-        if s.get("stop_reason") in ("natural", "natural_declined_continue"):
-            print(f"[SKIP] {run_id} (pub={s['best_public_score']:.1f}, hid={s['best_hidden_score']:.1f})", flush=True)
-            return s
+    run_dir.mkdir(parents=True, exist_ok=True)
+    lock_file = (run_dir / ".run.lock").open("w")
+    try:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        lock_file.close()
+        print(f"[LOCKED] {run_id} (already running in another worker)", flush=True)
+        return {}
+    try:
+        summary_file = run_dir / "summary.json"
+        if summary_file.exists() and not force:
+            s = json.loads(summary_file.read_text())
+            if s.get("stop_reason") in ("natural", "natural_declined_continue"):
+                print(f"[SKIP] {run_id} (pub={s['best_public_score']:.1f}, hid={s['best_hidden_score']:.1f})", flush=True)
+                return s
 
-    print(f"[START] {run_id}", flush=True)
-    t0 = time.monotonic()
-    s = dispatch_method(client, task_name, model, method_spec, run_dir, run_id, effort=effort)
-    dt = time.monotonic() - t0
-    u = s["usage"]
-    print(
-        f"[DONE]  {run_id} | pub={s['best_public_score']:.1f} hid={s['best_hidden_score']:.1f} "
-        f"| t={s['wall_time_s']:.1f}s (raw {dt:.1f}s) | wtok={u['weighted_tokens']/1e3:.1f}k "
-        f"out={u['completion_tokens']/1e3:.1f}k | cost=${u['cost_actual_usd']:.5f} (list=${u['cost_list_usd']:.4f}) "
-        f"| calls={s['llm_calls']} stop={s['stop_reason']}",
-        flush=True,
-    )
-    return s
+        print(f"[START] {run_id}", flush=True)
+        t0 = time.monotonic()
+        s = dispatch_method(client, task_name, model, method_spec, run_dir, run_id, effort=effort)
+        dt = time.monotonic() - t0
+        u = s["usage"]
+        print(
+            f"[DONE]  {run_id} | pub={s['best_public_score']:.1f} hid={s['best_hidden_score']:.1f} "
+            f"| t={s['wall_time_s']:.1f}s (raw {dt:.1f}s) | wtok={u['weighted_tokens']/1e3:.1f}k "
+            f"out={u['completion_tokens']/1e3:.1f}k | cost=${u['cost_actual_usd']:.5f} (list=${u['cost_list_usd']:.4f}) "
+            f"| calls={s['llm_calls']} stop={s['stop_reason']}",
+            flush=True,
+        )
+        return s
+    finally:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+        lock_file.close()
 
 
 def main() -> None:
