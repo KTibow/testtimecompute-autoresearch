@@ -1,0 +1,392 @@
+"""Core agent loop with natural stopping (NO turn caps!), continuous hidden+public curve scoring, and git snapshots."""
+
+from __future__ import annotations
+
+import json
+import threading
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable
+
+from ttc_autoresearch.evals import EvalResult, ResearchTask
+from ttc_autoresearch.harness import ToolDispatcher
+from ttc_autoresearch.inferhub import InferHubClient, LLMResponse, SpendLimitExceeded, TokenUsage, new_session_id
+from ttc_autoresearch.jail import GitJail
+
+
+@dataclass
+class CurvePoint:
+    seq: int
+    agent_id: str
+    event: str
+    wall_time_s: float          # Active agent time (host grading overhead excluded!)
+    raw_wall_time_s: float      # Raw elapsed wall time
+    commit_sha: str
+    public_score: float
+    hidden_score: float
+    best_public_so_far: float
+    best_hidden_so_far: float
+    valid: bool
+    summary: str
+    usage: dict[str, Any]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "seq": self.seq,
+            "agent_id": self.agent_id,
+            "event": self.event,
+            "wall_time_s": round(self.wall_time_s, 3),
+            "raw_wall_time_s": round(self.raw_wall_time_s, 3),
+            "commit_sha": self.commit_sha,
+            "public_score": round(self.public_score, 4),
+            "hidden_score": round(self.hidden_score, 4),
+            "best_public_so_far": round(self.best_public_so_far, 4),
+            "best_hidden_so_far": round(self.best_hidden_so_far, 4),
+            "valid": self.valid,
+            "summary": self.summary,
+            "usage": self.usage,
+        }
+
+
+class RunTracker:
+    """Thread-safe shared metrics, continuous curve recorder, and JSONL logger for an entire experiment run."""
+
+    def __init__(
+        self,
+        run_id: str,
+        task: ResearchTask,
+        model: str,
+        method: str,
+        config: dict[str, Any],
+        run_dir: Path,
+    ):
+        self.run_id = run_id
+        self.task = task
+        self.model = model
+        self.method = method
+        self.config = config
+        self.run_dir = Path(run_dir).resolve()
+        self.run_dir.mkdir(parents=True, exist_ok=True)
+
+        self._lock = threading.Lock()
+        self._grade_lock = threading.Lock()
+        self._t0 = time.monotonic()
+        self._grader_overhead_s = 0.0
+        self._in_flight_llm = 0
+        self._in_flight_grade = 0
+        self._idle_grade_start: float | None = None
+        self.usage = TokenUsage()
+        self.llm_calls = 0
+        self.tool_calls = 0
+        self.curve: list[CurvePoint] = []
+        self.best_public = -1e9
+        self.best_hidden = -1e9
+        self.best_commit_sha = ""
+        self.best_agent_id = ""
+        self._last_graded_sha: dict[str, str] = {}
+        self.events_path = self.run_dir / "events.jsonl"
+        self.transcript_path = self.run_dir / "transcript.jsonl"
+
+    def _update_idle_grade_locked(self, now: float) -> None:
+        """Track exact union wall-clock intervals when grading is active AND no LLM call is in flight."""
+        is_idle_grading = (self._in_flight_grade > 0) and (self._in_flight_llm == 0)
+        if is_idle_grading and self._idle_grade_start is None:
+            self._idle_grade_start = now
+        elif not is_idle_grading and self._idle_grade_start is not None:
+            self._grader_overhead_s += max(0.0, now - self._idle_grade_start)
+            self._idle_grade_start = None
+
+    def begin_llm(self) -> None:
+        with self._lock:
+            now = time.monotonic()
+            self._in_flight_llm += 1
+            self._update_idle_grade_locked(now)
+
+    def end_llm(self) -> None:
+        with self._lock:
+            now = time.monotonic()
+            self._in_flight_llm = max(0, self._in_flight_llm - 1)
+            self._update_idle_grade_locked(now)
+
+    def active_wall_time_s(self) -> float:
+        with self._lock:
+            now = time.monotonic()
+            extra = (now - self._idle_grade_start) if self._idle_grade_start is not None else 0.0
+            return max(0.0, (now - self._t0) - (self._grader_overhead_s + extra))
+
+    def raw_wall_time_s(self) -> float:
+        return max(0.0, time.monotonic() - self._t0)
+
+    def record_llm(self, agent_id: str, resp: LLMResponse, tag: str = "agent") -> None:
+        with self._lock:
+            self.usage.add(resp.usage)
+            self.llm_calls += 1
+            rec = {
+                "type": "llm",
+                "t": round(max(0.0, (time.monotonic() - self._t0) - self._grader_overhead_s), 3),
+                "agent_id": agent_id,
+                "tag": tag,
+                "latency_s": round(resp.latency_s, 3),
+                "finish_reason": resp.finish_reason,
+                "n_tool_calls": len(resp.tool_calls),
+                "content_preview": (resp.content or "")[:300],
+                "reasoning_chars": len(resp.reasoning_content or ""),
+                "usage": resp.usage.to_dict(),
+                "cum_usage": self.usage.to_dict(),
+            }
+            with self.transcript_path.open("a") as f:
+                f.write(json.dumps(rec) + "\n")
+
+    def record_tool(self, agent_id: str, tool_name: str, args_preview: str, out_preview: str) -> None:
+        with self._lock:
+            self.tool_calls += 1
+            rec = {
+                "type": "tool",
+                "t": round(max(0.0, (time.monotonic() - self._t0) - self._grader_overhead_s), 3),
+                "agent_id": agent_id,
+                "tool": tool_name,
+                "args": args_preview[:400],
+                "out": out_preview[:400],
+            }
+            with self.transcript_path.open("a") as f:
+                f.write(json.dumps(rec) + "\n")
+
+    def checkpoint_and_grade(
+        self,
+        agent_id: str,
+        jail: GitJail,
+        event: str,
+        *,
+        force: bool = False,
+    ) -> CurvePoint | None:
+        """Commit any uncommitted workspace changes and grade on public + hidden suites."""
+        sha = jail.snapshot_commit(f"checkpoint({agent_id}): {event}")
+        with self._lock:
+            if not force and self._last_graded_sha.get(agent_id) == sha and self.curve:
+                return None
+            self._last_graded_sha[agent_id] = sha
+
+        with self._lock:
+            now = time.monotonic()
+            self._in_flight_grade += 1
+            self._update_idle_grade_locked(now)
+        try:
+            with self._grade_lock:
+                ev: EvalResult = self.task.grade(jail, include_hidden=True)
+        finally:
+            with self._lock:
+                now = time.monotonic()
+                self._in_flight_grade = max(0, self._in_flight_grade - 1)
+                self._update_idle_grade_locked(now)
+
+        with self._lock:
+            now = time.monotonic()
+            extra = (now - self._idle_grade_start) if self._idle_grade_start is not None else 0.0
+            raw_t = max(0.0, now - self._t0)
+            act_t = max(0.0, raw_t - (self._grader_overhead_s + extra))
+            if ev.public_score > self.best_public:
+                self.best_public = ev.public_score
+            if ev.hidden_score > self.best_hidden:
+                self.best_hidden = ev.hidden_score
+                self.best_commit_sha = sha
+                self.best_agent_id = agent_id
+
+            pt = CurvePoint(
+                seq=len(self.curve),
+                agent_id=agent_id,
+                event=event,
+                wall_time_s=act_t,
+                raw_wall_time_s=raw_t,
+                commit_sha=sha,
+                public_score=ev.public_score,
+                hidden_score=ev.hidden_score,
+                best_public_so_far=max(0.0, self.best_public),
+                best_hidden_so_far=max(0.0, self.best_hidden),
+                valid=ev.valid,
+                summary=ev.summary,
+                usage=self.usage.to_dict(),
+            )
+            self.curve.append(pt)
+            with self.events_path.open("a") as f:
+                f.write(json.dumps(pt.to_dict()) + "\n")
+            return pt
+
+    def save_summary(self, stop_reason: str, extra: dict[str, Any] | None = None) -> dict[str, Any]:
+        final_pt = self.curve[-1].to_dict() if self.curve else None
+        summary = {
+            "run_id": self.run_id,
+            "task": self.task.name,
+            "decomposability": self.task.decomposability,
+            "model": self.model,
+            "method": self.method,
+            "config": self.config,
+            "stop_reason": stop_reason,
+            "wall_time_s": round(self.active_wall_time_s(), 3),
+            "raw_wall_time_s": round(self.raw_wall_time_s(), 3),
+            "llm_calls": self.llm_calls,
+            "tool_calls": self.tool_calls,
+            "usage": self.usage.to_dict(),
+            "best_public_score": round(max(0.0, self.best_public), 4),
+            "best_hidden_score": round(max(0.0, self.best_hidden), 4),
+            "final_public_score": final_pt["public_score"] if final_pt else 0.0,
+            "final_hidden_score": final_pt["hidden_score"] if final_pt else 0.0,
+            "best_commit_sha": self.best_commit_sha,
+            "best_agent_id": self.best_agent_id,
+            "n_curve_points": len(self.curve),
+            "curve": [p.to_dict() for p in self.curve],
+            "extra": extra or {},
+        }
+        (self.run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
+        return summary
+
+
+SYSTEM_PROMPT_BASE = (
+    "You are an autonomous research engineer inside an offline git repository at `/workspace`.\n"
+    "Work methodically: inspect the files, run the public evaluator to understand the baseline, form concrete hypotheses, "
+    "implement and verify improvements iteratively, and commit clean milestones with git.\n"
+    "There is no artificial turn limit — keep researching and pushing performance as long as you see genuine, "
+    "substantive improvements to make. When you believe you have achieved the best result you can and verified it cleanly, "
+    "stop calling tools and write a concise final technical summary of your solution and score."
+)
+
+
+def run_agent_session(
+    *,
+    client: InferHubClient,
+    tracker: RunTracker,
+    jail: GitJail,
+    model: str,
+    reasoning_effort: str,
+    user_prompt: str,
+    agent_id: str = "main",
+    system_prompt: str = SYSTEM_PROMPT_BASE,
+    extra_tools: list[tuple[dict[str, Any], Callable[[dict[str, Any]], str]]] | None = None,
+    before_turn_hook: Callable[[int, list[dict[str, Any]]], str | None] | None = None,
+    continue_nudges: int = 0,
+    continue_message: str = "Continue.",
+    grade_each_mutation: bool = True,
+    stop_event: threading.Event | None = None,
+) -> dict[str, Any]:
+    """Run a single agent conversation naturally until it stops calling tools (NO turn caps!)."""
+    dispatcher = ToolDispatcher(jail)
+    for schema, fn in (extra_tools or []):
+        dispatcher.register(schema, fn)
+
+    session_id = new_session_id()
+    messages: list[dict[str, Any]] = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": user_prompt},
+    ]
+
+    turn = 0
+    nudges_used = 0
+    mutated_since_nudge = False
+    consecutive_empty_after_nudge = 0
+    recent_tool_sigs: list[str] = []
+    stop_reason = "natural"
+    final_text = ""
+
+    while True:
+        if stop_event is not None and stop_event.is_set():
+            stop_reason = "external_stop"
+            break
+
+        # Optional hook (e.g., inject unread message-board notifications in swarms!)
+        if before_turn_hook is not None:
+            injected = before_turn_hook(turn, messages)
+            if injected:
+                messages.append({"role": "user", "content": injected})
+
+        tracker.begin_llm()
+        try:
+            resp = client.chat(
+                model,
+                messages,
+                reasoning_effort=reasoning_effort,
+                strict_reasoning=True,
+                tools=dispatcher.schemas,
+                session_id=session_id,
+            )
+        except SpendLimitExceeded as e:
+            stop_reason = f"spend_limit: {e}"
+            break
+        except Exception as e:
+            stop_reason = f"api_error: {type(e).__name__}: {e}"
+            break
+        finally:
+            tracker.end_llm()
+
+        tracker.record_llm(agent_id, resp, tag="agent_turn")
+        turn += 1
+
+        # Build assistant message faithfully preserving reasoning_content for DeepSeek V4.1 Flash 1017!
+        asst_msg: dict[str, Any] = {"role": "assistant", "content": resp.content or ""}
+        if resp.reasoning_content is not None:
+            asst_msg["reasoning_content"] = resp.reasoning_content
+        if resp.tool_calls:
+            asst_msg["tool_calls"] = resp.tool_calls
+        messages.append(asst_msg)
+
+        if not resp.tool_calls:
+            final_text = resp.content or ""
+            # Grade final state of this segment
+            tracker.checkpoint_and_grade(agent_id, jail, f"turn_{turn}_done")
+            if nudges_used < continue_nudges:
+                # Track whether agent did zero work since the last nudge
+                if nudges_used > 0 and not mutated_since_nudge:
+                    consecutive_empty_after_nudge += 1
+                    if consecutive_empty_after_nudge >= 2:
+                        stop_reason = "natural_declined_continue"
+                        break
+                else:
+                    consecutive_empty_after_nudge = 0
+                nudges_used += 1
+                mutated_since_nudge = False
+                messages.append({"role": "user", "content": continue_message})
+                continue
+            stop_reason = "natural"
+            break
+
+        # Execute tool calls
+        mutated_this_turn = False
+        turn_sigs = []
+        for tc in resp.tool_calls:
+            fn = tc.get("function") or {}
+            tname = fn.get("name", "")
+            raw_args = fn.get("arguments", "{}")
+            out, mutated = dispatcher.execute(tname, raw_args)
+            if mutated:
+                mutated_this_turn = True
+                mutated_since_nudge = True
+            tracker.record_tool(agent_id, tname, str(raw_args), out)
+            turn_sigs.append(f"{tname}:{str(raw_args)[:160]}->{out[:120]}")
+            messages.append({
+                "role": "tool",
+                "tool_call_id": tc["id"],
+                "content": out,
+            })
+
+        # Continuous scoring whenever workspace actually changed!
+        if grade_each_mutation and mutated_this_turn and jail.has_uncommitted_changes():
+            tracker.checkpoint_and_grade(agent_id, jail, f"turn_{turn}")
+
+        # Pathological infinite identical-loop detector (NEVER triggers on normal work)
+        sig = "|".join(turn_sigs)
+        recent_tool_sigs.append(sig)
+        if len(recent_tool_sigs) > 12:
+            recent_tool_sigs.pop(0)
+        if len(recent_tool_sigs) == 12 and len(set(recent_tool_sigs)) == 1:
+            stop_reason = "degenerate_identical_loop"
+            break
+
+    # Ensure final workspace state is graded & committed
+    tracker.checkpoint_and_grade(agent_id, jail, "session_end", force=True)
+    return {
+        "agent_id": agent_id,
+        "turns": turn,
+        "nudges_used": nudges_used,
+        "stop_reason": stop_reason,
+        "final_text": final_text[:4000],
+        "head_commit": jail.head_commit(),
+    }

@@ -1,0 +1,768 @@
+"""All 6 test-time compute scaling methods (each scaling along its own natural intensity axis)."""
+
+from __future__ import annotations
+
+import concurrent.futures
+import json
+import shutil
+import threading
+from pathlib import Path
+from typing import Any
+
+from ttc_autoresearch.evals import ResearchTask
+from ttc_autoresearch.harness.agent import SYSTEM_PROMPT_BASE, RunTracker, run_agent_session
+from ttc_autoresearch.harness.board import MessageBoard, RogueBlackboard
+from ttc_autoresearch.harness.elo import run_elo_tournament
+from ttc_autoresearch.inferhub import InferHubClient
+from ttc_autoresearch.jail import GitJail
+
+
+def _init_workspace(run_dir: Path, task: ResearchTask, name: str = "workspace") -> GitJail:
+    ws = run_dir / name
+    if ws.exists():
+        shutil.rmtree(ws)
+    jail = GitJail(ws)
+    jail.init_repo(task.starter_files())
+    return jail
+
+
+def _read_starter_context(jail: GitJail) -> str:
+    parts = []
+    for fn in jail.list_files():
+        if fn.endswith((".md", ".py")):
+            txt = jail.read_file(fn, max_chars=6000)
+            parts.append(f"### File: {fn}\n```\n{txt}\n```")
+    return "\n\n".join(parts)[:18000]
+
+
+# ---------------------------------------------------------------------------
+# 1. Reasoning Effort Scaling (none / low / high / max)
+# ---------------------------------------------------------------------------
+def run_reasoning_effort(
+    client: InferHubClient,
+    task: ResearchTask,
+    model: str,
+    run_dir: Path,
+    run_id: str,
+    *,
+    effort: str = "high",
+) -> dict[str, Any]:
+    config = {"effort": effort}
+    tracker = RunTracker(run_id, task, model, f"reasoning_{effort}", config, run_dir)
+    jail = _init_workspace(run_dir, task)
+    tracker.checkpoint_and_grade("main", jail, "init", force=True)
+
+    res = run_agent_session(
+        client=client,
+        tracker=tracker,
+        jail=jail,
+        model=model,
+        reasoning_effort=effort,
+        user_prompt=task.prompt(),
+        agent_id="main",
+    )
+    return tracker.save_summary(res["stop_reason"], {"session": res})
+
+
+# ---------------------------------------------------------------------------
+# 2. Plain "Continue." Scaling (k in {1, 2, 4, 8})
+# ---------------------------------------------------------------------------
+def run_continue_nudge(
+    client: InferHubClient,
+    task: ResearchTask,
+    model: str,
+    run_dir: Path,
+    run_id: str,
+    *,
+    effort: str = "high",
+    n_continues: int = 2,
+) -> dict[str, Any]:
+    config = {"effort": effort, "n_continues": n_continues}
+    tracker = RunTracker(run_id, task, model, f"continue_{n_continues}", config, run_dir)
+    jail = _init_workspace(run_dir, task)
+    tracker.checkpoint_and_grade("main", jail, "init", force=True)
+
+    res = run_agent_session(
+        client=client,
+        tracker=tracker,
+        jail=jail,
+        model=model,
+        reasoning_effort=effort,
+        user_prompt=task.prompt(),
+        agent_id="main",
+        continue_nudges=n_continues,
+        continue_message="Continue.",
+    )
+    return tracker.save_summary(res["stop_reason"], {"session": res})
+
+
+# ---------------------------------------------------------------------------
+# 3. Fresh-Context Restarts Scaling (R in {2, 4, 8} sequential clean sessions)
+# ---------------------------------------------------------------------------
+def run_restarts(
+    client: InferHubClient,
+    task: ResearchTask,
+    model: str,
+    run_dir: Path,
+    run_id: str,
+    *,
+    effort: str = "high",
+    n_sessions: int = 4,
+    revert_on_regression: bool = True,
+) -> dict[str, Any]:
+    config = {"effort": effort, "n_sessions": n_sessions, "revert_on_regression": revert_on_regression}
+    tracker = RunTracker(run_id, task, model, f"restarts_{n_sessions}", config, run_dir)
+    jail = _init_workspace(run_dir, task)
+    init_pt = tracker.checkpoint_and_grade("s1", jail, "init", force=True)
+    best_pub = init_pt.public_score if init_pt else 0.0
+    best_sha = jail.head_commit()
+
+    sessions = []
+    last_stop = "natural"
+    for s in range(1, n_sessions + 1):
+        aid = f"s{s}"
+        if s == 1:
+            prompt = task.prompt()
+        else:
+            prompt = (
+                f"{task.prompt()}\n\n"
+                f"NOTE: You are fresh session #{s} of a sequential research campaign. Previous sessions already made "
+                f"changes in `/workspace` (check `git log --oneline` and run `python3 eval_public.py` first to see the "
+                f"current code and score). Diagnose what is still holding the score back, identify a structurally better "
+                f"algorithm, architecture, or optimization, implement and verify it cleanly."
+            )
+        res = run_agent_session(
+            client=client,
+            tracker=tracker,
+            jail=jail,
+            model=model,
+            reasoning_effort=effort,
+            user_prompt=prompt,
+            agent_id=aid,
+        )
+        sessions.append(res)
+        last_stop = res["stop_reason"]
+        if "spend_limit" in last_stop:
+            break
+
+        # Check public score only (never leaking hidden!) to optionally revert regressions
+        ev_pub = jail.exec("python3 eval_public.py", timeout_s=45.0)
+        cur_pub = -1.0
+        if ev_pub.returncode == 0:
+            try:
+                cur_pub = float(json.loads(ev_pub.stdout).get("public_score", -1.0))
+            except Exception:
+                pass
+        if cur_pub >= best_pub:
+            best_pub = cur_pub
+            best_sha = jail.head_commit()
+        elif revert_on_regression and best_sha:
+            jail._host_git("checkout", best_sha, "--", ".", check=False)
+            jail.snapshot_commit(f"revert({aid}): restore best public score {best_pub:.2f}")
+
+    return tracker.save_summary(last_stop, {"sessions": sessions})
+
+
+# ---------------------------------------------------------------------------
+# 4a. Elo-Ranked Idea Pre-Planning (Upfront: light / medium / heavy)
+# ---------------------------------------------------------------------------
+ELO_PRESETS = {
+    "light":  {"n_ideas": 4,  "rounds": 1, "evolve": False},
+    "medium": {"n_ideas": 8,  "rounds": 2, "evolve": True},
+    "heavy":  {"n_ideas": 16, "rounds": 3, "evolve": True},
+}
+
+
+def run_elo_upfront(
+    client: InferHubClient,
+    task: ResearchTask,
+    model: str,
+    run_dir: Path,
+    run_id: str,
+    *,
+    effort: str = "high",
+    preset: str = "medium",
+) -> dict[str, Any]:
+    spec = ELO_PRESETS[preset]
+    config = {"effort": effort, "preset": preset, **spec}
+    tracker = RunTracker(run_id, task, model, f"elo_upfront_{preset}", config, run_dir)
+    jail = _init_workspace(run_dir, task)
+    tracker.checkpoint_and_grade("main", jail, "init", force=True)
+
+    problem_ctx = f"{task.prompt()}\n\n{_read_starter_context(jail)}"
+    elo_res = run_elo_tournament(
+        client=client,
+        tracker=tracker,
+        model=model,
+        reasoning_effort=effort,
+        problem_context=problem_ctx,
+        n_ideas=spec["n_ideas"],
+        rounds=spec["rounds"],
+        evolve=spec["evolve"],
+        agent_id="elo_upfront",
+    )
+    (run_dir / "elo_tournament.json").write_text(json.dumps(elo_res, indent=2))
+
+    augmented_prompt = (
+        f"{task.prompt()}\n\n"
+        f"Before coding, an Elo-ranked research pre-planning tournament evaluated {elo_res['n_ideas']} distinct approaches "
+        f"across {elo_res['n_matches']} pairwise technical referee debates:\n\n"
+        f"{elo_res['summary_markdown']}\n\n"
+        f"Use the winning blueprint as your starting direction (adapt freely based on actual benchmark measurements!)."
+    )
+    res = run_agent_session(
+        client=client,
+        tracker=tracker,
+        jail=jail,
+        model=model,
+        reasoning_effort=effort,
+        user_prompt=augmented_prompt,
+        agent_id="main",
+    )
+    return tracker.save_summary(res["stop_reason"], {"elo": elo_res, "session": res})
+
+
+# ---------------------------------------------------------------------------
+# 4b. Elo-Ranked Idea Planning AS A TOOL (on-demand empirical brainstorming!)
+# ---------------------------------------------------------------------------
+def run_elo_tool(
+    client: InferHubClient,
+    task: ResearchTask,
+    model: str,
+    run_dir: Path,
+    run_id: str,
+    *,
+    effort: str = "high",
+    default_preset: str = "medium",
+) -> dict[str, Any]:
+    spec = ELO_PRESETS[default_preset]
+    config = {"effort": effort, "default_preset": default_preset, **spec}
+    tracker = RunTracker(run_id, task, model, f"elo_tool_{default_preset}", config, run_dir)
+    jail = _init_workspace(run_dir, task)
+    tracker.checkpoint_and_grade("main", jail, "init", force=True)
+
+    tournaments: list[dict[str, Any]] = []
+
+    def elo_handler(args: dict[str, Any]) -> str:
+        focus = str(args.get("focus", "Overall breakthrough strategy"))
+        current_state = str(args.get("current_measurements", ""))
+        n_ideas = max(4, min(16, int(args.get("n_ideas", spec["n_ideas"]))))
+        rounds = max(1, min(3, int(args.get("rounds", spec["rounds"]))))
+        ctx = (
+            f"Task: {task.description}\n"
+            f"Specific research focus requested by engineer: {focus}\n"
+            f"Current empirical measurements & bottlenecks:\n{current_state}\n\n"
+            f"Workspace summary:\n{_read_starter_context(jail)[:8000]}"
+        )
+        res = run_elo_tournament(
+            client=client,
+            tracker=tracker,
+            model=model,
+            reasoning_effort=effort,
+            problem_context=ctx,
+            n_ideas=n_ideas,
+            rounds=rounds,
+            evolve=(rounds >= 2),
+            seed=42 + len(tournaments) * 17,
+            agent_id=f"elo_tool_{len(tournaments)+1}",
+        )
+        tournaments.append(res)
+        return res["summary_markdown"]
+
+    elo_schema = {
+        "type": "function",
+        "function": {
+            "name": "elo_brainstorm",
+            "description": (
+                "Run an Elo-ranked pairwise idea tournament to generate, debate, and evolve distinct "
+                "algorithmic/architectural hypotheses grounded in your current benchmark measurements. "
+                "Call this upfront OR whenever you hit a plateau or face a major architectural choice."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "focus": {"type": "string", "description": "Specific bottleneck or design question to solve."},
+                    "current_measurements": {"type": "string", "description": "Current scores, timings, or profiling observations."},
+                    "n_ideas": {"type": "integer", "description": f"Candidate pool size (default {spec['n_ideas']}, range 4..16)."},
+                    "rounds": {"type": "integer", "description": f"Swiss tournament rounds (default {spec['rounds']}, range 1..3)."},
+                },
+                "required": ["focus", "current_measurements"],
+            },
+        },
+    }
+
+    prompt = (
+        f"{task.prompt()}\n\n"
+        f"You have access to a special `elo_brainstorm` tool that generates diverse candidate approaches and ranks them "
+        f"via pairwise Elo referee debates + crossover evolution. Use it whenever systematic exploration of orthogonal "
+        f"ideas can help you break through a plateau or choose an architecture."
+    )
+    res = run_agent_session(
+        client=client,
+        tracker=tracker,
+        jail=jail,
+        model=model,
+        reasoning_effort=effort,
+        user_prompt=prompt,
+        agent_id="main",
+        extra_tools=[(elo_schema, elo_handler)],
+    )
+    return tracker.save_summary(res["stop_reason"], {"n_tournaments": len(tournaments), "tournaments": tournaments, "session": res})
+
+
+# ---------------------------------------------------------------------------
+# 5. Subagents (Orchestrated Hierarchical Delegation, max_workers in {2, 4, 8})
+# ---------------------------------------------------------------------------
+def run_subagents(
+    client: InferHubClient,
+    task: ResearchTask,
+    model: str,
+    run_dir: Path,
+    run_id: str,
+    *,
+    effort: str = "high",
+    max_workers: int = 4,
+) -> dict[str, Any]:
+    config = {"effort": effort, "max_workers": max_workers}
+    tracker = RunTracker(run_id, task, model, f"subagents_{max_workers}", config, run_dir)
+    root_jail = _init_workspace(run_dir, task, "workspace")
+    tracker.checkpoint_and_grade("orchestrator", root_jail, "init", force=True)
+
+    sub_root = run_dir / "subagents"
+    sub_root.mkdir(exist_ok=True)
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=max_workers)
+    sub_futures: dict[str, concurrent.futures.Future] = {}
+    sub_jails: dict[str, GitJail] = {}
+    sub_meta: dict[str, dict[str, Any]] = {}
+    sub_lock = threading.Lock()
+    sub_counter = [0]
+
+    def spawn_handler(args: dict[str, Any]) -> str:
+        role = str(args["role"])
+        sub_task = str(args["task"])
+        with sub_lock:
+            active = sum(1 for f in sub_futures.values() if not f.done())
+            if active >= max_workers:
+                return f"ERROR: {active} subagents already running (max_workers={max_workers}). Call wait_subagents first."
+            sub_counter[0] += 1
+            sid = f"sub_{sub_counter[0]}_{role.lower().replace(' ', '_')[:16]}"
+            root_jail.snapshot_commit(f"pre-spawn {sid}")
+            sj = root_jail.clone_to(sub_root / sid, branch=sid)
+            sub_jails[sid] = sj
+            sub_meta[sid] = {"role": role, "task": sub_task}
+
+        def _worker() -> dict[str, Any]:
+            w_prompt = (
+                f"You are subagent `{sid}` (Role: {role}) spawned by the lead orchestrator.\n"
+                f"Your isolated copy of the git repo is at `/workspace`.\n"
+                f"=== ORIGINAL BENCHMARK ===\n{task.description}\n\n"
+                f"=== YOUR ASSIGNED SUBTASK ===\n{sub_task}\n\n"
+                f"Implement, test with `python3 eval_public.py`, commit your changes cleanly, and return a concise "
+                f"technical report including files modified and exact public scores achieved."
+            )
+            r = run_agent_session(
+                client=client,
+                tracker=tracker,
+                jail=sj,
+                model=model,
+                reasoning_effort=effort,
+                user_prompt=w_prompt,
+                agent_id=sid,
+            )
+            ev = sj.exec("python3 eval_public.py", timeout_s=45.0)
+            r["eval_public"] = ev.stdout[:1200] if ev.returncode == 0 else ev.combined_output[:800]
+            return r
+
+        fut = pool.submit(_worker)
+        with sub_lock:
+            sub_futures[sid] = fut
+        return f"Spawned subagent `{sid}` (role={role}) in parallel. You may spawn more or call wait_subagents."
+
+    def wait_handler(args: dict[str, Any]) -> str:
+        ids = args.get("subagent_ids") or list(sub_futures.keys())
+        out_lines = []
+        for sid in ids:
+            fut = sub_futures.get(sid)
+            if not fut:
+                out_lines.append(f"- {sid}: NOT FOUND")
+                continue
+            r = fut.result()
+            out_lines.append(
+                f"=== {sid} ({sub_meta[sid]['role']}) | turns={r['turns']} stop={r['stop_reason']} ===\n"
+                f"Report: {r['final_text'][:1200]}\n"
+                f"eval_public: {r.get('eval_public', '')[:600]}"
+            )
+        return "\n\n".join(out_lines) if out_lines else "(no subagents)"
+
+    def adopt_handler(args: dict[str, Any]) -> str:
+        sid = str(args["subagent_id"])
+        files = args.get("files")
+        sj = sub_jails.get(sid)
+        if not sj:
+            return f"ERROR: unknown subagent {sid}"
+        copied = []
+        if files:
+            for rel in files:
+                src = sj.resolve_workspace_path(rel)
+                if not src.exists():
+                    return f"ERROR: {rel} not found in {sid}"
+                dst = root_jail.resolve_workspace_path(rel)
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+                copied.append(rel)
+        else:
+            for rel in sj.list_files():
+                src = sj.resolve_workspace_path(rel)
+                dst = root_jail.resolve_workspace_path(rel)
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+                copied.append(rel)
+        root_jail.snapshot_commit(f"merge: adopted {len(copied)} file(s) from {sid}")
+        return f"Adopted {len(copied)} file(s) from {sid}: {copied[:15]}"
+
+    def read_sub_handler(args: dict[str, Any]) -> str:
+        sid = str(args["subagent_id"])
+        sj = sub_jails.get(sid)
+        if not sj:
+            return f"ERROR: unknown subagent {sid}"
+        return sj.read_file(str(args["path"]), max_chars=24000)
+
+    extra_tools = [
+        (
+            {
+                "type": "function",
+                "function": {
+                    "name": "spawn_subagent",
+                    "description": (
+                        f"Spawn a parallel helper subagent (up to {max_workers} concurrent) in its own isolated git clone "
+                        f"to explore an alternative approach, optimize a subsystem, or write/test a module."
+                    ),
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "role": {"type": "string", "description": "Short role name (e.g. 'sbox_optimizer', 'wal_engineer')."},
+                            "task": {"type": "string", "description": "Clear, self-contained instructions & goals."},
+                        },
+                        "required": ["role", "task"],
+                    },
+                },
+            },
+            spawn_handler,
+        ),
+        (
+            {
+                "type": "function",
+                "function": {
+                    "name": "wait_subagents",
+                    "description": "Wait for spawned subagents to finish and receive their reports and eval_public results.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "subagent_ids": {"type": "array", "items": {"type": "string"}},
+                        },
+                    },
+                },
+            },
+            wait_handler,
+        ),
+        (
+            {
+                "type": "function",
+                "function": {
+                    "name": "adopt_subagent_files",
+                    "description": "Copy all files (or a specific list of files) from a finished subagent into your main workspace.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "subagent_id": {"type": "string"},
+                            "files": {"type": "array", "items": {"type": "string"}},
+                        },
+                        "required": ["subagent_id"],
+                    },
+                },
+            },
+            adopt_handler,
+        ),
+        (
+            {
+                "type": "function",
+                "function": {
+                    "name": "read_subagent_file",
+                    "description": "Read a file from a subagent's workspace before deciding whether to adopt it.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "subagent_id": {"type": "string"},
+                            "path": {"type": "string"},
+                        },
+                        "required": ["subagent_id", "path"],
+                    },
+                },
+            },
+            read_sub_handler,
+        ),
+    ]
+
+    orch_prompt = (
+        f"{task.prompt()}\n\n"
+        f"You are the LEAD ORCHESTRATOR and may delegate parallel workstreams to up to {max_workers} concurrent helper "
+        f"subagents using `spawn_subagent`, inspect/compare their results with `wait_subagents` and `read_subagent_file`, "
+        f"and integrate the best modules/approaches with `adopt_subagent_files`. "
+        f"If delegating parallel hypotheses or separable subsystems can raise quality or save time, use your subagents wisely!"
+    )
+
+    try:
+        res = run_agent_session(
+            client=client,
+            tracker=tracker,
+            jail=root_jail,
+            model=model,
+            reasoning_effort=effort,
+            user_prompt=orch_prompt,
+            agent_id="orchestrator",
+            extra_tools=extra_tools,
+        )
+    finally:
+        pool.shutdown(wait=True)
+
+    return tracker.save_summary(res["stop_reason"], {"orchestrator": res, "n_subagents_spawned": sub_counter[0]})
+
+
+# ---------------------------------------------------------------------------
+# 6. Swarms (notalk | protocol | msgboard | rogue_board | rogue_board_rebase)
+#    Scaling team size N in {2, 4, 8}
+# ---------------------------------------------------------------------------
+def run_swarm(
+    client: InferHubClient,
+    task: ResearchTask,
+    model: str,
+    run_dir: Path,
+    run_id: str,
+    *,
+    architecture: str = "msgboard",  # notalk | protocol | msgboard | rogue_board | rogue_board_rebase
+    n_agents: int = 4,
+    effort: str = "high",
+    rebase_delta: float = 5.0,
+    max_rebases_per_agent: int = 2,
+) -> dict[str, Any]:
+    assert architecture in ("notalk", "protocol", "msgboard", "rogue_board", "rogue_board_rebase")
+    config = {
+        "architecture": architecture,
+        "n_agents": n_agents,
+        "effort": effort,
+        "rebase_delta": rebase_delta if architecture == "rogue_board_rebase" else None,
+    }
+    tracker = RunTracker(run_id, task, model, f"swarm_{architecture}_{n_agents}", config, run_dir)
+
+    # Create one isolated git jail per peer agent (so concurrent edits never corrupt each other's files!)
+    shared_dir = run_dir / "shared"
+    shared_dir.mkdir(parents=True, exist_ok=True)
+    jails: dict[str, GitJail] = {}
+    for i in range(1, n_agents + 1):
+        aid = f"a{i}"
+        extra_rw = [(shared_dir, "/shared")] if architecture == "protocol" else []
+        j = GitJail(run_dir / f"ws_{aid}", extra_rw_binds=extra_rw, author_name=aid)
+        j.init_repo(task.starter_files())
+        jails[aid] = j
+
+    # Grade starter baseline once
+    tracker.checkpoint_and_grade("a1", jails["a1"], "init", force=True)
+
+    # Coordination backends
+    msg_board = MessageBoard(log_path=run_dir / "board.jsonl") if architecture == "msgboard" else None
+    rogue_board = (
+        RogueBlackboard(run_dir / "artifacts", log_path=run_dir / "blackboard.jsonl")
+        if architecture in ("rogue_board", "rogue_board_rebase")
+        else None
+    )
+    if msg_board:
+        for aid, j in jails.items():
+            msg_board.register_agent(aid, j)
+
+    if architecture == "protocol":
+        (shared_dir / "slots.md").write_text("# Claimed Approach Slots\n(Append your agent ID and distinct approach here)\n")
+        (shared_dir / "findings.md").write_text("# Evidence-Backed Findings & Disconfirmations\n")
+
+    teammates = ", ".join(f"a{i}" for i in range(1, n_agents + 1))
+
+    def _run_peer(idx: int) -> dict[str, Any]:
+        aid = f"a{idx}"
+        j = jails[aid]
+
+        if architecture == "notalk":
+            return run_agent_session(
+                client=client,
+                tracker=tracker,
+                jail=j,
+                model=model,
+                reasoning_effort=effort,
+                user_prompt=task.prompt(),
+                agent_id=aid,
+            )
+
+        if architecture == "protocol":
+            p_prompt = (
+                f"{task.prompt()}\n\n"
+                f"=== TEAM PROTOCOL (Park et al. 2026) ===\n"
+                f"You are agent `{aid}` in a {n_agents}-agent team ({teammates}). The team is scored on the best "
+                f"submission achieved by ANY teammate. You share a read/write directory at `/shared`.\n"
+                f"Follow this strict research protocol:\n"
+                f"1. Read `/shared/slots.md` and claim a numbered slot with an approach structurally DISTINCT from teammates.\n"
+                f"2. Log concrete quantitative findings (scores, timings, failed ideas) in `/shared/findings.md`.\n"
+                f"3. Copy promising verified code snapshots to `/shared/best_{aid}/` so teammates can inspect/build on them.\n"
+                f"4. Spend part of your effort trying to disprove or beat whichever approach currently leads; switch to a "
+                f"teammate's approach ONLY when hard benchmark evidence shows it is clearly superior.\n"
+            )
+            return run_agent_session(
+                client=client,
+                tracker=tracker,
+                jail=j,
+                model=model,
+                reasoning_effort=effort,
+                user_prompt=p_prompt,
+                agent_id=aid,
+            )
+
+        if architecture == "msgboard":
+            assert msg_board is not None
+            mb_prompt = (
+                f"{task.prompt()}\n\n"
+                f"=== SELF-ORGANIZED TEAM ===\n"
+                f"You are `{aid}`, one of {n_agents} equal peer agents ({teammates}) working on this task simultaneously. "
+                f"The team is scored on its best result, so whatever any one of you achieves counts for everyone.\n"
+                f"You share a Slack-like message board (`board_post`, `board_read`, `board_search`, `board_subscribe`) "
+                f"and can inspect/copy files from teammates (`peer_read_file`, `peer_copy_file`).\n"
+                f"How you split the work, what you share, and when you talk is completely up to you. Work it out among yourselves."
+            )
+            return run_agent_session(
+                client=client,
+                tracker=tracker,
+                jail=j,
+                model=model,
+                reasoning_effort=effort,
+                user_prompt=mb_prompt,
+                agent_id=aid,
+                extra_tools=msg_board.make_tools(aid, j),
+                before_turn_hook=lambda _turn, _msgs: msg_board.pop_notifications(aid),
+            )
+
+        # architecture in ("rogue_board", "rogue_board_rebase")
+        assert rogue_board is not None
+        rb_base_prompt = (
+            f"{task.prompt()}\n\n"
+            f"=== SWARM BLACKBOARD & VERIFIED ARTIFACT PROTOCOL ===\n"
+            f"You are `{aid}` in a {n_agents}-agent autonomous research swarm ({teammates}). "
+            f"The swarm is scored on the best verified solution any member builds.\n"
+            f"You have structured low-overhead coordination tools:\n"
+            f"- `board_signal(kind, target, note)`: Emit `CLAIM` before working on a subsystem/idea so peers don't duplicate it; "
+            f"emit `DISPROVED` whenever an approach fails or underperforms (with exact score/reason so nobody repeats it); "
+            f"emit `ROLE` to self-specialize (e.g. subsystem specialist, integrator, optimizer, verifier); emit `HOLD`/`VETO` to warn of bugs.\n"
+            f"- `publish_artifact(label, summary)`: Snapshots your workspace, auto-verifies via `eval_public.py`, and posts to the "
+            f"shared Artifact Registry (broadcasting `[GO]` on new team records!). Publish whenever you achieve a solid milestone or module!\n"
+            f"- `checkout_artifact(artifact_id, files=...)` & `read_artifact_file(artifact_id, path)`: Pull the global `'BEST'` "
+            f"(or cherry-pick specific files/modules from a peer's verified artifact!) directly into your workspace.\n"
+            f"- `board_memo(message)`: Short high-signal coordination notes only (avoid chatty prose!).\n"
+            f"Coordinate crisply: divide orthogonal hypotheses or separable modules, prune dead ends via `DISPROVED`, "
+            f"publish verified milestones early, and combine the best verified components into a unified high-scoring solution!"
+        )
+
+        if architecture == "rogue_board":
+            return run_agent_session(
+                client=client,
+                tracker=tracker,
+                jail=j,
+                model=model,
+                reasoning_effort=effort,
+                user_prompt=rb_base_prompt,
+                agent_id=aid,
+                extra_tools=rogue_board.make_tools(aid, j),
+                before_turn_hook=lambda _turn, _msgs: rogue_board.pop_state_update(aid),
+            )
+
+        # rogue_board_rebase: when a peer sets a major new global best artifact (+rebase_delta)
+        # after >= 4 turns, cleanly rebase onto the new verified artifact with a FRESH context!
+        rebase_sessions = []
+        adopted_best_score = 0.0
+        for wave in range(max_rebases_per_agent + 1):
+            wave_stop = threading.Event()
+            triggered_rebase = [False]
+
+            def _hook(turn: int, _msgs: list[dict[str, Any]]) -> str | None:
+                best = rogue_board.best_artifact
+                my_best = max((a.public_score for a in rogue_board.artifacts if a.author == aid), default=0.0)
+                ref_score = max(adopted_best_score, my_best)
+                if (
+                    wave < max_rebases_per_agent
+                    and turn >= 4
+                    and best is not None
+                    and best.author != aid
+                    and (best.public_score - ref_score) >= rebase_delta
+                ):
+                    triggered_rebase[0] = True
+                    wave_stop.set()
+                    return None
+                return rogue_board.pop_state_update(aid)
+
+            if wave == 0:
+                w_prompt = rb_base_prompt
+            else:
+                # Checkout BEST artifact into fresh workspace context!
+                checkout_msg = rogue_board.checkout_artifact(aid, j, "BEST")
+                if rogue_board.best_artifact:
+                    adopted_best_score = rogue_board.best_artifact.public_score
+                w_prompt = (
+                    f"{rb_base_prompt}\n\n"
+                    f"=== FRESH-CONTEXT REBASE (Wave {wave+1}) ===\n"
+                    f"Your workspace was rebased onto the latest verified global best artifact ({checkout_msg}).\n"
+                    f"{rogue_board.render_state_header(aid)}\n\n"
+                    f"With a clean context, inspect the current code, claim an unclaimed bottleneck or complementary "
+                    f"improvement, and push the swarm frontier even higher!"
+                )
+
+            w_res = run_agent_session(
+                client=client,
+                tracker=tracker,
+                jail=j,
+                model=model,
+                reasoning_effort=effort,
+                user_prompt=w_prompt,
+                agent_id=f"{aid}_w{wave+1}" if wave > 0 else aid,
+                extra_tools=rogue_board.make_tools(aid, j),
+                before_turn_hook=_hook,
+                stop_event=wave_stop,
+            )
+            rebase_sessions.append(w_res)
+            if not triggered_rebase[0] or "spend_limit" in w_res["stop_reason"]:
+                break
+
+        return {
+            "agent_id": aid,
+            "waves": len(rebase_sessions),
+            "turns": sum(x["turns"] for x in rebase_sessions),
+            "stop_reason": rebase_sessions[-1]["stop_reason"],
+            "sessions": rebase_sessions,
+        }
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=n_agents) as pool:
+        futs = [pool.submit(_run_peer, i) for i in range(1, n_agents + 1)]
+        peer_results = [f.result() for f in futs]
+
+    # Copy best peer's git repo into canonical `workspace` folder so the run produces one clean best git repo too!
+    best_aid = tracker.best_agent_id.split("_")[0] if tracker.best_agent_id else "a1"
+    best_jail = jails.get(best_aid, jails["a1"])
+    final_ws = run_dir / "workspace"
+    if final_ws.exists():
+        shutil.rmtree(final_ws)
+    shutil.copytree(best_jail.workspace_dir, final_ws)
+
+    stops = [r["stop_reason"] for r in peer_results]
+    agg_stop = next((s for s in stops if "spend_limit" in s or "api_error" in s), "natural")
+    extra: dict[str, Any] = {"peers": peer_results}
+    if msg_board:
+        extra["n_board_posts"] = len(msg_board.posts)
+    if rogue_board:
+        extra["n_artifacts"] = len(rogue_board.artifacts)
+        extra["n_disproved"] = len(rogue_board.disproved)
+        extra["n_claims"] = len(rogue_board.claims)
+        extra["n_memos"] = len(rogue_board.memos)
+    return tracker.save_summary(agg_stop, extra)

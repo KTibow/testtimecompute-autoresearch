@@ -1,0 +1,22 @@
+"""Registry of all open-ended research benchmark tasks."""
+
+from __future__ import annotations
+
+from ttc_autoresearch.evals import ResearchTask
+from ttc_autoresearch.evals.circuit_synth import CircuitSynthTask
+from ttc_autoresearch.evals.mini_db import MiniDbTask
+from ttc_autoresearch.evals.spectral_compress import SpectralCompressTask
+from ttc_autoresearch.evals.vliw_kernel import VliwKernelTask
+
+TASKS: dict[str, ResearchTask] = {
+    "vliw_kernel": VliwKernelTask(),
+    "spectral_compress": SpectralCompressTask(),
+    "circuit_synth": CircuitSynthTask(),
+    "mini_db": MiniDbTask(),
+}
+
+
+def get_task(name: str) -> ResearchTask:
+    if name not in TASKS:
+        raise KeyError(f"Unknown task {name!r}; available: {list(TASKS)}")
+    return TASKS[name]

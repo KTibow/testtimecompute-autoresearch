@@ -1,0 +1,164 @@
+"""CLI runner for single experiments and structured benchmark sweeps."""
+
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import json
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+from ttc_autoresearch.evals.registry import TASKS, get_task
+from ttc_autoresearch.harness.methods import (
+    run_continue_nudge,
+    run_elo_tool,
+    run_elo_upfront,
+    run_reasoning_effort,
+    run_restarts,
+    run_swarm,
+    run_subagents,
+)
+from ttc_autoresearch.inferhub import InferHubClient, SpendLimitExceeded
+
+
+def dispatch_method(
+    client: InferHubClient,
+    task_name: str,
+    model: str,
+    method_spec: str,
+    run_dir: Path,
+    run_id: str,
+    effort: str = "high",
+) -> dict[str, Any]:
+    task = get_task(task_name)
+    # Parse method_spec like:
+    #   reasoning:none | reasoning:low | reasoning:high | reasoning:max
+    #   continue:1 | continue:2 | continue:4 | continue:8
+    #   restarts:2 | restarts:4 | restarts:8
+    #   elo_upfront:light | elo_upfront:medium | elo_upfront:heavy
+    #   elo_tool:light | elo_tool:medium | elo_tool:heavy
+    #   subagents:2 | subagents:4 | subagents:8
+    #   swarm_notalk:2 | swarm_notalk:4 | swarm_notalk:8
+    #   swarm_protocol:2 | swarm_protocol:4 | swarm_protocol:8
+    #   swarm_msgboard:2 | swarm_msgboard:4 | swarm_msgboard:8
+    #   swarm_rogue_board:2 | swarm_rogue_board:4 | swarm_rogue_board:8
+    #   swarm_rogue_board_rebase:2 | swarm_rogue_board_rebase:4 | swarm_rogue_board_rebase:8
+    if ":" not in method_spec:
+        raise ValueError(f"Expected method:param, got {method_spec!r}")
+    kind, param = method_spec.split(":", 1)
+
+    if kind == "reasoning":
+        return run_reasoning_effort(client, task, model, run_dir, run_id, effort=param)
+    if kind == "continue":
+        return run_continue_nudge(client, task, model, run_dir, run_id, effort=effort, n_continues=int(param))
+    if kind == "restarts":
+        return run_restarts(client, task, model, run_dir, run_id, effort=effort, n_sessions=int(param))
+    if kind == "elo_upfront":
+        return run_elo_upfront(client, task, model, run_dir, run_id, effort=effort, preset=param)
+    if kind == "elo_tool":
+        return run_elo_tool(client, task, model, run_dir, run_id, effort=effort, default_preset=param)
+    if kind == "subagents":
+        return run_subagents(client, task, model, run_dir, run_id, effort=effort, max_workers=int(param))
+    if kind.startswith("swarm_"):
+        arch = kind[len("swarm_"):]
+        return run_swarm(client, task, model, run_dir, run_id, architecture=arch, n_agents=int(param), effort=effort)
+    raise ValueError(f"Unknown method kind: {kind!r}")
+
+
+def run_job(
+    client: InferHubClient,
+    out_root: Path,
+    task_name: str,
+    model: str,
+    method_spec: str,
+    rep: int,
+    effort: str,
+    force: bool = False,
+) -> dict[str, Any]:
+    model_slug = model.replace("/", "__")
+    method_slug = method_spec.replace(":", "_")
+    if not method_spec.startswith("reasoning:") and effort != "high":
+        method_slug = f"{method_slug}_e{effort}"
+    run_id = f"{task_name}__{model_slug}__{method_slug}__r{rep}"
+    run_dir = out_root / run_id
+    summary_file = run_dir / "summary.json"
+    if summary_file.exists() and not force:
+        s = json.loads(summary_file.read_text())
+        if s.get("stop_reason") in ("natural", "natural_declined_continue"):
+            print(f"[SKIP] {run_id} (pub={s['best_public_score']:.1f}, hid={s['best_hidden_score']:.1f})", flush=True)
+            return s
+
+    print(f"[START] {run_id}", flush=True)
+    t0 = time.monotonic()
+    s = dispatch_method(client, task_name, model, method_spec, run_dir, run_id, effort=effort)
+    dt = time.monotonic() - t0
+    u = s["usage"]
+    print(
+        f"[DONE]  {run_id} | pub={s['best_public_score']:.1f} hid={s['best_hidden_score']:.1f} "
+        f"| t={s['wall_time_s']:.1f}s (raw {dt:.1f}s) | wtok={u['weighted_tokens']/1e3:.1f}k "
+        f"out={u['completion_tokens']/1e3:.1f}k | cost=${u['cost_actual_usd']:.5f} (list=${u['cost_list_usd']:.4f}) "
+        f"| calls={s['llm_calls']} stop={s['stop_reason']}",
+        flush=True,
+    )
+    return s
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", default="mv/deepseek-v4-1-flash-1017")
+    ap.add_argument("--tasks", nargs="+", default=list(TASKS.keys()))
+    ap.add_argument("--methods", nargs="+", required=True)
+    ap.add_argument("--reps", type=int, default=1)
+    ap.add_argument("--effort", default="high")
+    ap.add_argument("--out", default="results/runs")
+    ap.add_argument("--parallel", type=int, default=1)
+    ap.add_argument("--hourly-limit", type=float, default=0.75)
+    ap.add_argument("--session-limit", type=float, default=1.50)
+    ap.add_argument("--min-balance", type=float, default=1.50)
+    ap.add_argument("--force", action="store_true")
+    args = ap.parse_args()
+
+    client = InferHubClient(
+        hourly_limit_usd=args.hourly_limit,
+        session_limit_usd=args.session_limit,
+        min_balance_reserve_usd=args.min_balance,
+    )
+    print(f"InferHub key={client.key_name!r} | status={json.dumps(client.governor.sync_from_server(force=True))}", flush=True)
+
+    out_root = Path(args.out).resolve()
+    out_root.mkdir(parents=True, exist_ok=True)
+
+    jobs = []
+    for rep in range(1, args.reps + 1):
+        for t in args.tasks:
+            for m in args.methods:
+                jobs.append((t, m, rep))
+
+    print(f"Scheduled {len(jobs)} job(s) with parallel={args.parallel}", flush=True)
+    results = []
+    if args.parallel <= 1:
+        for t, m, rep in jobs:
+            try:
+                results.append(run_job(client, out_root, t, args.model, m, rep, args.effort, args.force))
+            except SpendLimitExceeded as e:
+                print(f"[STOPPED BY SPEND GOVERNOR] {e}", flush=True)
+                break
+    else:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=args.parallel) as pool:
+            futs = [
+                pool.submit(run_job, client, out_root, t, args.model, m, rep, args.effort, args.force)
+                for t, m, rep in jobs
+            ]
+            for f in concurrent.futures.as_completed(futs):
+                try:
+                    results.append(f.result())
+                except SpendLimitExceeded as e:
+                    print(f"[STOPPED BY SPEND GOVERNOR] {e}", flush=True)
+
+    print("Final governor status:", json.dumps(client.governor.sync_from_server(force=True), indent=2), flush=True)
+
+
+if __name__ == "__main__":
+    main()
