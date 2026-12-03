@@ -748,9 +748,8 @@ class VliwKernelTask(ResearchTask):
             "Read `README.md`, `isa.py`, `workload.py`, `kernel.py`, and `eval_public.py`.\n"
             "Your objective is to minimize simulated clock cycles for `build_program(H, W)` in `kernel.py` while keeping "
             "100% bit-exact output for any valid even `H >= 6`, `W >= 16` (multiple of 16), and arbitrary SRAM inputs.\n"
-            "Run `python3 eval_public.py` to test your work. Push the cycle count as close to the theoretical hardware roofline as you can "
-            "(100+ is possible if you truly master vectorization, sliding windows, bank alignment, software pipelining, and zero-stall scheduling).\n"
-            "Commit meaningful milestones cleanly with git. When you have pushed the design as far as you can and verified correctness, summarize your final result."
+            "Run `python3 eval_public.py` to test your work. Design and implement a strong vectorized, low-stall schedule, "
+            "commit clean milestones with git, and when verified, stop and summarize your final result."
         )
 
     def grade(self, jail: GitJail, include_hidden: bool = True) -> EvalResult:

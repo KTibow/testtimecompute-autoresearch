@@ -238,23 +238,28 @@ class HourlySpendGovernor:
                 "min_balance_reserve_usd": self.min_balance_reserve_usd,
             }
 
-    def check_allowed(self, force_sync: bool = False) -> None:
-        st = self.sync_from_server(force=force_sync)
-        eff_1h = float(st["effective_1h_usd"] or 0.0)
-        sess = float(st["session_spend_usd"] or 0.0)
-        bal = st["account_balance_usd"]
-        if eff_1h >= self.hourly_limit_usd:
-            raise SpendLimitExceeded(
-                f"Per-key hourly spend limit reached: ${eff_1h:.4f} >= ${self.hourly_limit_usd:.4f} (key {self.key_id})"
-            )
-        if sess >= self.session_limit_usd:
-            raise SpendLimitExceeded(
-                f"Session spend limit reached: ${sess:.4f} >= ${self.session_limit_usd:.4f}"
-            )
-        if bal is not None and bal < self.min_balance_reserve_usd:
-            raise SpendLimitExceeded(
-                f"Account balance ${bal:.4f} below safety reserve ${self.min_balance_reserve_usd:.4f} (protecting shared account)"
-            )
+    def check_allowed(self, force_sync: bool = False, wait_on_hourly: bool = True) -> None:
+        while True:
+            st = self.sync_from_server(force=force_sync)
+            eff_1h = float(st["effective_1h_usd"] or 0.0)
+            sess = float(st["session_spend_usd"] or 0.0)
+            bal = st["account_balance_usd"]
+            if sess >= self.session_limit_usd:
+                raise SpendLimitExceeded(
+                    f"Session spend limit reached: ${sess:.4f} >= ${self.session_limit_usd:.4f}"
+                )
+            if bal is not None and bal < self.min_balance_reserve_usd:
+                raise SpendLimitExceeded(
+                    f"Account balance ${bal:.4f} below safety reserve ${self.min_balance_reserve_usd:.4f} (protecting shared account)"
+                )
+            if eff_1h < self.hourly_limit_usd:
+                return
+            if not wait_on_hourly:
+                raise SpendLimitExceeded(
+                    f"Per-key hourly spend limit reached: ${eff_1h:.4f} >= ${self.hourly_limit_usd:.4f} (key {self.key_id})"
+                )
+            time.sleep(20.0)
+            force_sync = True
 
 
 class InferHubClient:

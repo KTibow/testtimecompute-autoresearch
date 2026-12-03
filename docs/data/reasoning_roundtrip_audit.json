@@ -1,0 +1,225 @@
+[
+  {
+    "route": "ag/gemini-4-hydrogen",
+    "effort": "high",
+    "status": "OK",
+    "t1_in": 146,
+    "t1_reas": 578,
+    "rc_chars": 0,
+    "t2_in": 760,
+    "delta_in": 614,
+    "secret_codes": [],
+    "recalled_secret": null,
+    "tokens_preserved": null,
+    "t2_ans": "The 6-digit integer I chose in my private reasoning before calling `ping` is **482917**.",
+    "cost_usd": 0.000715
+  },
+  {
+    "route": "alicn/deepseek-v4.1-flash-1017",
+    "effort": null,
+    "status": "OK",
+    "t1_in": 350,
+    "t1_reas": 52,
+    "rc_chars": 196,
+    "t2_in": 453,
+    "delta_in": 103,
+    "secret_codes": [
+      "483917"
+    ],
+    "recalled_secret": true,
+    "tokens_preserved": true,
+    "t2_ans": "The 6-digit integer I chose was **483917**.",
+    "cost_usd": 2.1e-05
+  },
+  {
+    "route": "alitp/deepseek-v4.1-flash-1017",
+    "effort": null,
+    "status": "T1_ERR: InferHub HTTP 422: {\"error\":{\"code\":\"no_provider_under_bid\",\"error_class\":\"price_cap_unmet\",\"message"
+  },
+  {
+    "route": "az/DeepSeek-V4.1-Flash-1017",
+    "effort": null,
+    "status": "OK",
+    "t1_in": 326,
+    "t1_reas": 0,
+    "rc_chars": 0,
+    "t2_in": 376,
+    "delta_in": 50,
+    "secret_codes": [],
+    "recalled_secret": null,
+    "tokens_preserved": null,
+    "t2_ans": "I chose the number **483,192** \u2014 wait, to be precise, the exact 6-digit integer I picked: ",
+    "cost_usd": 2e-05
+  },
+  {
+    "route": "cb/deepseek-v4.1-flash",
+    "effort": null,
+    "status": "T1_ERR: Failed after 2 retries on cb/deepseek-v4.1-flash: InferHub HTTP 503: {\"error\":{\"message\":\"no availab"
+  },
+  {
+    "route": "cb/glm-5.3-flash",
+    "effort": "high",
+    "status": "T1_ERR: Failed after 2 retries on cb/glm-5.3-flash: InferHub HTTP 503: {\"error\":{\"message\":\"no available pro"
+  },
+  {
+    "route": "cbcn/deepseek-v4.1-flash",
+    "effort": null,
+    "status": "T1_ERR: Failed after 2 retries on cbcn/deepseek-v4.1-flash: InferHub HTTP 503: {\"error\":{\"message\":\"no avail"
+  },
+  {
+    "route": "cc/claude-haiku-5-5",
+    "effort": "high",
+    "status": "NO_TOOL_CALL",
+    "t1_reas": 0,
+    "rc_chars": 0
+  },
+  {
+    "route": "cmc/deepseek/deepseek-v4.1-flash",
+    "effort": "high",
+    "status": "OK",
+    "t1_in": 350,
+    "t1_reas": 195,
+    "rc_chars": 856,
+    "t2_in": 596,
+    "delta_in": 246,
+    "secret_codes": [
+      "738291",
+      "738291"
+    ],
+    "recalled_secret": true,
+    "tokens_preserved": true,
+    "t2_ans": "The integer I chose was **738291**.",
+    "cost_usd": 4e-05
+  },
+  {
+    "route": "cx/gpt-6-luna",
+    "effort": "high",
+    "status": "OK",
+    "t1_in": 114,
+    "t1_reas": 0,
+    "rc_chars": 44,
+    "t2_in": 144,
+    "delta_in": 30,
+    "secret_codes": [],
+    "recalled_secret": null,
+    "tokens_preserved": false,
+    "t2_ans": "I can\u2019t provide a number chosen before the ping, because I didn\u2019t record one beforehand.",
+    "cost_usd": 2.1e-05
+  },
+  {
+    "route": "ds/deepseek-flash",
+    "effort": "high",
+    "status": "OK",
+    "t1_in": 350,
+    "t1_reas": 36,
+    "rc_chars": 150,
+    "t2_in": 437,
+    "delta_in": 87,
+    "secret_codes": [
+      "482913"
+    ],
+    "recalled_secret": true,
+    "tokens_preserved": true,
+    "t2_ans": "The 6-digit integer I chose: **482913**",
+    "cost_usd": 2e-05
+  },
+  {
+    "route": "mm/MiniMax-M3.1-Flash",
+    "effort": "high",
+    "status": "OK",
+    "t1_in": 489,
+    "t1_reas": 64,
+    "rc_chars": 245,
+    "t2_in": 596,
+    "delta_in": 107,
+    "secret_codes": [
+      "704381",
+      "704381"
+    ],
+    "recalled_secret": true,
+    "tokens_preserved": true,
+    "t2_ans": "Ping returned \"pong\".  The 6-digit integer I chose was **704381**.",
+    "cost_usd": 2e-05
+  },
+  {
+    "route": "mv/deepseek-v4-1-flash-1017",
+    "effort": "high",
+    "status": "OK",
+    "t1_in": 350,
+    "t1_reas": 106,
+    "rc_chars": 443,
+    "t2_in": 401,
+    "delta_in": 51,
+    "secret_codes": [
+      "748291"
+    ],
+    "recalled_secret": false,
+    "tokens_preserved": false,
+    "t2_ans": "The 6-digit integer I selected was:  **483920**",
+    "cost_usd": 2e-05
+  },
+  {
+    "route": "mv/zai-glm-5-3",
+    "effort": "high",
+    "status": "OK",
+    "t1_in": 215,
+    "t1_reas": 50,
+    "rc_chars": 191,
+    "t2_in": 231,
+    "delta_in": 16,
+    "secret_codes": [
+      "482913"
+    ],
+    "recalled_secret": false,
+    "tokens_preserved": false,
+    "t2_ans": "The ping returned successfully. The 6-digit integer I chose was **847291**.",
+    "cost_usd": 2e-05
+  },
+  {
+    "route": "ocg/deepseek-v4.1-flash",
+    "effort": null,
+    "status": "T1_ERR: InferHub HTTP 422: {\"error\":{\"code\":\"no_provider_under_bid\",\"error_class\":\"price_cap_unmet\",\"message"
+  },
+  {
+    "route": "ocg/glm-5.3-flash",
+    "effort": "high",
+    "status": "T1_ERR: InferHub HTTP 422: {\"error\":{\"code\":\"no_provider_under_bid\",\"error_class\":\"price_cap_unmet\",\"message"
+  },
+  {
+    "route": "tctp/deepseek/deepseek-flash",
+    "effort": null,
+    "status": "T1_ERR: InferHub HTTP 422: {\"error\":{\"code\":\"no_provider_under_bid\",\"error_class\":\"price_cap_unmet\",\"message"
+  },
+  {
+    "route": "zai/glm-5.3-flash",
+    "effort": "high",
+    "status": "OK",
+    "t1_in": 215,
+    "t1_reas": 56,
+    "rc_chars": 212,
+    "t2_in": 293,
+    "delta_in": 78,
+    "secret_codes": [],
+    "recalled_secret": null,
+    "tokens_preserved": true,
+    "t2_ans": "The ping returned \"pong\". As requested, here is the 6-digit integer I chose: **483917**",
+    "cost_usd": 2e-05
+  },
+  {
+    "route": "zai/glm-5.4",
+    "effort": "high",
+    "status": "OK",
+    "t1_in": 215,
+    "t1_reas": 40,
+    "rc_chars": 158,
+    "t2_in": 271,
+    "delta_in": 56,
+    "secret_codes": [
+      "739184"
+    ],
+    "recalled_secret": true,
+    "tokens_preserved": false,
+    "t2_ans": "**739184**",
+    "cost_usd": 2.1e-05
+  }
+]

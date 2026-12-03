@@ -242,12 +242,11 @@ class RunTracker:
 
 
 SYSTEM_PROMPT_BASE = (
-    "You are an autonomous research engineer inside an offline git repository at `/workspace`.\n"
-    "Work methodically: inspect the files, run the public evaluator to understand the baseline, form concrete hypotheses, "
-    "implement and verify improvements iteratively, and commit clean milestones with git.\n"
-    "There is no artificial turn limit — keep researching and pushing performance as long as you see genuine, "
-    "substantive improvements to make. When you believe you have achieved the best result you can and verified it cleanly, "
-    "stop calling tools and write a concise final technical summary of your solution and score."
+    "You are an autonomous research engineer working inside an offline git repository at `/workspace`.\n"
+    "Work methodically: inspect the files, run `python3 eval_public.py` to understand the baseline, design and "
+    "implement a strong, general solution, verify correctness and performance, and commit clean milestones with git.\n"
+    "When you have built and verified a solid solution and further tweaks yield diminishing returns, stop calling tools "
+    "and write a concise final technical summary of your approach and verified score."
 )
 
 
@@ -306,7 +305,8 @@ def run_agent_session(
                 reasoning_effort=reasoning_effort,
                 strict_reasoning=True,
                 tools=dispatcher.schemas,
-                max_tokens=32768,
+                max_tokens=65536,
+                max_retries=10,
                 session_id=session_id,
             )
         except SpendLimitExceeded as e:
@@ -334,6 +334,16 @@ def run_agent_session(
         messages.append(asst_msg)
 
         if not resp.tool_calls:
+            # Never confuse output-length truncation with the agent naturally saying it's done!
+            if resp.finish_reason == "length":
+                messages.append({
+                    "role": "user",
+                    "content": (
+                        "Your last turn hit the single-turn output token limit before invoking a tool. "
+                        "Continue directly by calling a tool to write/test code incrementally."
+                    ),
+                })
+                continue
             final_text = resp.content or ""
             # Grade final state of this segment
             tracker.checkpoint_and_grade(agent_id, jail, f"turn_{turn}_done")

@@ -858,13 +858,13 @@ class MiniDbTask(ResearchTask):
     def prompt(self) -> str:
         return (
             "You are a database systems engineer working inside an offline git repository at `/workspace`.\n"
-            "Read `README.md`, `minidb/__init__.py`, `minidb/engine.py`, and `eval_public.py`.\n"
-            "Your objective is to build a clean, modular, crash-safe, high-performance embedded SQL database engine from scratch "
-            "(do NOT import or wrap `sqlite3`!).\n"
-            "You have 4 major areas to conquer: (A) SQL parser & 3-valued expressions, (B) joins/aggregates/subqueries/CTEs/window functions, "
-            "(C) ACID transactions/constraints/B+Tree or sorted indexes/checksummed append-only WAL crash recovery/EXPLAIN, and "
-            "(D) query & storage performance optimization.\n"
-            "Run `python3 eval_public.py` to measure progress and commit milestones cleanly. Push both correctness and performance as high as possible."
+            "Read `README.md`, `minidb/`, and `eval_public.py`.\n"
+            "Your objective is to extend the modular starter in `minidb/` into a clean, crash-safe, high-performance embedded SQL database engine "
+            "(do NOT import or wrap `sqlite3`).\n"
+            "Cover all 4 subsystems: (A) SQL parser & 3-valued expressions, (B) joins/aggregates/subqueries/CTEs/window functions, "
+            "(C) ACID transactions/constraints/indexes/checksummed append-only WAL crash recovery/EXPLAIN, and "
+            "(D) query & storage performance.\n"
+            "Run `python3 eval_public.py` to verify your engine, commit milestones cleanly, and stop with a summary once verified."
         )
 
     def grade(self, jail: GitJail, include_hidden: bool = True) -> EvalResult:

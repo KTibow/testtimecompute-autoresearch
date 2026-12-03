@@ -467,10 +467,10 @@ class CircuitSynthTask(ResearchTask):
             "You are a combinatorial optimization & EDA synthesis researcher working inside an offline git repository at `/workspace`.\n"
             "Read `README.md`, `verifier.py`, `synthesize.py`, and `eval_public.py`.\n"
             "Your objective is to build a general, fast (`<= 5.0s/spec`), 100% exact circuit synthesizer `synthesize(spec)` in `synthesize.py` "
-            "(you may compile C/C++ helpers with `gcc -O3` if helpful!) that minimizes `cost = gate_count + 4 * depth` across all 3 families: "
+            "(you may compile C/C++ helpers with `gcc -O3` if helpful) that minimizes `cost = gate_count + 4 * depth` across all 3 families: "
             "dense GF(2) linear layers, nonlinear 6-bit S-boxes, and 8-input arithmetic/combinatorial truth tables.\n"
             "Your synthesizer will be graded on BOTH public specs and held-out hidden specs with different random matrices, S-box transforms, and masks.\n"
-            "Run `python3 eval_public.py` to measure progress and commit milestones cleanly. Push the score as close to 100+ as possible."
+            "Run `python3 eval_public.py` to verify your solution, commit milestones cleanly, and stop with a summary once verified."
         )
 
     def grade(self, jail: GitJail, include_hidden: bool = True) -> EvalResult:

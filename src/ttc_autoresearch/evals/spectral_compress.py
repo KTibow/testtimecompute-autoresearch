@@ -248,10 +248,10 @@ class SpectralCompressTask(ResearchTask):
             "Read `README.md`, `codec.py`, and `eval_public.py`, and analyze the raw binary streams in `data_public/`.\n"
             "Your objective is to build a 100% lossless, self-contained `compress(data: bytes) -> bytes` and "
             "`decompress(blob: bytes) -> bytes` in `codec.py` (you may also compile fast C/C++ helpers with `gcc -O3` via ctypes!) "
-            "that dramatically beats `lzma -6` across all 4 structured stream families within 4.0s per stream.\n"
+            "that strongly beats `lzma -6` across all 4 structured stream families within 4.0s per stream.\n"
             "Remember: `compress(data)` only receives raw bytes — it must automatically detect or adapt to the stream structure and "
-            "generalize to held-out hidden streams with different seeds and dynamics parameters!\n"
-            "Run `python3 eval_public.py` to evaluate progress and commit milestones cleanly. Push the compression score as high as possible."
+            "generalize to held-out hidden streams with different seeds and dynamics parameters.\n"
+            "Run `python3 eval_public.py` to verify your codec, commit milestones cleanly, and stop with a summary once verified."
         )
 
     def grade(self, jail: GitJail, include_hidden: bool = True) -> EvalResult:

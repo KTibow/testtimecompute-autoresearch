@@ -100,6 +100,8 @@ def run_elo_tournament(
             [{"role": "user", "content": gen_prompt}],
             reasoning_effort=reasoning_effort,
             strict_reasoning=True,
+            max_tokens=32768,
+            max_retries=10,
             session_id=sid,
         )
         tracker.record_llm(agent_id, resp, tag="elo_generate")
@@ -141,6 +143,8 @@ def run_elo_tournament(
             [{"role": "user", "content": j_prompt}],
             reasoning_effort=reasoning_effort,
             strict_reasoning=True,
+            max_tokens=16384,
+            max_retries=10,
             session_id=new_session_id(),
         )
         tracker.record_llm(agent_id, r, tag="elo_judge")
@@ -191,6 +195,8 @@ def run_elo_tournament(
             [{"role": "user", "content": ev_prompt}],
             reasoning_effort=reasoning_effort,
             strict_reasoning=True,
+            max_tokens=32768,
+            max_retries=10,
             session_id=sid,
         )
         tracker.record_llm(agent_id, r_ev, tag="elo_evolve")

@@ -4,5 +4,8 @@ __pycache__/
 *.pyc
 .pytest_cache/
 results/runs/
+results/route_audit_mv/
+results/long_horizon_circuit_synth/
 tmp/
+
 
