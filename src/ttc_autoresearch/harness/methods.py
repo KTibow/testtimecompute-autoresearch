@@ -539,13 +539,15 @@ def run_swarm(
     run_dir: Path,
     run_id: str,
     *,
-    architecture: str = "msgboard",  # notalk | protocol | msgboard | rogue_board | rogue_board_rebase
+    architecture: str = "msgboard",  # notalk | protocol | msgboard | rogue_board | rogue_board_rebase | elo_seeded | hetero_max
     n_agents: int = 4,
     effort: str = "high",
     rebase_delta: float = 5.0,
     max_rebases_per_agent: int = 2,
 ) -> dict[str, Any]:
-    assert architecture in ("notalk", "protocol", "msgboard", "rogue_board", "rogue_board_rebase")
+    assert architecture in (
+        "notalk", "protocol", "msgboard", "rogue_board", "rogue_board_rebase", "elo_seeded", "hetero_max"
+    )
     config = {
         "architecture": architecture,
         "n_agents": n_agents,
@@ -568,11 +570,40 @@ def run_swarm(
     # Grade starter baseline once
     tracker.checkpoint_and_grade("a1", jails["a1"], "init", force=True)
 
+    # Optional upfront Elo paradigm tournament for elo_seeded swarm!
+    elo_seeded_assignments: dict[str, str] = {}
+    elo_res_meta: dict[str, Any] | None = None
+    if architecture == "elo_seeded":
+        problem_ctx = f"{task.prompt()}\n\n{_read_starter_context(jails['a1'])}"
+        elo_res_meta = run_elo_tournament(
+            client=client,
+            tracker=tracker,
+            model=model,
+            reasoning_effort=effort,
+            problem_context=problem_ctx,
+            n_ideas=max(6, n_agents * 2),
+            rounds=2,
+            evolve=True,
+            agent_id="elo_seeder",
+        )
+        (run_dir / "elo_tournament.json").write_text(json.dumps(elo_res_meta, indent=2))
+        lb = elo_res_meta.get("leaderboard") or []
+        for idx in range(1, n_agents + 1):
+            aid = f"a{idx}"
+            if idx - 1 < len(lb):
+                entry = lb[idx - 1]
+                elo_seeded_assignments[aid] = (
+                    f"ASSIGNED ORTHOGONAL PARADIGM (#{idx} Elo={entry['elo']}): **{entry['title']}**\n"
+                    f"Full Elo tournament overview:\n{elo_res_meta['summary_markdown'][:3000]}\n"
+                    f"Commit to deeply exploring & implementing YOUR assigned paradigm first so the swarm avoids "
+                    f"premature groupthink; only abandon it if hard empirical measurements prove it inferior."
+                )
+
     # Coordination backends
     msg_board = MessageBoard(log_path=run_dir / "board.jsonl") if architecture == "msgboard" else None
     rogue_board = (
         RogueBlackboard(run_dir / "artifacts", log_path=run_dir / "blackboard.jsonl")
-        if architecture in ("rogue_board", "rogue_board_rebase")
+        if architecture in ("rogue_board", "rogue_board_rebase", "elo_seeded", "hetero_max")
         else None
     )
     if msg_board:
@@ -666,14 +697,34 @@ def run_swarm(
             f"publish verified milestones early, and combine the best verified components into a unified high-scoring solution!"
         )
 
-        if architecture == "rogue_board":
+        if architecture in ("rogue_board", "elo_seeded", "hetero_max"):
+            peer_effort = effort
+            extra_guidance = ""
+            if architecture == "elo_seeded" and aid in elo_seeded_assignments:
+                extra_guidance = f"\n\n=== ELO-SEEDED ANTI-GROUPTHINK ASSIGNMENT ===\n{elo_seeded_assignments[aid]}"
+            elif architecture == "hetero_max":
+                if idx == 1:
+                    peer_effort = "max"
+                    extra_guidance = (
+                        "\n\n=== PARADIGM-BREAKER ROLE (EFFORT=MAX) ===\n"
+                        "You are the swarm's deep first-principles paradigm explorer (running at max reasoning effort). "
+                        "Explicitly question implicit assumptions other peers take for granted (data representation, "
+                        "algebraic reformulations, algorithmic paradigm, or assumed lower bounds). "
+                        "Do NOT let peers' 'floor' claims stop you from testing radically different paradigms!"
+                    )
+                else:
+                    extra_guidance = (
+                        "\n\n=== ANTI-GROUPTHINK NORM ===\n"
+                        "Never declare an 'algorithmic floor' or 'impossible bound' in DISPROVED — only log concrete "
+                        "empirical failures of specific implementations so peers remain free to discover paradigm shifts!"
+                    )
             return run_agent_session(
                 client=client,
                 tracker=tracker,
                 jail=j,
                 model=model,
-                reasoning_effort=effort,
-                user_prompt=rb_base_prompt,
+                reasoning_effort=peer_effort,
+                user_prompt=rb_base_prompt + extra_guidance,
                 agent_id=aid,
                 extra_tools=rogue_board.make_tools(aid, j),
                 before_turn_hook=lambda _turn, _msgs: rogue_board.pop_state_update(aid),
