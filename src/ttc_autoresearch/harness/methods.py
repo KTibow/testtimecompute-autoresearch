@@ -35,6 +35,15 @@ def _read_starter_context(jail: GitJail) -> str:
     return "\n\n".join(parts)[:18000]
 
 
+def _with_witness(prompt: str, witness_score: float | None) -> str:
+    if witness_score is None:
+        return prompt
+    return (
+        f"{prompt}\n\n"
+        f"Note: it is known to be possible to reach a public score of at least {witness_score:g} on this task."
+    )
+
+
 # ---------------------------------------------------------------------------
 # 1. Reasoning Effort Scaling (none / low / high / max)
 # ---------------------------------------------------------------------------
@@ -46,9 +55,14 @@ def run_reasoning_effort(
     run_id: str,
     *,
     effort: str = "high",
+    witness_score: float | None = None,
 ) -> dict[str, Any]:
-    config = {"effort": effort}
-    tracker = RunTracker(run_id, task, model, f"reasoning_{effort}", config, run_dir)
+    config: dict[str, Any] = {"effort": effort}
+    method_name = f"reasoning_{effort}"
+    if witness_score is not None:
+        config["witness_score"] = witness_score
+        method_name = f"reasoning_witness_{effort}_{witness_score:g}"
+    tracker = RunTracker(run_id, task, model, method_name, config, run_dir)
     jail = _init_workspace(run_dir, task)
     tracker.checkpoint_and_grade("main", jail, "init", force=True)
 
@@ -58,7 +72,7 @@ def run_reasoning_effort(
         jail=jail,
         model=model,
         reasoning_effort=effort,
-        user_prompt=task.prompt(),
+        user_prompt=_with_witness(task.prompt(), witness_score),
         agent_id="main",
     )
     return tracker.save_summary(res["stop_reason"], {"session": res})
@@ -539,22 +553,28 @@ def run_swarm(
     run_dir: Path,
     run_id: str,
     *,
-    architecture: str = "msgboard",  # notalk | protocol | msgboard | rogue_board | rogue_board_rebase | elo_seeded | hetero_max
+    architecture: str = "msgboard",  # notalk | protocol | msgboard | rogue_board | rogue_board_rebase | elo_seeded | hetero_max | artifacts_only
     n_agents: int = 4,
     effort: str = "high",
     rebase_delta: float = 5.0,
     max_rebases_per_agent: int = 2,
+    witness_score: float | None = None,
 ) -> dict[str, Any]:
     assert architecture in (
-        "notalk", "protocol", "msgboard", "rogue_board", "rogue_board_rebase", "elo_seeded", "hetero_max"
+        "notalk", "protocol", "msgboard", "rogue_board", "rogue_board_rebase",
+        "elo_seeded", "hetero_max", "artifacts_only",
     )
-    config = {
+    config: dict[str, Any] = {
         "architecture": architecture,
         "n_agents": n_agents,
         "effort": effort,
         "rebase_delta": rebase_delta if architecture == "rogue_board_rebase" else None,
     }
-    tracker = RunTracker(run_id, task, model, f"swarm_{architecture}_{n_agents}", config, run_dir)
+    method_name = f"swarm_{architecture}_{n_agents}"
+    if witness_score is not None:
+        config["witness_score"] = witness_score
+        method_name = f"swarm_{architecture}_witness_{n_agents}_{witness_score:g}"
+    tracker = RunTracker(run_id, task, model, method_name, config, run_dir)
 
     # Create one isolated git jail per peer agent (so concurrent edits never corrupt each other's files!)
     shared_dir = run_dir / "shared"
@@ -603,7 +623,7 @@ def run_swarm(
     msg_board = MessageBoard(log_path=run_dir / "board.jsonl") if architecture == "msgboard" else None
     rogue_board = (
         RogueBlackboard(run_dir / "artifacts", log_path=run_dir / "blackboard.jsonl")
-        if architecture in ("rogue_board", "rogue_board_rebase", "elo_seeded", "hetero_max")
+        if architecture in ("rogue_board", "rogue_board_rebase", "elo_seeded", "hetero_max", "artifacts_only")
         else None
     )
     if msg_board:
@@ -620,6 +640,8 @@ def run_swarm(
         aid = f"a{idx}"
         j = jails[aid]
 
+        base_task_prompt = _with_witness(task.prompt(), witness_score)
+
         if architecture == "notalk":
             return run_agent_session(
                 client=client,
@@ -627,13 +649,13 @@ def run_swarm(
                 jail=j,
                 model=model,
                 reasoning_effort=effort,
-                user_prompt=task.prompt(),
+                user_prompt=base_task_prompt,
                 agent_id=aid,
             )
 
         if architecture == "protocol":
             p_prompt = (
-                f"{task.prompt()}\n\n"
+                f"{base_task_prompt}\n\n"
                 f"=== TEAM PROTOCOL (Park et al. 2026) ===\n"
                 f"You are agent `{aid}` in a {n_agents}-agent team ({teammates}). The team is scored on the best "
                 f"submission achieved by ANY teammate. You share a read/write directory at `/shared`.\n"
@@ -657,7 +679,7 @@ def run_swarm(
         if architecture == "msgboard":
             assert msg_board is not None
             mb_prompt = (
-                f"{task.prompt()}\n\n"
+                f"{base_task_prompt}\n\n"
                 f"=== SELF-ORGANIZED TEAM ===\n"
                 f"You are `{aid}`, one of {n_agents} equal peer agents ({teammates}) working on this task simultaneously. "
                 f"The team is scored on its best result, so whatever any one of you achieves counts for everyone.\n"
@@ -677,10 +699,41 @@ def run_swarm(
                 before_turn_hook=lambda _turn, _msgs: msg_board.pop_notifications(aid),
             )
 
-        # architecture in ("rogue_board", "rogue_board_rebase")
+        if architecture == "artifacts_only":
+            assert rogue_board is not None
+            ao_prompt = (
+                f"{base_task_prompt}\n\n"
+                f"=== VERIFIED ARTIFACT REGISTRY (NO FREE-FORM CHAT) ===\n"
+                f"You are `{aid}` in a {n_agents}-agent autonomous research swarm ({teammates}). "
+                f"The swarm is scored on the best verified solution any member builds.\n"
+                f"You share ONLY a Verified Artifact Registry (no chat or memos):\n"
+                f"- `publish_artifact(label, summary)`: Snapshots your workspace, auto-verifies via `eval_public.py`, "
+                f"and publishes to the shared registry.\n"
+                f"- `checkout_artifact(artifact_id, files=...)` & `read_artifact_file(artifact_id, path)`: Inspect or "
+                f"adopt verified peer code (e.g. `'BEST'` or `'ART-2'`).\n"
+                f"- `board_state()`: Inspect the current verified leaderboard.\n"
+                f"Explore boldly, publish verified milestones, and inspect/build on peers' verified code when useful."
+            )
+            ao_tools = [
+                t for t in rogue_board.make_tools(aid, j)
+                if t[0]["function"]["name"] not in ("board_signal", "board_memo")
+            ]
+            return run_agent_session(
+                client=client,
+                tracker=tracker,
+                jail=j,
+                model=model,
+                reasoning_effort=effort,
+                user_prompt=ao_prompt,
+                agent_id=aid,
+                extra_tools=ao_tools,
+                before_turn_hook=lambda _turn, _msgs: rogue_board.pop_state_update(aid),
+            )
+
+        # architecture in ("rogue_board", "rogue_board_rebase", "elo_seeded", "hetero_max")
         assert rogue_board is not None
         rb_base_prompt = (
-            f"{task.prompt()}\n\n"
+            f"{base_task_prompt}\n\n"
             f"=== SWARM BLACKBOARD & VERIFIED ARTIFACT PROTOCOL ===\n"
             f"You are `{aid}` in a {n_agents}-agent autonomous research swarm ({teammates}). "
             f"The swarm is scored on the best verified solution any member builds.\n"

@@ -307,7 +307,18 @@ print("__GRADE_JSON__" + json.dumps({{"public_score": pub_sc, "hidden_score": hi
         dt = time.monotonic() - t0
         marker = "__GRADE_JSON__"
         if res.returncode == 0 and marker in res.stdout:
-            payload = json.loads(res.stdout.split(marker, 1)[1].strip().splitlines()[0])
+            try:
+                payload = json.loads(res.stdout.split(marker, 1)[1].strip().splitlines()[0])
+            except (json.JSONDecodeError, IndexError, ValueError) as e:
+                return EvalResult(
+                    task_name=self.name,
+                    public_score=0.0,
+                    hidden_score=0.0,
+                    valid=False,
+                    summary=f"grader_json_error: {e}",
+                    details={"output": res.combined_output[-2000:]},
+                    duration_s=dt,
+                )
             pub_s = float(payload["public_score"])
             hid_s = float(payload["hidden_score"])
             valid = bool(payload["valid"])

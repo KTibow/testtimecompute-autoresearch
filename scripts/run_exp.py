@@ -52,6 +52,9 @@ def dispatch_method(
 
     if kind == "reasoning":
         return run_reasoning_effort(client, task, model, run_dir, run_id, effort=param)
+    if kind == "reasoning_witness":
+        eff, target = param.split(":", 1)
+        return run_reasoning_effort(client, task, model, run_dir, run_id, effort=eff, witness_score=float(target))
     if kind == "continue":
         return run_continue_nudge(client, task, model, run_dir, run_id, effort=effort, n_continues=int(param))
     if kind == "restarts":
@@ -64,6 +67,13 @@ def dispatch_method(
         return run_subagents(client, task, model, run_dir, run_id, effort=effort, max_workers=int(param))
     if kind.startswith("swarm_"):
         arch = kind[len("swarm_"):]
+        if arch.endswith("_witness"):
+            arch = arch[:-len("_witness")]
+            n_str, target = param.split(":", 1)
+            return run_swarm(
+                client, task, model, run_dir, run_id,
+                architecture=arch, n_agents=int(n_str), effort=effort, witness_score=float(target),
+            )
         return run_swarm(client, task, model, run_dir, run_id, architecture=arch, n_agents=int(param), effort=effort)
     raise ValueError(f"Unknown method kind: {kind!r}")
 
@@ -84,6 +94,14 @@ def run_job(
         method_slug = f"{method_slug}_e{effort}"
     run_id = f"{task_name}__{model_slug}__{method_slug}__r{rep}"
     run_dir = out_root / run_id
+    summary_file = run_dir / "summary.json"
+    if summary_file.exists() and not force:
+        s = json.loads(summary_file.read_text())
+        if s.get("stop_reason") in ("natural", "natural_declined_continue"):
+            print(f"[SKIP] {run_id} (pub={s['best_public_score']:.1f}, hid={s['best_hidden_score']:.1f})", flush=True)
+            return s
+    # Check spend/balance BEFORE creating run_dir or initializing a git jail
+    client.governor.check_allowed(wait_on_hourly=True)
     run_dir.mkdir(parents=True, exist_ok=True)
     lock_file = (run_dir / ".run.lock").open("w")
     try:
@@ -160,15 +178,20 @@ def main() -> None:
                 break
     else:
         with concurrent.futures.ThreadPoolExecutor(max_workers=args.parallel) as pool:
-            futs = [
-                pool.submit(run_job, client, out_root, t, args.model, m, rep, args.effort, args.force)
+            futs = {
+                pool.submit(run_job, client, out_root, t, args.model, m, rep, args.effort, args.force): (t, m, rep)
                 for t, m, rep in jobs
-            ]
+            }
             for f in concurrent.futures.as_completed(futs):
+                t, m, rep = futs[f]
                 try:
                     results.append(f.result())
                 except SpendLimitExceeded as e:
                     print(f"[STOPPED BY SPEND GOVERNOR] {e}", flush=True)
+                except Exception as e:
+                    import traceback
+                    print(f"[ERROR] {t} {m} r{rep}: {type(e).__name__}: {e}", flush=True)
+                    traceback.print_exc()
 
     print("Final governor status:", json.dumps(client.governor.sync_from_server(force=True), indent=2), flush=True)
 

@@ -194,29 +194,56 @@ class HourlySpendGovernor:
 
     def sync_from_server(self, force: bool = False) -> dict[str, float | None]:
         now = time.monotonic()
-        if not force and (now - self._last_sync_ts) < self.sync_interval_s:
+        if not force and (now - self._last_sync_ts) < max(self.sync_interval_s, 90.0):
             return self.status()
 
-        since = (datetime.now(timezone.utc) - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
-        with httpx.Client(headers=self._headers, timeout=15.0) as client:
-            r_logs = client.get(
-                f"{MGMT_BASE}/usage/logs",
-                params={"apiKey": self.key_id, "from": since, "pageSize": 1},
-            )
-            r_logs.raise_for_status()
-            logs_data = r_logs.json()
-            server_1h = float(logs_data.get("totalCostUsdc", "0") or 0.0)
+        # Cross-process cache so multiple parallel run_exp.py workers share 1 mgmt poll / 75s
+        cache_path = Path(f"/tmp/ttc_inferhub_spend_cache_{self.key_id}.json")
+        if not force and cache_path.exists():
+            try:
+                cached = json.loads(cache_path.read_text())
+                if (time.time() - float(cached.get("ts", 0.0))) < 75.0:
+                    with self._lock:
+                        self._server_1h_spend = float(cached.get("server_1h_usd", self._server_1h_spend))
+                        if cached.get("account_balance_usd") is not None:
+                            self._last_balance_usd = float(cached["account_balance_usd"])
+                        self._last_sync_ts = time.monotonic()
+                    return self.status()
+            except Exception:
+                pass
 
-            r_me = client.get(f"{MGMT_BASE}/me")
-            r_me.raise_for_status()
-            me_data = r_me.json()
-            bal_str = (me_data.get("balances") or {}).get("consumer_balance")
-            balance = float(bal_str) if bal_str is not None else None
+        since = (datetime.now(timezone.utc) - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        try:
+            with httpx.Client(headers=self._headers, timeout=15.0) as client:
+                r_logs = client.get(
+                    f"{MGMT_BASE}/usage/logs",
+                    params={"apiKey": self.key_id, "from": since, "pageSize": 1},
+                )
+                r_logs.raise_for_status()
+                logs_data = r_logs.json()
+                server_1h = float(logs_data.get("totalCostUsdc", "0") or 0.0)
+
+                r_me = client.get(f"{MGMT_BASE}/me")
+                r_me.raise_for_status()
+                me_data = r_me.json()
+                bal_str = (me_data.get("balances") or {}).get("consumer_balance")
+                balance = float(bal_str) if bal_str is not None else None
+        except httpx.HTTPError:
+            # Back off gracefully on transient 429/5xx on management API instead of killing an active run
+            with self._lock:
+                self._last_sync_ts = time.monotonic()
+            return self.status()
 
         with self._lock:
             self._server_1h_spend = server_1h
             self._last_balance_usd = balance
             self._last_sync_ts = time.monotonic()
+        try:
+            cache_path.write_text(
+                json.dumps({"ts": time.time(), "server_1h_usd": server_1h, "account_balance_usd": balance})
+            )
+        except Exception:
+            pass
         return self.status()
 
     def status(self) -> dict[str, float | None]:
@@ -472,6 +499,7 @@ class InferHubClient:
                 reasoning_parts: list[str] = []
                 tool_calls_map: dict[int, dict[str, Any]] = {}
                 finish_reason: str | None = None
+                saw_done: bool = False
                 model_returned: str | None = None
                 usage_raw: dict[str, Any] = {}
 
@@ -486,11 +514,16 @@ class InferHubClient:
                         continue
                     data_str = line[5:].strip()
                     if data_str == "[DONE]":
+                        saw_done = True
                         break
                     try:
                         chunk = json.loads(data_str)
                     except json.JSONDecodeError:
                         continue
+                    if chunk.get("error"):
+                        raise httpx.RemoteProtocolError(
+                            f"Mid-stream SSE error from {model}: {chunk['error']}"
+                        )
                     if chunk.get("model"):
                         model_returned = chunk["model"]
                     if chunk.get("usage"):
@@ -528,6 +561,12 @@ class InferHubClient:
                             entry["function"]["name"] += fn["name"]
                         if fn.get("arguments"):
                             entry["function"]["arguments"] += fn["arguments"]
+
+                if finish_reason is None and (not saw_done or (not content_parts and not tool_calls_map)):
+                    raise httpx.RemoteProtocolError(
+                        f"Incomplete SSE stream from {model}: finish_reason=None saw_done={saw_done} "
+                        f"content_len={sum(len(x) for x in content_parts)} tool_calls={len(tool_calls_map)}"
+                    )
 
                 dt = time.monotonic() - t0
                 msg: dict[str, Any] = {"role": "assistant", "content": "".join(content_parts)}

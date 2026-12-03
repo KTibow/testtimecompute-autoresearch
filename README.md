@@ -1,42 +1,82 @@
-# Scaling Test-Time Compute for Autonomous Research
+# Test-Time Compute Autoresearch
 
-An empirical benchmark of test-time compute scaling methods on open-ended, verifiable, offline research tasks (reasoning + code only, **no turn caps or hidden token budgets**).
+An uncapped empirical benchmark of **test-time compute (TTC) scaling methods** on verifiable, offline, open-ended research tasks — comparing **reasoning effort** (`low` / `high` / `max`), **plain `"Continue."` nudges**, **fresh-context restarts**, **Elo-ranked idea tournaments** (upfront & on-demand tool), **hierarchical subagents**, and **autonomous multi-agent swarms** (from strict isolation to PHASEONE-inspired verified-artifact blackboards, fresh-context rebase swarms, Elo-seeded swarms, and existence-witness causal ablations).
 
-> **Status: Active Research in Progress** — Continuous sweeps running on DeepSeek V4.1 Flash 1017 (`ds/deepseek-flash`), with multi-task, swarm-architecture, and Pareto-frontier cross-model sweeps queued next.
+> **Interactive GitHub Pages Report:** [`docs/index.html`](docs/index.html) (auto-deployed via `.github/workflows/pages.yml`)
+> **Raw Summary Data:** [`docs/data/benchmark_summary.json`](docs/data/benchmark_summary.json) &bull; **InferHub Route Audit:** [`docs/data/reasoning_roundtrip_audit.json`](docs/data/reasoning_roundtrip_audit.json) &bull; **Grounded Literature Review:** [`docs/data/literature_review_hydrogen.md`](docs/data/literature_review_hydrogen.md)
 
-## Methods Benchmarked
-Each method scales along its own natural intensity axis, measured continuously along every run on **CAISI weighted tokens**, **actual InferHub spend**, **official list price**, and **active wall-clock time** (excluding host hidden-grading overhead):
-1. **Reasoning Effort** (`low`, `high`, `max` under `X-InferHub-Reasoning-Mode: strict`)
-2. **Plain `"Continue."`** ($K \in \{1, 2, 4, 8\}$ nudges after natural stopping)
-3. **Fresh-Context Restarts** ($R \in \{2, 4, 8\}$ clean sequential sessions sharing only the git repo on disk)
-4. **Elo-Ranked Idea Pre-Planning** — **Upfront** (`light`/`medium`/`heavy` Swiss pairwise tournament + crossover evolution) and **As a Tool** (`elo_brainstorm` invoked on demand)
-5. **Hierarchical Subagents** (Orchestrator delegating to $N \in \{2, 4, 8\}$ parallel git-cloned worker subagents)
-6. **Peer Swarms** ($N \in \{2, 4, 8\}$) across 5 coordination architectures:
-   - `notalk` (independent Best-of-$N$ control)
-   - `protocol` (Park et al. 2026 shared workspace + disconfirmation)
-   - `msgboard` (Paradigm 3 / Codex-style self-organized Slack message board)
-   - `rogue_board` (ExploitGym / `PHASEONE`-inspired Verified Artifact Registry + `CLAIM`/`HOLD`/`VETO`/`DISPROVED`/`ROLE` + `[GO]` broadcasts)
-   - `rogue_board_rebase` (`rogue_board` + Paradigm 3 fresh-context rebasing onto breakthrough artifacts)
+---
 
-## Four Custom Open-Ended Research Evals (Offline `bwrap` Git Jail)
-| Task | Domain | Structural Decomposability | Continuous Metric (0–100+) |
-|---|---|---|---|
-| `vliw_kernel` | 4-issue VLIW + 8-wide SIMD compiler scheduling | Tightly coupled | Log-speedup vs. scalar baseline & hardware roofline (held-out shapes/seeds) |
-| `spectral_compress` | Lossless compression of 4 scientific/symbolic binary streams | Semi-decomposable | Compression gain over `lzma -6` on unseen seeds (no generator code exposed) |
-| `circuit_synth` | Bounded-depth Boolean & GF(2) circuit synthesis (`G + 4D`) | Semi-decomposable (3 families) | Log-cost reduction on held-out matrices, S-boxes & arithmetic truth tables |
-| `mini_db` | Crash-safe embedded SQL engine (parser, joins/windows, WAL, B+Tree) | Highly decomposable (4 modules) | 65 pts held-out ACID/SQL/torn-WAL tests + 35 pts continuous throughput |
+## Key Scientific Findings (33 Long-Horizon Runs, 2 Model Families, 4 Offline Tasks)
 
-## Preliminary Findings (Updated Live)
+### 1. Single-Agent `reasoning=max` Shatters the int32 Representation Wall That Traps All High-Effort Swarms
+On our tightly coupled `vliw_kernel` task (writing a Python compiler targeting a custom 4-issue VLIW + 8-wide SIMD simulator with 3-cycle load latency and 8 SRAM banks; starter baseline `85,087` cycles on hidden `34×48`), **four independent runs across two distinct model families and two swarm architectures converged to the exact same 1-cycle-wide representation wall (`2,201–2,205` cycles, `38.6×` speedup, `97.8–97.9` hidden)**:
 
-### 1. InferHub Route Audit: Interleaved `reasoning_content` Stripping
-Before running full sweeps, we audited 19 InferHub routes with a 2-turn secret-code recall + token-delta probe ([`docs/data/reasoning_roundtrip_audit.json`](docs/data/reasoning_roundtrip_audit.json)):
-- **`mv/` (Mistral Vibe)** strips `reasoning_content` (and `reasoning`) on multi-turn tool calls across both `mv/deepseek-v4-1-flash-1017` and `mv/zai-glm-5-3`, causing multi-turn amnesia and 158k-token repetitive reasoning loops.
-- **`ds/deepseek-flash`** and **`alicn/deepseek-v4.1-flash-1017`** preserve 100% of interleaved reasoning (`recall=True`), as do `zai/glm-5.4` and `mm/MiniMax-M3.1-Flash`.
-- **DeepSeek Turn-0 Quirk:** On `ds/deepseek-flash`, omitting `reasoning_content` on a trivial Turn-0 tool call (`reasoning_content=None`) permanently silences thinking for all subsequent turns in that tool chain; echoing `"reasoning_content": ""` keeps thinking active.
+| Method | Model | Hidden `34×48` Cycles | Speedup | Hidden Score | Weighted Tokens | Official List Cost | Actual Cost | Active Wall Time |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Starter baseline | — | `85,087c` | `1.0×` | `0.1` | `0` | `$0.00` | `$0.000` | `0.0m` |
+| `reasoning:low` | `ds/deepseek-flash` | `2,699c` | `31.5×` | `92.2` | `254k` | `$0.34` | `$0.129` | `22.9m` |
+| `reasoning_witness:high:102` *(ablation)* | `ds/deepseek-flash` | `2,519c` | `33.8×` | `94.1` | `518k` | `$0.67` | `$0.323` | `57.6m` |
+| `reasoning:high` | `zai/glm-5.4` | **`2,202c`** | `38.6×` | **`97.8`** | `229k` | `$1.20` | **`$0.023`** | `46.7m` |
+| `swarm_elo_seeded:4` (`effort=high`) | `ds/deepseek-flash` | **`2,205c`** | `38.6×` | **`97.8`** | `1,402k` | `$1.83` | `$0.802` | `99.2m` |
+| `swarm_rogue_board_rebase:4` (`effort=high`) | `ds/deepseek-flash` | **`2,202c`** | `38.6×` | **`97.8`** | `1,838k` | `$2.33` | `$0.467` | `117.6m` |
+| `reasoning:high` | `ds/deepseek-flash` | **`2,201c`** | `38.7×` | **`97.9`** | `422k` | `$0.56` | `$0.215` | `31.8m` |
+| `swarm_rogue_board:4` (`effort=high`) | `ds/deepseek-flash` | `2,110c` | `40.3×` | `98.9` | `2,385k` | `$3.17` | `$0.540` | `75.2m` |
+| **`reasoning:max`** *(16-bit SWAR)* | `ds/deepseek-flash` | **`1,890c`** | **`45.0×`** | **`101.5`** | **`965k`** | **`$1.32`** | **`$0.506`** | **`62.2m`** |
 
-### 2. Wave 1 Ultra-Long-Horizon `circuit_synth` Curves (`ds/deepseek-flash`)
-![Wave 1 circuit_synth continuous curves](docs/charts/wave1_circuit_synth_curves.png)
+- **Delayed-payoff J-curve:** Single `reasoning:max` sat at `0.1` for 35 minutes across two massive design turns before inventing **borrow-free 16-bit SWAR packing inside int32 SIMD lanes** (`|acc| ≤ 4,640 < 2¹⁵`, halving vector FMAs `36 → 18`), strictly dominating every N=4 swarm on **quality, weighted tokens (`2.5×` fewer), list price (`2.4×` cheaper), actual cost, and wall time**. Any turn-capped or short-horizon benchmark would falsely score `max` as a failure.
+- **Causal existence-witness ablations (`>=102`, zero algorithmic hint):**
+  - Single `reasoning_witness:high:102`: telling a single `effort=high` agent *"Note: it is known to be possible to reach a public score of at least 102 on this task"* caused a 14-minute Turn-3 pause, yet it still missed SWAR and stopped naturally at `2,519c` (`94.1` hid).
+  - Swarm `swarm_rogue_board_witness:4:102` (`effort=high`, 2 runs): in Run A (archived at `t=46m` on the `$5.00` reserve), `@a3` took the witness seriously across 3 full-length turns and **independently re-invented 16-bit SWAR packing (`lo + hi<<16`, 17.6KB kernel) at `effort=high`**; yet in Run B (clean natural stop, `216` calls, `0` SSE drops), `@a3` literally **rejected the prompt's own witness** via `DISPROVED(target="reach_score_102", note="Score >100 is info-theoretically impossible here...")`, and the entire swarm burned `2.45M` weighted tokens (`$3.27` list) stopping at `2,113c` (`98.7` hid, $\lambda = -0.15$) — virtually identical to unwitnessed `swarm_rogue_board:4` (`2,110c`, `98.9` hid)!
+  - Cross-model confirmation (`zai/glm-5.4`): clean natural-stop `reasoning:high` (`97.3` hid, `$0.026`) and `reasoning:max` (`97.6` hid, `$0.029`) also hit the exact same int32 representation wall.
+- **Ungrounded Elo semantic collapse (Kong et al., 2026):** In `swarm_elo_seeded:4`'s upfront Swiss Elo tournament (`elo_tournament.json`), all 8 top-ranked ideas (`Elo 1200–1263`) stayed inside standard int32 row sweeps, none proposed SWAR, and the lone algebraic paradigm shift (*Integer Winograd F(2×2,3×3)*) was voted down to `#9` (`0–2`, `Elo 1168`) for being less "safe."
 
-- **Textbook Paradigm 3 Speed-vs-Efficiency Flip (Even Under Ideal Collaboration):** In `swarm_rogue_board:4`, 4 peers spontaneously partitioned into orthogonal specialists (GF(2) linear, S-boxes, 8-bit arithmetic, XAG integrator), published 7 verified artifacts (`ART-1` → `ART-7`), caught a real Boolean-algebra bug (`XNOR(a,1)=a`) via a structured `DISPROVED` signal, and merged their modules to reach **78.7 hidden** fastest in wall-clock time (`t=1250s` to `3588s` on the speed frontier) — yet spent **2.05M weighted tokens (`$1.01` actual / `$2.76` list)** vs. single-agent `reasoning:high` replicates (`77.0 ± 1.3` hidden at `406k–722k` weighted tokens, `$0.16–$0.22` actual).
-- **Zero Overfitting:** Public and held-out hidden scores track within ~0.5–1.5 points across all thinking methods.
-- **Wave 2** is now running across all 4 tasks with neutral natural-stopping prompts (no "keep pushing forever" prompt coercion) so `"Continue."`, `restarts`, `elo`, `subagents`, and all 5 swarm architectures trigger and terminate naturally.
+![VLIW 4-panel continuous curves](docs/charts/fig1_vliw_4panel_curves.png)
+
+---
+
+### 2. Monotonic Effort Scaling on All 3 Unsaturated Tasks — and Complete Saturation Inversion on `mini_db`
+Under neutral natural-stopping prompts (zero turn caps), `reasoning:low → high → max` scales monotonically on every unsaturated research task:
+- **`vliw_kernel` (tightly coupled):** `92.2` (`2,699c`) → `97.9` (`2,201c`) → **`101.5` (`1,890c`, `45.0×`)**
+- **`spectral_compress` (lossless codec vs `lzma -6` on unseen seeds):** `89.5` (`-44.8%` vs `lzma`) → `92.3` mean (`r1=93.3, r2=91.2`) → **`94.1` (`-47.1%` vs `lzma`)**
+- **`circuit_synth` (bounded-depth Boolean/GF(2) synthesis):** `63.4` → `77.5` → **`77.8`** (`79.8` public — diminishing returns + `+2.0` pt public overfit above `high`)
+- **`mini_db` (saturated 4-module SQL engine):** `reasoning:low` hits the `107.0` ceiling in `37.7m` (`$0.15` act / `$0.73` list), beating `high`, `max`, `continue:2`, `elo_upfront`, and `restarts:2/4` (`$2.93` list, `100–170m`).
+
+![Multi-task reasoning effort scaling](docs/charts/fig2_multitask_reasoning_scaling.png)
+
+---
+
+### 3. Ord's $\lambda < 1$ Everywhere & Dual Pareto Frontiers
+Replicating Ord (2026) and Paradigm 3 (Nov 2026), every N=4 swarm pays a substantial coordination token tax ($\lambda < 1$):
+- **Tightly coupled (`vliw_kernel`):** $\lambda \in [-0.31, -0.12]$ (`4.7×–6.2×` weighted-token overhead); single `low → high → max` forms the entire Pareto frontier on **both** wall time and cost.
+- **Semi-decomposable (`circuit_synth`, Wave 1):** `swarm_rogue_board:4` reaches `78.7` hidden in `59.8m` (speed frontier via verified `ART-1..ART-8` integration + peer `@a4` catching `@a1`'s `XNOR(a,1)=a` bug via `DISPROVED`), still paying a ~`3.4×` token/cost tax ($\lambda \ge 0.25$).
+
+![Dual Pareto frontiers](docs/charts/fig3_dual_pareto_frontiers.png)
+![Ord lambda and VLIW ablation ladder](docs/charts/fig4_ord_lambda_and_ablations.png)
+
+---
+
+### 4. Split-Channel Verification Asymmetry on Verified-Artifact Blackboards
+Situating our swarm failures within classical collective epistemology (**March 1991; Bala & Goyal 1998; Lazer & Friedman 2007; Zollman 2007, 2010; Grim et al. 2013**) and 2024–2026 LLM multi-agent studies (**Estornell & Liu 2024; Cemri et al. 2025 MAST; Wynn et al. 2025; Kim et al. 2025/2026; Han et al. 2026; Pappu et al. 2026; Chen et al. 2026; Bertalanič & Fortuna 2026; Kong et al. 2026 *Nature Machine Intelligence***):
+
+Even with an objective code simulator verifying every published artifact, `swarm_rogue_board:4` failed on `vliw_kernel` via **split-channel verification asymmetry**: a simulator only verifies *existential/positive* witnesses ("this kernel hits 99.4 / 2,110c"), never *universal/negative* meta-claims ("no algorithm can beat ~715c"). When multiple peers independently plateaued near `99.4`, that empirical signal laundered a false impossibility proof (`DISPROVED` / `"FLOOR CONFIRMED"`) across the board, pruning `@a4`'s orthogonal search.
+
+![Swarm collaboration anatomy comparison](docs/charts/fig5_swarm_anatomy_comparison.png)
+![Public vs hidden generalization and saturation control](docs/charts/fig6_public_vs_hidden_and_saturation.png)
+![Uncapped natural stopping and delayed-payoff J-curves](docs/charts/fig7_stale_context_and_stopping.png)
+
+---
+
+## Infrastructure & Route Audit Findings
+- **Offline Bubblewrap Git Jail (`src/ttc_autoresearch/jail.py`):** Every agent works in an isolated network-free, PID/IPC/UTS-namespaced git workspace with tamper-resistant host graders injected at `/tmp/grader_lib` and exact active wall-clock accounting (subtracting only idle-grading union intervals).
+- **Multi-turn Reasoning Round-Trip Audit (`docs/data/reasoning_roundtrip_audit.json`):** Auditing 19 InferHub routes revealed that `mv/` (Mistral Vibe) silently strips `reasoning_content` across multi-turn tool chains (`recall=False` on both `mv/deepseek-v4-1-flash-1017` and `mv/zai-glm-5-3`), while `ds/deepseek-flash`, `alicn/deepseek-v4.1-flash-1017`, `zai/glm-5.4`, `zai/glm-5.3-flash`, and `mm/MiniMax-M3.1-Flash` preserve interleaved reasoning cleanly.
+
+## Reproducibility
+```bash
+uv sync
+uv run pytest -q
+# Run a single experiment (requires INFERHUB_KEY in .env)
+uv run python scripts/run_exp.py --model ds/deepseek-flash --tasks vliw_kernel --methods reasoning:max --reps 1
+# Regenerate all 6 charts & summary JSON from results/
+uv run python scripts/build_report.py
+```
