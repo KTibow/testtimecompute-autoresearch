@@ -571,7 +571,7 @@
         xMax: Math.max(...allSpend) * 1.9,
         ticks: [0.25, 0.5, 1, 2, 4, 8, 16].filter(t => t >= Math.min(...allSpend) * 0.7 && t <= Math.max(...allSpend) * 1.6),
         fmtX: v => "$" + (v >= 1 ? v : v.toFixed(2)),
-        foot: "official list price (hover dots for discounted spend)",
+        foot: "official list price (log scale)",
       },
       {
         key: "time", x0: 462, y0: 36, title: "Active Wait Time (minutes, log)",
@@ -674,8 +674,8 @@
         const cx = sx(v[p.key]), cy = sy(v.gain);
         const col = COLORS[v.group];
         const spendTxt = isGlobal
-          ? `${v.spend.toFixed(1)}× High (avg $${v.actSpend.toFixed(2)} discounted)`
-          : `$${v.spend.toFixed(2)} list ($${v.actSpend.toFixed(2)} discounted)`;
+          ? `${v.spend.toFixed(1)}× High`
+          : `$${v.spend.toFixed(2)} list`;
         const timeTxt = isGlobal ? `${v.time.toFixed(1)}× High` : `${Math.round(v.time)}m wait`;
         const tipObj = {
           title: `${v.label}${isGlobal ? ` (${v.nTasks}/3 tasks, n=${v.n})` : ` (n=${v.n})`}`,
