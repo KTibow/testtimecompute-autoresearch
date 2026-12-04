@@ -491,7 +491,7 @@
 
     const out = {};
     for (const [m, label, group] of keys) {
-      const sps = [], tms = [], ys = [];
+      const sps = [], acts = [], tms = [], ys = [];
       let nTot = 0;
       for (const t of tasks) {
         const rs = dsRuns.filter(r => r.task === t && r.method === m && (m === "reasoning_high" || isNat(r)));
@@ -500,10 +500,12 @@
         const b = base[t];
         if (isGlobal) {
           sps.push(rs.reduce((a, r) => a + r.cost_list_usd / b.spend, 0) / rs.length);
+          acts.push(rs.reduce((a, r) => a + r.cost_actual_usd, 0) / rs.length);
           tms.push(rs.reduce((a, r) => a + r.active_wall_min / b.wall, 0) / rs.length);
           ys.push(rs.reduce((a, r) => a + (r.best_hidden - b.score), 0) / rs.length);
         } else {
           sps.push(rs.reduce((a, r) => a + r.cost_list_usd, 0) / rs.length);
+          acts.push(rs.reduce((a, r) => a + r.cost_actual_usd, 0) / rs.length);
           tms.push(rs.reduce((a, r) => a + r.active_wall_min, 0) / rs.length);
           ys.push(rs.reduce((a, r) => a + singleTaskY(t, r), 0) / rs.length);
         }
@@ -512,6 +514,7 @@
         out[m] = {
           method: m, label, group, n: nTot, nTasks: ys.length,
           spend: sps.reduce((a, b) => a + b, 0) / sps.length,
+          actSpend: acts.reduce((a, b) => a + b, 0) / acts.length,
           time: tms.reduce((a, b) => a + b, 0) / tms.length,
           gain: ys.reduce((a, b) => a + b, 0) / ys.length,
         };
@@ -568,7 +571,7 @@
         xMax: Math.max(...allSpend) * 1.9,
         ticks: [0.25, 0.5, 1, 2, 4, 8, 16].filter(t => t >= Math.min(...allSpend) * 0.7 && t <= Math.max(...allSpend) * 1.6),
         fmtX: v => "$" + (v >= 1 ? v : v.toFixed(2)),
-        foot: "official list price (hover for discounted spend)",
+        foot: "official list price (hover dots for discounted spend)",
       },
       {
         key: "time", x0: 462, y0: 36, title: "Active Wait Time (minutes, log)",
@@ -670,13 +673,17 @@
         if (!v) continue;
         const cx = sx(v[p.key]), cy = sy(v.gain);
         const col = COLORS[v.group];
-        const spendTxt = isGlobal ? `${v.spend.toFixed(1)}× High` : `$${v.spend.toFixed(2)} list`;
+        const spendTxt = isGlobal
+          ? `${v.spend.toFixed(1)}× High (avg $${v.actSpend.toFixed(2)} discounted)`
+          : `$${v.spend.toFixed(2)} list ($${v.actSpend.toFixed(2)} discounted)`;
         const timeTxt = isGlobal ? `${v.time.toFixed(1)}× High` : `${Math.round(v.time)}m wait`;
         const tipObj = {
           title: `${v.label}${isGlobal ? ` (${v.nTasks}/3 tasks, n=${v.n})` : ` (n=${v.n})`}`,
           body: `${scopeMeta.fmtYTip(v.gain)} · ${spendTxt} · ${timeTxt}`,
         };
-        parts.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${mk === 'reasoning_high' ? 6.5 : 5.5}" fill="${mk === 'reasoning_high' ? '#111827' : col}" stroke="#ffffff" stroke-width="1.8" data-tip='${JSON.stringify(tipObj).replace(/'/g, "&#39;")}'/>`);
+        const tipAttr = JSON.stringify(tipObj).replace(/'/g, "&#39;");
+        parts.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="13" fill="transparent" data-tip='${tipAttr}'/>`);
+        parts.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${mk === 'reasoning_high' ? 6.5 : 5.5}" fill="${mk === 'reasoning_high' ? '#111827' : col}" stroke="#ffffff" stroke-width="1.8" data-tip='${tipAttr}'/>`);
 
         let dx = 10, dy = 5, anchor = "start";
         if (mk === "reasoning_low") { dx = 10; dy = 4; }
@@ -697,7 +704,7 @@
         }
         ly = Math.max(p.y0 + 13, Math.min(p.y0 + panelH - 8, ly));
         placed.push({ x: lx, y: ly });
-        parts.push(`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" fill="${mk === 'reasoning_high' ? '#111827' : col}" font-size="14" font-weight="600">${v.label}</text>`);
+        parts.push(`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" fill="${mk === 'reasoning_high' ? '#111827' : col}" font-size="14" font-weight="600" data-tip='${tipAttr}'>${v.label}</text>`);
       }
 
       parts.push(`<text x="${p.x0 + panelW / 2}" y="${H - 12}" text-anchor="middle" fill="#6b7280" font-size="13.5">${p.foot}</text>`);
