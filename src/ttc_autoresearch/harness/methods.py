@@ -123,13 +123,21 @@ def run_restarts(
     effort: str = "high",
     n_sessions: int = 4,
     revert_on_regression: bool = True,
+    structured_handoff: bool = False,
 ) -> dict[str, Any]:
-    config = {"effort": effort, "n_sessions": n_sessions, "revert_on_regression": revert_on_regression}
-    tracker = RunTracker(run_id, task, model, f"restarts_{n_sessions}", config, run_dir)
+    config = {
+        "effort": effort,
+        "n_sessions": n_sessions,
+        "revert_on_regression": revert_on_regression,
+        "structured_handoff": structured_handoff,
+    }
+    method_name = f"restarts_handoff_{n_sessions}" if structured_handoff else f"restarts_{n_sessions}"
+    tracker = RunTracker(run_id, task, model, method_name, config, run_dir)
     jail = _init_workspace(run_dir, task)
     init_pt = tracker.checkpoint_and_grade("s1", jail, "init", force=True)
     best_pub = init_pt.public_score if init_pt else 0.0
     best_sha = jail.head_commit()
+    handoff_entries: list[str] = []
 
     sessions = []
     last_stop = "natural"
@@ -137,13 +145,26 @@ def run_restarts(
         aid = f"s{s}"
         if s == 1:
             prompt = task.prompt()
+            if structured_handoff:
+                prompt += (
+                    "\n\nWhen you finish, summarize concretely what approaches you tried, the exact public scores "
+                    "observed, and what bottlenecks remain (state empirical measurements only; never claim a higher "
+                    "score is impossible)."
+                )
         else:
+            handoff_note = (
+                " Read `RESEARCH_LOG.md` first — it lists verified outcomes from prior sessions, including reverted "
+                "attempts, so you don't repeat dead ends. Treat any speculation about upper bounds skeptically; "
+                "trust only verified code and scores."
+                if structured_handoff
+                else ""
+            )
             prompt = (
                 f"{task.prompt()}\n\n"
                 f"NOTE: You are fresh session #{s} of a sequential research campaign. Previous sessions already made "
                 f"changes in `/workspace` (check `git log --oneline` and run `python3 eval_public.py` first to see the "
-                f"current code and score). Diagnose what is still holding the score back, identify a structurally better "
-                f"algorithm, architecture, or optimization, implement and verify it cleanly."
+                f"current code and score).{handoff_note} Diagnose what is still holding the score back, identify a "
+                f"structurally better algorithm, architecture, or optimization, implement and verify it cleanly."
             )
         res = run_agent_session(
             client=client,
@@ -167,12 +188,37 @@ def run_restarts(
                 cur_pub = float(json.loads(ev_pub.stdout).get("public_score", -1.0))
             except Exception:
                 pass
-        if cur_pub >= best_pub:
+        if cur_pub < 0:
+            try:
+                g_pub = task.grade(jail, include_hidden=False)
+                if g_pub.valid:
+                    cur_pub = float(g_pub.public_score)
+            except Exception:
+                pass
+        kept = cur_pub >= best_pub
+        if kept:
             best_pub = cur_pub
             best_sha = jail.head_commit()
         elif revert_on_regression and best_sha:
             jail._host_git("checkout", best_sha, "--", ".", check=False)
             jail.snapshot_commit(f"revert({aid}): restore best public score {best_pub:.2f}")
+
+        if structured_handoff:
+            status_tag = "KEPT (new best)" if kept else f"REVERTED (restored {best_pub:.2f})"
+            summary_txt = (res.get("final_text") or "").strip()[:2200]
+            handoff_entries.append(
+                f"## Session {aid} | public_score={cur_pub:.2f} | {status_tag}\n\n{summary_txt}\n"
+            )
+            log_text = (
+                "# Verified Research Handoff Log\n\n"
+                "Ground-truth public scores are recorded by the harness after each session. "
+                "Do not assume any failed attempt proves a hard ceiling.\n\n"
+                + "\n---\n\n".join(handoff_entries)
+            )
+            jail.write_file("RESEARCH_LOG.md", log_text)
+            jail.snapshot_commit(f"handoff({aid}): record verified session summary")
+            if kept:
+                best_sha = jail.head_commit()
 
     return tracker.save_summary(last_stop, {"sessions": sessions})
 
@@ -336,9 +382,21 @@ def run_subagents(
     *,
     effort: str = "high",
     max_workers: int = 4,
+    worker_model: str | None = None,
+    worker_effort: str | None = None,
 ) -> dict[str, Any]:
-    config = {"effort": effort, "max_workers": max_workers}
-    tracker = RunTracker(run_id, task, model, f"subagents_{max_workers}", config, run_dir)
+    worker_models = [m.strip() for m in (worker_model or model).split(",") if m.strip()]
+    w_eff = worker_effort or effort
+    config: dict[str, Any] = {
+        "effort": effort,
+        "max_workers": max_workers,
+        "worker_models": worker_models,
+        "worker_effort": w_eff,
+    }
+    method_name = f"subagents_{max_workers}"
+    if worker_model or (worker_effort and worker_effort != effort):
+        method_name = f"subagents_het_{max_workers}"
+    tracker = RunTracker(run_id, task, model, method_name, config, run_dir)
     root_jail = _init_workspace(run_dir, task, "workspace")
     tracker.checkpoint_and_grade("orchestrator", root_jail, "init", force=True)
 
@@ -359,11 +417,13 @@ def run_subagents(
             if active >= max_workers:
                 return f"ERROR: {active} subagents already running (max_workers={max_workers}). Call wait_subagents first."
             sub_counter[0] += 1
-            sid = f"sub_{sub_counter[0]}_{role.lower().replace(' ', '_')[:16]}"
+            idx = sub_counter[0]
+            sid = f"sub_{idx}_{role.lower().replace(' ', '_')[:16]}"
+            w_model = worker_models[(idx - 1) % len(worker_models)]
             root_jail.snapshot_commit(f"pre-spawn {sid}")
             sj = root_jail.clone_to(sub_root / sid, branch=sid)
             sub_jails[sid] = sj
-            sub_meta[sid] = {"role": role, "task": sub_task}
+            sub_meta[sid] = {"role": role, "task": sub_task, "model": w_model, "effort": w_eff}
 
         def _worker() -> dict[str, Any]:
             w_prompt = (
@@ -378,8 +438,8 @@ def run_subagents(
                 client=client,
                 tracker=tracker,
                 jail=sj,
-                model=model,
-                reasoning_effort=effort,
+                model=w_model,
+                reasoning_effort=w_eff,
                 user_prompt=w_prompt,
                 agent_id=sid,
             )
@@ -539,7 +599,10 @@ def run_subagents(
     finally:
         pool.shutdown(wait=True)
 
-    return tracker.save_summary(res["stop_reason"], {"orchestrator": res, "n_subagents_spawned": sub_counter[0]})
+    return tracker.save_summary(
+        res["stop_reason"],
+        {"orchestrator": res, "n_subagents_spawned": sub_counter[0], "subagents": sub_meta},
+    )
 
 
 # ---------------------------------------------------------------------------

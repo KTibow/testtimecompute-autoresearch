@@ -32,6 +32,8 @@ def dispatch_method(
     run_dir: Path,
     run_id: str,
     effort: str = "high",
+    worker_model: str | None = None,
+    worker_effort: str | None = None,
 ) -> dict[str, Any]:
     task = get_task(task_name)
     # Parse method_spec like:
@@ -59,12 +61,26 @@ def dispatch_method(
         return run_continue_nudge(client, task, model, run_dir, run_id, effort=effort, n_continues=int(param))
     if kind == "restarts":
         return run_restarts(client, task, model, run_dir, run_id, effort=effort, n_sessions=int(param))
+    if kind == "restarts_handoff":
+        return run_restarts(
+            client, task, model, run_dir, run_id, effort=effort, n_sessions=int(param), structured_handoff=True
+        )
     if kind == "elo_upfront":
         return run_elo_upfront(client, task, model, run_dir, run_id, effort=effort, preset=param)
     if kind == "elo_tool":
         return run_elo_tool(client, task, model, run_dir, run_id, effort=effort, default_preset=param)
     if kind == "subagents":
-        return run_subagents(client, task, model, run_dir, run_id, effort=effort, max_workers=int(param))
+        return run_subagents(
+            client,
+            task,
+            model,
+            run_dir,
+            run_id,
+            effort=effort,
+            max_workers=int(param),
+            worker_model=worker_model,
+            worker_effort=worker_effort,
+        )
     if kind.startswith("swarm_"):
         arch = kind[len("swarm_"):]
         if arch.endswith("_witness"):
@@ -87,11 +103,18 @@ def run_job(
     rep: int,
     effort: str,
     force: bool = False,
+    worker_model: str | None = None,
+    worker_effort: str | None = None,
 ) -> dict[str, Any]:
     model_slug = model.replace("/", "__")
     method_slug = method_spec.replace(":", "_")
     if not method_spec.startswith("reasoning:") and effort != "high":
         method_slug = f"{method_slug}_e{effort}"
+    if worker_model:
+        wm_slug = worker_model.replace("/", "_").replace(",", "+")[:36]
+        method_slug = f"{method_slug}_wm_{wm_slug}"
+    if worker_effort:
+        method_slug = f"{method_slug}_we{worker_effort}"
     run_id = f"{task_name}__{model_slug}__{method_slug}__r{rep}"
     run_dir = out_root / run_id
     summary_file = run_dir / "summary.json"
@@ -120,7 +143,17 @@ def run_job(
 
         print(f"[START] {run_id}", flush=True)
         t0 = time.monotonic()
-        s = dispatch_method(client, task_name, model, method_spec, run_dir, run_id, effort=effort)
+        s = dispatch_method(
+            client,
+            task_name,
+            model,
+            method_spec,
+            run_dir,
+            run_id,
+            effort=effort,
+            worker_model=worker_model,
+            worker_effort=worker_effort,
+        )
         dt = time.monotonic() - t0
         u = s["usage"]
         print(
@@ -143,6 +176,8 @@ def main() -> None:
     ap.add_argument("--methods", nargs="+", required=True)
     ap.add_argument("--reps", type=int, default=1)
     ap.add_argument("--effort", default="high")
+    ap.add_argument("--worker-model", default=None, help="Optional subagent worker model (or comma-separated pool)")
+    ap.add_argument("--worker-effort", default=None, help="Optional subagent worker reasoning effort")
     ap.add_argument("--out", default="results/runs")
     ap.add_argument("--parallel", type=int, default=1)
     ap.add_argument("--hourly-limit", type=float, default=0.75)
@@ -172,14 +207,39 @@ def main() -> None:
     if args.parallel <= 1:
         for t, m, rep in jobs:
             try:
-                results.append(run_job(client, out_root, t, args.model, m, rep, args.effort, args.force))
+                results.append(
+                    run_job(
+                        client,
+                        out_root,
+                        t,
+                        args.model,
+                        m,
+                        rep,
+                        args.effort,
+                        args.force,
+                        args.worker_model,
+                        args.worker_effort,
+                    )
+                )
             except SpendLimitExceeded as e:
                 print(f"[STOPPED BY SPEND GOVERNOR] {e}", flush=True)
                 break
     else:
         with concurrent.futures.ThreadPoolExecutor(max_workers=args.parallel) as pool:
             futs = {
-                pool.submit(run_job, client, out_root, t, args.model, m, rep, args.effort, args.force): (t, m, rep)
+                pool.submit(
+                    run_job,
+                    client,
+                    out_root,
+                    t,
+                    args.model,
+                    m,
+                    rep,
+                    args.effort,
+                    args.force,
+                    args.worker_model,
+                    args.worker_effort,
+                ): (t, m, rep)
                 for t, m, rep in jobs
             }
             for f in concurrent.futures.as_completed(futs):

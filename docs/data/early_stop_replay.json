@@ -1,0 +1,125 @@
+{
+  "early_stop_policies": [
+    {
+      "policy": "Uncapped (k=4)",
+      "n_swarms": 11,
+      "mean_delta_vs_full": 0.0,
+      "mean_delta_vs_high": 3.26,
+      "mean_time_saved_pct": 0.0,
+      "mean_rel_time_vs_high": 2.01,
+      "mean_cost_saved_pct": 0.0
+    },
+    {
+      "policy": "Race-to-3/4 peers",
+      "n_swarms": 11,
+      "mean_delta_vs_full": -0.03,
+      "mean_delta_vs_high": 3.23,
+      "mean_time_saved_pct": 15.1,
+      "mean_rel_time_vs_high": 1.71,
+      "mean_cost_saved_pct": 9.7
+    },
+    {
+      "policy": "Race-to-2/4 peers",
+      "n_swarms": 11,
+      "mean_delta_vs_full": -0.06,
+      "mean_delta_vs_high": 3.2,
+      "mean_time_saved_pct": 24.0,
+      "mean_rel_time_vs_high": 1.56,
+      "mean_cost_saved_pct": 18.5
+    },
+    {
+      "policy": "Race-to-1/4 peers",
+      "n_swarms": 11,
+      "mean_delta_vs_full": -0.28,
+      "mean_delta_vs_high": 2.98,
+      "mean_time_saved_pct": 35.4,
+      "mean_rel_time_vs_high": 1.31,
+      "mean_cost_saved_pct": 32.9
+    },
+    {
+      "policy": "Plateau 20m",
+      "n_swarms": 11,
+      "mean_delta_vs_full": -0.51,
+      "mean_delta_vs_high": 2.75,
+      "mean_time_saved_pct": 29.9,
+      "mean_rel_time_vs_high": 1.15,
+      "mean_cost_saved_pct": 28.1
+    },
+    {
+      "policy": "Plateau 15m",
+      "n_swarms": 11,
+      "mean_delta_vs_full": -0.84,
+      "mean_delta_vs_high": 2.42,
+      "mean_time_saved_pct": 40.0,
+      "mean_rel_time_vs_high": 0.98,
+      "mean_cost_saved_pct": 38.0
+    },
+    {
+      "policy": "Plateau 10m",
+      "n_swarms": 11,
+      "mean_delta_vs_full": -1.37,
+      "mean_delta_vs_high": 1.89,
+      "mean_time_saved_pct": 50.7,
+      "mean_rel_time_vs_high": 0.83,
+      "mean_cost_saved_pct": 50.9
+    }
+  ],
+  "deadlines": {
+    "reasoning_low": {
+      "20": -58.15,
+      "30": -28.91,
+      "45": -7.54,
+      "60": -7.54,
+      "90": -7.54
+    },
+    "reasoning_high": {
+      "20": -56.28,
+      "30": -34.03,
+      "45": -1.97,
+      "60": 0.0,
+      "90": 0.0
+    },
+    "reasoning_max": {
+      "20": -88.84,
+      "30": -88.84,
+      "45": -46.47,
+      "60": -30.82,
+      "90": 0.7
+    },
+    "continue_2": {
+      "20": -56.98,
+      "30": 1.16,
+      "45": 1.88,
+      "60": 2.95,
+      "90": 3.11
+    },
+    "restarts_2": {
+      "20": -16.19,
+      "30": -1.11,
+      "45": 1.3,
+      "60": 2.18,
+      "90": 2.26
+    },
+    "swarm_notalk_4": {
+      "20": 1.75,
+      "30": 3.55,
+      "45": 3.56,
+      "60": 3.56,
+      "90": 3.56
+    },
+    "swarm_rogue_board_4": {
+      "20": -14.43,
+      "30": -13.69,
+      "45": -13.34,
+      "60": 2.94,
+      "90": 3.41
+    },
+    "subagents_4": {
+      "20": -46.94,
+      "30": 4.07,
+      "45": 4.07,
+      "60": 5.25,
+      "90": 5.51
+    }
+  }
+}

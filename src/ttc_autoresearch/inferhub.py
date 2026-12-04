@@ -326,15 +326,32 @@ class InferHubClient:
 
     def _resolve_own_key(self) -> tuple[str, str]:
         prefix = self.api_key[:12]
-        with httpx.Client(headers=self._headers, timeout=15.0) as client:
-            r = client.get(f"{MGMT_BASE}/keys")
-            r.raise_for_status()
-            keys = r.json()
+        cache_path = Path(f"/tmp/ttc_inferhub_key_{prefix}.json")
+        if cache_path.exists():
+            try:
+                cached = json.loads(cache_path.read_text())
+                if cached.get("id") and cached.get("name"):
+                    return str(cached["id"]), str(cached["name"])
+            except Exception:
+                pass
+        for attempt in range(5):
+            with httpx.Client(headers=self._headers, timeout=15.0) as client:
+                r = client.get(f"{MGMT_BASE}/keys")
+                if r.status_code == 429 and attempt < 4:
+                    time.sleep(2.0 * (attempt + 1))
+                    continue
+                r.raise_for_status()
+                keys = r.json()
+                break
         matches = [k for k in keys if k.get("keyPrefix") == prefix]
         if len(matches) != 1:
             raise RuntimeError(
                 f"Expected exactly 1 key matching prefix {prefix!r}, found {len(matches)}"
             )
+        try:
+            cache_path.write_text(json.dumps({"id": matches[0]["id"], "name": matches[0]["name"]}))
+        except Exception:
+            pass
         return matches[0]["id"], matches[0]["name"]
 
     def _load_catalog(self) -> None:
