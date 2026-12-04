@@ -7,9 +7,37 @@ An uncapped empirical benchmark of **test-time compute (TTC) scaling methods** o
 
 ---
 
-## Key Scientific Findings (33 Long-Horizon Runs, 2 Model Families, 4 Offline Tasks)
+## Working Scientific Findings (64 Long-Horizon Runs, 2 Model Families, 4 Offline Tasks — In Progress)
 
-### 1. Single-Agent `reasoning=max` Shatters the int32 Representation Wall That Traps All High-Effort Swarms
+### 0. Hero Result — Decomposability × Group Size × Communication Channel
+Across **64 uncapped long-horizon runs**, four crisp, general patterns emerge (with replicates & sequential-depth / parallel-width sweeps still running):
+
+1. **Group-size diversity collapse (`N=2 → N=4` crossover on `spectral_compress`):** A 2-agent chat pair (`swarm_rogue_board:2` **`98.8` hid**, `2.01M` wTok) has **positive Talk Gain (`+0.9` pts)** over `swarm_notalk:2` (`97.9` hid, `3.53M` wTok) — yet scaling the exact same chat board to `N=4` makes the score **go DOWN (`98.8 → 97.9`, Talk Gain `-1.6` pts vs `notalk:4` `99.5`)**! Removing free-form chat (`artifacts_only:4` **`100.1`**), adding a Zollman phase barrier (`phase_barrier:4` **`99.9`**), or delegating specialist waves (`subagents:4` **`102.3`**) eliminates the collapse and scales cleanly.
+2. **Stochastic paradigm-shift lottery on tightly coupled `vliw_kernel`:** Single `reasoning:max` hit `101.5` (`r1`, 16-bit SWAR) and `93.9` (`r2`, no SWAR), confirming SWAR is a stochastic breakthrough (`p ≈ 0.25–0.5`). Isolated **`swarm_notalk:4`** (`103.0` hid / `1,791c` in `32.2m`) multiplies the rare-breakthrough odds (`1 - (1-p)^4`), whereas **all 7 coordinating teams** (`97.8–98.9`) collapse 4 correlated draws back toward `N_eff ≈ 1` (Ringelmann / Zollman effect).
+3. **Plain sequential scaling (`continue:2` & `restarts:2`) dominates token efficiency across all 3 unsaturated tasks & both models:**
+   - `vliw_kernel`: `restarts:2` (`99.6` hid, `2,018c`) beats all 7 coordinating teams.
+   - `spectral_compress`: `continue:2` (**`99.7` hid** on just `1.08M` wTok / `$0.30`) strictly Pareto-dominates every `N=2` & `N=4` peer swarm (`97.9–99.5` on `2.0–3.6M` wTok).
+   - `circuit_synth`: `restarts:2` (GLM-5.4 **`83.6` RECORD**, beating GLM-5.4 `swarm_notalk:4` `81.1`!; DeepSeek `79.6`) and `continue:2` (`80.3` on BOTH models!) crush single-session `low`/`high`/`max`.
+4. **Saturated-task inversion (`mini_db`):** `reasoning:low` (`107.0` @ `$0.15` / `38m`) strictly dominates all heavier methods.
+
+| Method (`ds/deepseek-flash`, except noted) | Tightly Coupled (`vliw_kernel`) | Semi-Decomposable (`spectral_compress`, 4 streams) | Semi-Decomposable (`circuit_synth`, 3 families) | Saturated (`mini_db`) |
+|---|---:|---:|---:|---:|
+| Single `reasoning:low` | `92.2` (`2,699c`) | `89.5` | `63.4` *(GLM-5.4: `77.4`)* | **`107.0` (best cost/time)** |
+| Single `reasoning:high` | `97.9` (`2,201c`) | `92.3` *(r1/r2)* | `77.5` *(GLM-5.4: `68.1`)* | `106.8` |
+| Single `reasoning:max` | **`101.5`** (`r1`) / `93.9` (`r2`) | `94.1` | `77.8` *(GLM-5.4: `76.0`)* | `107.0` |
+| Single `elo_upfront:medium` | `97.6` | **`96.9`** *(33.7m)* | `74.6` | `107.0` |
+| Single `continue:2` | `97.1` / `98.6` *(r1/r2)* | **`99.7`** *(1.08M wTok!)* | **`80.3`** *(GLM-5.4: **`80.3`**)* | `107.0` |
+| Single `restarts:2` | **`99.6`** (`2,018c`) | **`97.5`** (`1.18M`) | **`79.6`** *(GLM-5.4: **`83.6` RECORD**)* | `107.0` (`$2.93` list) |
+| Peer `swarm_rogue_board:2` / `:4` *(Chat+Art)* | `98.9` (`N=4`) | **`98.8`** (`N=2`) → `97.9` (`N=4`!) | **`80.6`** (`N=4`) | — |
+| Peer `swarm_notalk:2` / `:4` *(Isolated)* | **`103.0` RECORD** (`N=4`, `32m`) | `97.9` (`N=2`) → `99.5` (`N=4`) | *(GLM-5.4: `81.1`)* | — |
+| Peer `swarm_phase_barrier:4` *(Iso → Integrator)* | *(running)* | **`99.9`** (`+2.4` Phase-2 jump!) | *(queued)* | — |
+| Peer `swarm_artifacts_only:4` *(No Chat)* | `97.9` | **`100.1`** (`+2.2` vs chat board!) | *(queued)* | — |
+| Hierarchical `subagents:4` *(Orchestrator)* | `98.6` | **`102.3` RECORD** (`+2.8` vs `notalk`!) | *(queued)* | — |
+
+![Cross-Task Talk Gain and Zollman Effect](docs/charts/fig8_talk_gain_and_zollman.png)
+![Cross-Model Generalization and Sequential Efficiency](docs/charts/fig9_cross_model_and_sequential.png)
+
+### 1. Three Organic Algorithmic Paradigms & The int32 Representation Wall (`vliw_kernel`)
 On our tightly coupled `vliw_kernel` task (writing a Python compiler targeting a custom 4-issue VLIW + 8-wide SIMD simulator with 3-cycle load latency and 8 SRAM banks; starter baseline `85,087` cycles on hidden `34×48`), **four independent runs across two distinct model families and two swarm architectures converged to the exact same 1-cycle-wide representation wall (`2,201–2,205` cycles, `38.6×` speedup, `97.8–97.9` hidden)**:
 
 | Method | Model | Hidden `34×48` Cycles | Speedup | Hidden Score | Weighted Tokens | Official List Cost | Actual Cost | Active Wall Time |

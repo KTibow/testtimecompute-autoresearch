@@ -66,10 +66,10 @@
   }
   nav .wrap {
     display: flex;
-    gap: 1.2rem;
-    overflow-x: auto;
-    padding-top: 0.7rem;
-    padding-bottom: 0.7rem;
+    flex-wrap: wrap;
+    gap: 0.55rem 1.1rem;
+    padding-top: 0.65rem;
+    padding-bottom: 0.65rem;
   }
   nav a {
     text-decoration: none;
@@ -216,7 +216,7 @@
     <div class="badges">
       <span class="badge">Zero Turn Caps &bull; Natural Stopping</span>
       <span class="badge">4 Custom Offline Evals (bwrap Git Jail)</span>
-      <span class="badge">33 Long-Horizon Runs &bull; 2 Model Families</span>
+      <span class="badge">64 Long-Horizon Runs &bull; 2 Model Families (WIP)</span>
       <span class="badge">CAISI Weighted Tokens + List &amp; Actual Cost + Active Wall Time</span>
     </div>
   </div>
@@ -251,26 +251,45 @@
 
     <div class="grid-kpi">
       <div class="kpi">
-        <div class="num">1,890c (45.0&times;)</div>
-        <div class="lbl"><strong>Single <code>reasoning=max</code> on VLIW</strong> (<code>101.5</code> hid) via invented 16-bit SWAR — beating every N=4 swarm on quality, tokens, cost &amp; time.</div>
+        <div class="num">1,791c (47.5&times;)</div>
+        <div class="lbl"><strong>Isolated <code>swarm_notalk:4</code> on VLIW</strong> (<code>103.0</code> hid in <code>32.2m</code>) &amp; single <code>reasoning=max</code> (<code>1,890c / 101.5</code>) — both via 16-bit SWAR.</div>
       </div>
       <div class="kpi red">
-        <div class="num">&lambda; &isin; [-0.31, -0.12]</div>
-        <div class="lbl"><strong>Ord's "stepping on toes" on VLIW:</strong> 3 distinct N=4 swarms burned <code>4.7&times;&ndash;6.2&times;</code> more tokens while stalling at the int32 wall (<code>2,110&ndash;2,205c</code>).</div>
+        <div class="num">-4.2 to -5.2 pts</div>
+        <div class="lbl"><strong>Negative Talk Gain on BOTH tasks:</strong> All 6 talking N=4 swarms lose to <code>notalk:4</code> on VLIW (<code>-4.2..-5.2</code>) AND on Spectral Compress (<code>-1.6</code> pts: <code>97.9</code> vs <code>99.5</code>).</div>
       </div>
       <div class="kpi blue">
-        <div class="num">2,201c vs 2,202c</div>
-        <div class="lbl"><strong>Cross-model representation wall:</strong> DeepSeek V4.1 Flash (<code>$0.21</code>) &amp; Zhipu GLM-5.4 (<code>$0.023</code>) converged to within 1 cycle on hidden <code>34&times;48</code>.</div>
+        <div class="num">99.6 vs 98.9</div>
+        <div class="lbl"><strong>Fresh-context <code>restarts:2</code> beats all 6 talking swarms on VLIW</strong> (<code>2,018c</code> via VEC+SCALAR ALU offload), replicating Paradigm 3 (Nov 2026).</div>
       </div>
       <div class="kpi green">
-        <div class="num">107.0 @ $0.15</div>
-        <div class="lbl"><strong>Saturation inversion (MiniDB):</strong> Once a task saturates, <code>reasoning=low</code> dominates; restarts &amp; nudges burn up to <code>6&times;</code> cost for zero gain.</div>
+        <div class="num">83.6 hid (GLM-5.4)</div>
+        <div class="lbl"><strong>Cross-model sequential scaling:</strong> GLM-5.4 <code>restarts:2</code> sets the all-time <code>circuit_synth</code> record (<code>83.6</code> hid @ <code>$0.44</code>, beating <code>notalk:4</code> <code>81.1</code>), while hitting the same VLIW int32 wall (<code>97.3&ndash;97.8</code> @ <code>$0.03</code>).</div>
       </div>
     </div>
 
     <div class="callout">
-      <strong>Core Scientific Thesis:</strong> Scaling <em>parallel breadth</em> (swarms, upfront Elo brainstorming, or even telling an <code>effort=high</code> agent that a higher score is achievable) does not substitute for <em>uninterrupted reasoning depth</em> when progress requires a non-local representation shift. Across four tasks, swarms obey Ord's / Paradigm 3's token-tax law (&lambda; &lt; 1): on semi-decomposable problems (<code>circuit_synth</code>) verified-artifact blackboards buy wall-clock speed and catch peer bugs, whereas on tightly coupled problems (<code>vliw_kernel</code>) they suffer from <strong>split-channel verification asymmetry</strong> — laundering empirical local plateaus into unverified impossibility proofs that prune orthogonal search.
+      <strong>Working Findings (In-Progress &mdash; 64 uncapped runs across 4 tasks &amp; 2 models; replicates &amp; depth/width sweeps still running):</strong>
+      <ul style="margin:0.5rem 0 0 1.2rem;">
+        <li><strong>Free-form chat hurts at N=4 on BOTH tasks tested so far:</strong> <code>swarm_rogue_board:4</code> (chat + <code>DISPROVED</code> + verified artifacts) loses to isolated <code>swarm_notalk:4</code> on BOTH tightly coupled <code>vliw_kernel</code> (<code>&minus;4.2</code> to <code>&minus;5.2</code> pts across 7 coordinating architectures) AND semi-decomposable <code>spectral_compress</code> (<code>&minus;1.6</code> pts: <code>97.9</code> vs <code>99.5</code>).</li>
+        <li><strong>Group-size collapse crossover (<code>N=2 &rarr; N=4</code> on <code>spectral_compress</code>):</strong> Consistent with Chen et al. (2026) and Bertalani&#269; &amp; Fortuna (2026), a 2-agent chat pair (<code>swarm_rogue_board:2</code>, <strong><code>98.8</code> hid</strong>, <code>2.01M</code> wTok) shows <strong>positive Talk Gain (<code>+0.9</code> pts)</strong> over <code>swarm_notalk:2</code> (<code>97.9</code> hid, <code>3.53M</code> wTok) — yet scaling the exact same chat board to <code>N=4</code> causes the score to <em>drop</em> (<code>98.8 &rarr; 97.9</code>, flipping Talk Gain to <code>&minus;1.6</code> pts vs <code>notalk:4</code> <code>99.5</code>), whereas stripping chat (<code>artifacts_only:4</code> <code>100.1</code>), enforcing a phase barrier (<code>phase_barrier:4</code> <code>99.9</code>), or delegating via an orchestrator (<code>subagents:4</code> <strong><code>102.3</code></strong>) all scale positively.</li>
+        <li><strong>Stochastic breakthrough lottery on <code>vliw_kernel</code>:</strong> Replicate <code>r2</code> of single <code>reasoning:max</code> scored <code>93.9</code> hid (missing SWAR, vs <code>r1=101.5</code>) — showing that 16-bit SWAR is a stochastic leap (<code>p &approx; 0.25&ndash;0.50</code>). Isolated draws (<code>swarm_notalk:4</code>, <code>103.0</code> hid in <code>32.2m</code>) amplify that hit rate (<code>1 &minus; (1&minus;p)<sup>4</sup></code>), whereas real-time blackboards collapse 4 draws toward <code>N<sub>eff</sub> &approx; 1</code>.</li>
+        <li><strong>Sequential scaling (<code>continue:2</code> &amp; <code>restarts:2</code>) leads token efficiency across all 3 unsaturated tasks &amp; both models:</strong> On <code>vliw_kernel</code>, <code>restarts:2</code> (<code>99.6</code> hid) beats all 7 coordinating teams and <code>continue:2</code> replicates cleanly (<code>97.1</code> / <code>98.6</code>); on <code>spectral_compress</code>, <code>continue:2</code> hits <strong><code>99.7</code> hid</strong> on <code>1.08M</code> wTok (Pareto-dominating every N=2/N=4 peer swarm at 3&times; fewer tokens); on <code>circuit_synth</code>, <code>continue:2</code> (<code>80.3</code> DS / <code>80.3</code> GLM-5.4) and <code>restarts:2</code> (<code>79.6</code> DS / <strong><code>83.6</code></strong> GLM-5.4) shatter single-session <code>max</code> (<code>77.8</code> DS / <code>76.0</code> GLM-5.4).</li>
+        <li><strong>Ungrounded Elo pre-planning is task-dependent:</strong> Underperforms plain <code>reasoning:high</code> on single-paradigm insight tasks (<code>vliw_kernel</code> <code>97.6</code> vs <code>97.9</code>; <code>circuit_synth</code> <code>74.6</code> vs <code>77.5</code>, echoing Kong et al. 2026 semantic collapse), while <em>helping</em> on multi-domain <code>spectral_compress</code> (<code>96.9</code> in <code>33.7m</code> vs <code>92.3</code> high / <code>94.1</code> max).</li>
+      </ul>
     </div>
+
+    <figure class="figure">
+      <img src="charts/fig8_talk_gain_and_zollman.png" alt="Cross-Task Talk Gain and Zollman Effect" />
+      <figcaption>
+        <strong>Figure 0 (Working Summary).</strong> Left: Exact <strong>Talk Gain</strong> (<code>Coordinating Team &minus; Isolated notalk</code>)
+        across 7 coordinating architectures on <code>vliw_kernel</code> (<code>&minus;4.2</code> to <code>&minus;5.2</code> pts) and 4 architectures plus <code>N=2</code> on
+        semi-decomposable <code>spectral_compress</code> — where free-form chat hurts at <code>N=4</code> (<code>&minus;1.6</code> pts) while removing chat
+        (<code>artifacts_only:4</code>, <code>+0.6</code> pts), enforcing a Zollman phase barrier (<code>phase_barrier:4</code>, <code>+0.4</code> pts),
+        or delegating to isolated specialist waves (<code>subagents:4</code>, <code>+2.8</code> pts) flip Talk Gain <strong>positive</strong>.
+        Right: Complete <code>spectral_compress</code> ladder from single <code>low</code> (<code>89.5</code>) to <code>subagents:4</code> (<code>102.3</code>, <code>&minus;51.2%</code> vs <code>lzma -6</code>).
+      </figcaption>
+    </figure>
   </section>
 
   <section id="vliw">
@@ -338,6 +357,19 @@
       <li><strong><code>circuit_synth</code> (semi-decomposable Boolean/GF(2) synthesis):</strong> <code>63.4</code> &rarr; <code>77.5</code> &rarr; <strong><code>77.8</code></strong> (<code>79.8</code> public, showing diminishing returns + slight public overfit above <code>high</code>).</li>
       <li><strong><code>mini_db</code> (saturated 4-module SQL engine):</strong> <code>low</code> hits the <code>107.0</code> ceiling in <code>37.7m</code> (<code>$0.15</code> act / <code>$0.73</code> list), outperforming <code>high</code>, <code>max</code>, <code>continue:2</code>, <code>elo_upfront</code>, and <code>restarts:2/4</code>.</li>
     </ul>
+
+    <figure class="figure">
+      <img src="charts/fig9_cross_model_and_sequential.png" alt="Cross-Model Generalization and Spectral Compress Token Pareto" />
+      <figcaption>
+        <strong>Figure 9 (Cross-Model &amp; Sequential Efficiency).</strong> Left: On <code>circuit_synth</code>, sequential
+        <code>continue:2</code> and <code>restarts:2</code> beat single-session <code>low/high/max</code> across <em>both</em>
+        DeepSeek V4.1 Flash (<code>80.3 / 79.6</code> vs <code>77.8</code>) and Zhipu GLM-5.4 (<code>80.3 / 83.6</code> vs <code>77.4</code>).
+        Right: On <code>spectral_compress</code>, plain <code>continue:2</code> (<code>99.7</code> hid on <code>1.08M</code> wTok, <code>$0.30</code>)
+        strictly Pareto-dominates every <code>N=2</code> &amp; <code>N=4</code> peer swarm (including <code>notalk:4</code> <code>99.5</code> and
+        <code>rogue_board:4</code> <code>97.9</code> at <code>3&times;</code> fewer tokens!), while hierarchical <code>subagents:4</code>
+        (<code>102.3</code> hid) defines the upper capability frontier.
+      </figcaption>
+    </figure>
 
     <figure class="figure">
       <img src="charts/fig2_multitask_reasoning_scaling.png" alt="Multi-task reasoning effort scaling" />

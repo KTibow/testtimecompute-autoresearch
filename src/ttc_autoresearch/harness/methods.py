@@ -553,7 +553,7 @@ def run_swarm(
     run_dir: Path,
     run_id: str,
     *,
-    architecture: str = "msgboard",  # notalk | protocol | msgboard | rogue_board | rogue_board_rebase | elo_seeded | hetero_max | artifacts_only
+    architecture: str = "msgboard",  # notalk | protocol | msgboard | rogue_board | rogue_board_rebase | elo_seeded | hetero_max | artifacts_only | phase_barrier
     n_agents: int = 4,
     effort: str = "high",
     rebase_delta: float = 5.0,
@@ -562,7 +562,7 @@ def run_swarm(
 ) -> dict[str, Any]:
     assert architecture in (
         "notalk", "protocol", "msgboard", "rogue_board", "rogue_board_rebase",
-        "elo_seeded", "hetero_max", "artifacts_only",
+        "elo_seeded", "hetero_max", "artifacts_only", "phase_barrier",
     )
     config: dict[str, Any] = {
         "architecture": architecture,
@@ -623,7 +623,7 @@ def run_swarm(
     msg_board = MessageBoard(log_path=run_dir / "board.jsonl") if architecture == "msgboard" else None
     rogue_board = (
         RogueBlackboard(run_dir / "artifacts", log_path=run_dir / "blackboard.jsonl")
-        if architecture in ("rogue_board", "rogue_board_rebase", "elo_seeded", "hetero_max", "artifacts_only")
+        if architecture in ("rogue_board", "rogue_board_rebase", "elo_seeded", "hetero_max", "artifacts_only", "phase_barrier")
         else None
     )
     if msg_board:
@@ -642,7 +642,7 @@ def run_swarm(
 
         base_task_prompt = _with_witness(task.prompt(), witness_score)
 
-        if architecture == "notalk":
+        if architecture in ("notalk", "phase_barrier"):
             return run_agent_session(
                 client=client,
                 tracker=tracker,
@@ -851,6 +851,51 @@ def run_swarm(
         futs = [pool.submit(_run_peer, i) for i in range(1, n_agents + 1)]
         peer_results = [f.result() for f in futs]
 
+    integrator_res: dict[str, Any] | None = None
+    if architecture == "phase_barrier" and rogue_board is not None:
+        # Phase 2 (Zollman transient diversity -> grounded synthesis):
+        # Publish all N isolated finished workspaces as verified artifacts, then launch ONE fresh-context
+        # integrator initialized on the best isolated workspace with read/checkout access to all N peers.
+        pub_lines = []
+        for i in range(1, n_agents + 1):
+            aid = f"a{i}"
+            msg = rogue_board.publish_artifact(aid, jails[aid], f"isolated_final_{aid}", f"Final isolated solution by {aid}")
+            pub_lines.append(f"- {aid}: {msg}")
+
+        int_jail = GitJail(run_dir / "ws_integrator", author_name="integrator")
+        int_jail.init_repo(task.starter_files())
+        best_checkout = rogue_board.checkout_artifact("integrator", int_jail, "BEST")
+        tracker.checkpoint_and_grade("integrator", int_jail, "phase2_init", force=True)
+
+        int_tools = [
+            t for t in rogue_board.make_tools("integrator", int_jail)
+            if t[0]["function"]["name"] not in ("board_signal", "board_memo")
+        ]
+        int_prompt = (
+            f"{_with_witness(task.prompt(), witness_score)}\n\n"
+            f"=== PHASE-2 GROUNDED SYNTHESIS INTEGRATOR ===\n"
+            f"In Phase 1, {n_agents} completely independent researchers explored this problem in isolation "
+            f"(to preserve paradigm diversity without groupthink). Their final verified artifacts are:\n"
+            + "\n".join(pub_lines)
+            + f"\n\nYour workspace starts pre-loaded with the global BEST isolated artifact ({best_checkout}).\n"
+            f"Use `read_artifact_file(artifact_id, path)` and `checkout_artifact(artifact_id, files=...)` to inspect "
+            f"all {n_agents} independent solutions! Look for:\n"
+            f"1. Complementary per-subtask/per-family wins you can combine into a strictly superior unified solution, AND/OR\n"
+            f"2. Algorithmic/representation breakthroughs in any peer that you can refine further.\n"
+            f"Verify every change with `eval_public.py` and keep only verified improvements."
+        )
+        integrator_res = run_agent_session(
+            client=client,
+            tracker=tracker,
+            jail=int_jail,
+            model=model,
+            reasoning_effort=effort,
+            user_prompt=int_prompt,
+            agent_id="integrator",
+            extra_tools=int_tools,
+        )
+        jails["integrator"] = int_jail
+
     # Copy best peer's git repo into canonical `workspace` folder so the run produces one clean best git repo too!
     best_aid = tracker.best_agent_id.split("_")[0] if tracker.best_agent_id else "a1"
     best_jail = jails.get(best_aid, jails["a1"])
@@ -860,8 +905,12 @@ def run_swarm(
     shutil.copytree(best_jail.workspace_dir, final_ws)
 
     stops = [r["stop_reason"] for r in peer_results]
+    if integrator_res:
+        stops.append(integrator_res["stop_reason"])
     agg_stop = next((s for s in stops if "spend_limit" in s or "api_error" in s), "natural")
     extra: dict[str, Any] = {"peers": peer_results}
+    if integrator_res:
+        extra["integrator"] = integrator_res
     if msg_board:
         extra["n_board_posts"] = len(msg_board.posts)
     if rogue_board:

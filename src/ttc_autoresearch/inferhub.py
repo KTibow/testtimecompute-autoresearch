@@ -265,7 +265,7 @@ class HourlySpendGovernor:
                 "min_balance_reserve_usd": self.min_balance_reserve_usd,
             }
 
-    def check_allowed(self, force_sync: bool = False, wait_on_hourly: bool = True) -> None:
+    def check_allowed(self, force_sync: bool = False, wait_on_hourly: bool = True, wait_on_balance: bool = True) -> None:
         while True:
             st = self.sync_from_server(force=force_sync)
             eff_1h = float(st["effective_1h_usd"] or 0.0)
@@ -276,9 +276,13 @@ class HourlySpendGovernor:
                     f"Session spend limit reached: ${sess:.4f} >= ${self.session_limit_usd:.4f}"
                 )
             if bal is not None and bal < self.min_balance_reserve_usd:
-                raise SpendLimitExceeded(
-                    f"Account balance ${bal:.4f} below safety reserve ${self.min_balance_reserve_usd:.4f} (protecting shared account)"
-                )
+                if not wait_on_balance:
+                    raise SpendLimitExceeded(
+                        f"Account balance ${bal:.4f} below safety reserve ${self.min_balance_reserve_usd:.4f} (protecting shared account)"
+                    )
+                time.sleep(30.0)
+                force_sync = True
+                continue
             if eff_1h < self.hourly_limit_usd:
                 return
             if not wait_on_hourly:
@@ -647,8 +651,12 @@ class InferHubClient:
                 except Exception:
                     body_json = body_text
 
-                # Retryable transient errors
-                if status in (429, 500, 502, 503, 504):
+                # Retryable transient errors (including 402 brief dip before shared-account auto-top-up)
+                if status in (402, 429, 500, 502, 503, 504):
+                    if status == 402:
+                        time.sleep(30.0)
+                        last_err = InferHubError(status, body_text, body_json)
+                        continue
                     retry_after = resp_headers.get("Retry-After") or resp_headers.get("retry-after")
                     wait = float(retry_after) if retry_after and retry_after.replace(".", "", 1).isdigit() else min(30.0, 2.0 ** attempt)
                     time.sleep(max(1.0, min(wait, 45.0)))

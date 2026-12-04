@@ -61,6 +61,7 @@ METHOD_COLORS: dict[str, str] = {
     "swarm_elo_seeded_4": "#ea580c",
     "swarm_rogue_board_witness_4_102": "#be123c",
     "swarm_artifacts_only_4": "#9333ea",
+    "swarm_phase_barrier_4": "#059669",
     "swarm_hetero_max_4": "#4f46e5",
     "swarm_notalk_4": "#475569",
     "swarm_msgboard_4": "#b91c1c",
@@ -86,6 +87,7 @@ METHOD_LABELS: dict[str, str] = {
     "swarm_elo_seeded_4": "Swarm (N=4): Elo-Seeded",
     "swarm_rogue_board_witness_4_102": "Swarm (N=4): Rogue + Witness(>=102)",
     "swarm_artifacts_only_4": "Swarm (N=4): Artifacts-Only",
+    "swarm_phase_barrier_4": "Swarm (N=4): Phase-Barrier (Iso->Int)",
     "swarm_hetero_max_4": "Swarm (N=4): Hetero-Max",
     "swarm_notalk_4": "Swarm (N=4): No-Talk (Indep.)",
     "swarm_msgboard_4": "Swarm (N=4): Message Board",
@@ -204,14 +206,13 @@ def plot_fig1_vliw_4panel(wave2: list[dict[str, Any]]) -> None:
     order = [
         ("ds/deepseek-flash", "reasoning_low"),
         ("ds/deepseek-flash", "reasoning_high"),
+        ("ds/deepseek-flash", "restarts_2"),
         ("ds/deepseek-flash", "reasoning_max"),
-        ("ds/deepseek-flash", "reasoning_witness_high_102"),
+        ("ds/deepseek-flash", "swarm_notalk_4"),
         ("ds/deepseek-flash", "swarm_rogue_board_4"),
+        ("ds/deepseek-flash", "swarm_hetero_max_4"),
         ("ds/deepseek-flash", "swarm_rogue_board_witness_4_102"),
-        ("ds/deepseek-flash", "swarm_rogue_board_rebase_4"),
-        ("ds/deepseek-flash", "swarm_elo_seeded_4"),
         ("zai/glm-5.4", "reasoning_high"),
-        ("zai/glm-5.4", "reasoning_max"),
     ]
     selected = []
     for mod, meth in order:
@@ -243,8 +244,8 @@ def plot_fig1_vliw_4panel(wave2: list[dict[str, Any]]) -> None:
                 continue
             xp, yp = xs[mask], ys[mask]
             all_end_x.append(float(xp[-1]))
-            lw = 2.6 if r["method"] in ("reasoning_max", "swarm_rogue_board_4") else 1.8
-            ls = "--" if r["model"].startswith("zai/") else ("-." if "witness" in r["method"] else "-")
+            lw = 2.6 if r["method"] in ("reasoning_max", "swarm_notalk_4", "swarm_rogue_board_4") else 1.8
+            ls = "--" if r["model"].startswith("zai/") else ("-." if r["method"] in ("restarts_2", "swarm_hetero_max_4") else "-")
             ax.step(xp, yp, where="post", color=color, linewidth=lw, linestyle=ls, label=label, alpha=0.92)
             ax.scatter([xp[-1]], [yp[-1]], color=color, s=38, zorder=5, edgecolors="white", linewidth=0.7)
 
@@ -254,47 +255,46 @@ def plot_fig1_vliw_4panel(wave2: list[dict[str, Any]]) -> None:
         ax.axhline(101.55, color="#7c3aed", linestyle=":", linewidth=1.0, alpha=0.7)
 
         set_uniform_log_xlim(ax, all_end_x, target_decades=decades, right_pad_factor=1.35, is_usd=("cost" in x_key))
-        ax.set_ylim(78, 104)
+        ax.set_ylim(78, 105.5)
         ax.set_xlabel(xlabel)
         ax.grid(True, which="major", alpha=0.7)
         if idx % 2 == 0:
             ax.set_ylabel("Held-Out VLIW Kernel Score (4 hidden shapes)")
         if idx == 0:
-            ax.annotate("int32 wall (~2,202c / 38.6x)\nDeepSeek high + GLM-5.4 + 3 swarms",
-                        xy=(4.2e5, 97.9), xytext=(8e4, 86.5),
+            ax.annotate("int32 wall (~2,110-2,205c)\nALL 6 talking swarms + GLM-5.4",
+                        xy=(4.2e5, 97.9), xytext=(7e4, 85.5),
                         fontsize=8, color="#b91c1c",
                         arrowprops=dict(arrowstyle="->", color="#ef4444", lw=1.0),
                         bbox=dict(boxstyle="round,pad=0.3", fc="#fff1f2", ec="#fecdd3"))
-            ax.annotate("16-bit SWAR leap\n1,890c (45.0x) | 101.5 hid",
-                        xy=(9.65e5, 101.55), xytext=(1.5e5, 102.0),
-                        fontsize=8, fontweight="bold", color="#6d28d9",
-                        arrowprops=dict(arrowstyle="->", color="#7c3aed", lw=1.1),
-                        bbox=dict(boxstyle="round,pad=0.3", fc="#f5f3ff", ec="#ddd6fe"))
+            ax.annotate("swarm_notalk:4 (103.0 / 1,791c!)\n& reasoning:max (101.5 / 1,890c)",
+                        xy=(9.65e5, 101.55), xytext=(1.1e5, 102.6),
+                        fontsize=8, fontweight="bold", color="#334155",
+                        arrowprops=dict(arrowstyle="->", color="#475569", lw=1.1),
+                        bbox=dict(boxstyle="round,pad=0.3", fc="#f8fafc", ec="#cbd5e1"))
         if idx == 3:
             ax.annotate("35-min silent J-curve\nbefore SWAR breakthrough",
-                        xy=(45.0, 101.5), xytext=(8.5, 92.5),
+                        xy=(42.0, 101.5), xytext=(2.8, 84.5),
                         fontsize=8, color="#6d28d9",
-                        arrowprops=dict(arrowstyle="->", color="#7c3aed", lw=1.0))
+                        arrowprops=dict(arrowstyle="->", color="#7c3aed", lw=1.0),
+                        bbox=dict(boxstyle="round,pad=0.25", fc="#f5f3ff", ec="#ddd6fe"))
 
         # Secondary physical right y-axis on right column
         if idx % 2 == 1:
             ax2 = ax.twinx()
-            ax2.set_ylim(78, 104)
-            # Map score ticks to approximate hidden 34x48 cycles: score ~ 100 * ln(85087/cyc)/ln(85087/2020)
-            # Calibrated empirically from our runs: 92.2->2699c, 97.9->2201c, 98.9->2110c, 101.5->1890c
-            ticks = [85, 92.2, 97.9, 101.5]
-            labels = ["~3,450c (25x)", "2,699c (32x)", "2,201c (39x)", "1,890c (45x)"]
+            ax2.set_ylim(78, 105.5)
+            ticks = [85, 92.2, 97.9, 101.5, 103.0]
+            labels = ["~3,450c (25x)", "2,699c (32x)", "2,201c (39x)", "1,890c (45x)", "1,791c (48x)"]
             ax2.set_yticks(ticks)
             ax2.set_yticklabels(labels, fontsize=8, color="#475569")
             ax2.set_ylabel("Hidden 34x48 Cycles (Speedup vs Scalar)", color="#475569", fontsize=9)
 
     handles, labels = axes[0][0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.995), ncol=4, fontsize=8.5)
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.995), ncol=3, fontsize=8.3)
     fig.suptitle(
-        "VLIW SIMD Kernel Research: Single reasoning=max Shatters the int32 Representation Wall That Traps All High-Effort Swarms",
-        y=0.935, fontsize=12.5, fontweight="bold",
+        "VLIW SIMD Kernel: Isolated swarm_notalk:4 (103.0) & Single reasoning=max (101.5) Shatter the int32 Wall That Traps All 6 Talking Swarms",
+        y=0.922, fontsize=11.8, fontweight="bold",
     )
-    plt.tight_layout(rect=[0, 0, 1, 0.91])
+    plt.tight_layout(rect=[0, 0, 1, 0.895])
     out = CHARTS_DIR / "fig1_vliw_4panel_curves.png"
     fig.savefig(out)
     plt.close(fig)
@@ -482,7 +482,7 @@ def plot_fig3_dual_pareto(wave2: list[dict[str, Any]], wave1: list[dict[str, Any
 
 
 def plot_fig4_ord_lambda_and_ablations(wave2: list[dict[str, Any]], wave1: list[dict[str, Any]]) -> dict[str, Any]:
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.6, 5.8))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.4, 7.2))
 
     # Left panel: Ord's lambda across swarms vs single-agent baselines
     vliw_single_high = [r for r in wave2 if r["task"] == "vliw_kernel" and r["model"] == "ds/deepseek-flash" and r["method"] == "reasoning_high"]
@@ -491,16 +491,25 @@ def plot_fig4_ord_lambda_and_ablations(wave2: list[dict[str, Any]], wave1: list[
 
     lam_records = []
     comparisons = [
+        ("VLIW No-Talk Swarm (N=4)\nvs. Single max", vliw_single_max,
+         [r for r in wave2 if r["task"] == "vliw_kernel" and r["method"] == "swarm_notalk_4"], 4),
         ("VLIW Rogue Swarm (N=4)\nvs. Single max", vliw_single_max,
          [r for r in wave2 if r["task"] == "vliw_kernel" and r["method"] == "swarm_rogue_board_4"], 4),
-        ("VLIW Witness(>=102) Swarm (N=4)\nvs. Single max", vliw_single_max,
-         [r for r in wave2 if r["task"] == "vliw_kernel" and r["method"] == "swarm_rogue_board_witness_4_102"], 4),
+        ("VLIW Hetero-Max Swarm (N=4)\nvs. Single max", vliw_single_max,
+         [r for r in wave2 if r["task"] == "vliw_kernel" and r["method"] == "swarm_hetero_max_4"], 4),
+        ("VLIW Subagents (N=4)\nvs. Single max", vliw_single_max,
+         [r for r in wave2 if r["task"] == "vliw_kernel" and r["method"] == "subagents_4"], 4),
         ("VLIW Rebase Swarm (N=4)\nvs. Single high", vliw_single_high,
          [r for r in wave2 if r["task"] == "vliw_kernel" and r["method"] == "swarm_rogue_board_rebase_4"], 4),
-        ("VLIW Elo-Seeded Swarm (N=4)\nvs. Single high", vliw_single_high,
-         [r for r in wave2 if r["task"] == "vliw_kernel" and r["method"] == "swarm_elo_seeded_4"], 4),
-        ("CircuitSynth Rogue Swarm (N=4)\nvs. Single high [W1]", cs_w1_singles,
-         [r for r in wave1 if r["method"] == "swarm_rogue_board_4"], 4),
+        ("Spectral Artifacts-Only (N=4)\nvs. Single max",
+         [r for r in wave2 if r["task"] == "spectral_compress" and r["model"] == "ds/deepseek-flash" and r["method"] == "reasoning_max"],
+         [r for r in wave2 if r["task"] == "spectral_compress" and r["method"] == "swarm_artifacts_only_4"], 4),
+        ("Spectral No-Talk Swarm (N=4)\nvs. Single max",
+         [r for r in wave2 if r["task"] == "spectral_compress" and r["model"] == "ds/deepseek-flash" and r["method"] == "reasoning_max"],
+         [r for r in wave2 if r["task"] == "spectral_compress" and r["method"] == "swarm_notalk_4"], 4),
+        ("Spectral Rogue Swarm (N=4)\nvs. Single max",
+         [r for r in wave2 if r["task"] == "spectral_compress" and r["model"] == "ds/deepseek-flash" and r["method"] == "reasoning_max"],
+         [r for r in wave2 if r["task"] == "spectral_compress" and r["method"] == "swarm_rogue_board_4"], 4),
     ]
     for label, base, team, N in comparisons:
         if not base or not team:
@@ -537,14 +546,21 @@ def plot_fig4_ord_lambda_and_ablations(wave2: list[dict[str, Any]], wave1: list[
     ladder_spec = [
         ("ds/deepseek-flash", "reasoning_low", "DS: low"),
         ("ds/deepseek-flash", "reasoning_witness_high_102", "DS: high + witness(>=102)"),
+        ("ds/deepseek-flash", "continue_2", "DS: Continue. x2"),
         ("zai/glm-5.4", "reasoning_high", "GLM-5.4: high ($0.026)"),
+        ("ds/deepseek-flash", "elo_upfront_medium", "DS: Elo Upfront (med)"),
         ("zai/glm-5.4", "reasoning_max", "GLM-5.4: max ($0.029)"),
         ("ds/deepseek-flash", "swarm_elo_seeded_4", "DS: Elo-Seeded Swarm (N=4)"),
         ("ds/deepseek-flash", "swarm_rogue_board_rebase_4", "DS: Rebase Swarm (N=4)"),
         ("ds/deepseek-flash", "reasoning_high", "DS: high"),
+        ("ds/deepseek-flash", "swarm_artifacts_only_4", "DS: Artifacts-Only Swarm (N=4)"),
+        ("ds/deepseek-flash", "subagents_4", "DS: Subagents (N=4)"),
+        ("ds/deepseek-flash", "swarm_hetero_max_4", "DS: Hetero-Max Swarm (N=4)"),
         ("ds/deepseek-flash", "swarm_rogue_board_witness_4_102", "DS: Witness Swarm (N=4)"),
         ("ds/deepseek-flash", "swarm_rogue_board_4", "DS: Rogue Swarm (N=4)"),
+        ("ds/deepseek-flash", "restarts_2", "DS: Restarts x2 (ALU offload)"),
         ("ds/deepseek-flash", "reasoning_max", "DS: max (16-bit SWAR)"),
+        ("ds/deepseek-flash", "swarm_notalk_4", "DS: No-Talk Swarm (16-bit SWAR)"),
     ]
     ladder = []
     for mod, meth, lbl in ladder_spec:
@@ -561,11 +577,11 @@ def plot_fig4_ord_lambda_and_ablations(wave2: list[dict[str, Any]], wave1: list[
         phys = r["_phys"].get("physical_str", "")
         wt = r["usage"]["weighted_tokens"] / 1e3
         ax2.text(r["best_hidden_score"] + 0.15, i, f"{r['best_hidden_score']:.1f} | {phys} | {wt:.0f}k wTok",
-                 va="center", fontsize=8.0, fontweight="bold" if r["method"] == "reasoning_max" else "normal")
+                 va="center", fontsize=8.0, fontweight="bold" if r["method"] in ("reasoning_max", "swarm_notalk_4") else "normal")
     ax2.set_yticks(y2)
     ax2.set_yticklabels([x[0] for x in ladder], fontsize=8.5)
     ax2.invert_yaxis()
-    ax2.set_xlim(88, 111.5)
+    ax2.set_xlim(88, 113.5)
     ax2.set_xlabel("Held-Out VLIW Score (with 34x48 cycles & speedup)")
     ax2.set_title("VLIW Causal Ablation Ladder: Depth vs. Scale")
     ax2.grid(True, axis="x", alpha=0.7)
@@ -710,7 +726,7 @@ def plot_fig6_generalization_and_saturation(wave2: list[dict[str, Any]], wave1: 
 
 def plot_fig7_stopping_and_jcurve(wave2: list[dict[str, Any]]) -> None:
     """Natural-stopping horizon & delayed-payoff J-curve diagnostic across all 4 tasks."""
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.6, 5.8))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.4, 7.2))
 
     # Left panel: Time-to-First-Breakthrough (TTFB: >80% of final hidden score) vs Total Natural Stop Time
     nat_runs = [
@@ -780,6 +796,210 @@ def plot_fig7_stopping_and_jcurve(wave2: list[dict[str, Any]]) -> None:
     plt.close(fig)
 
 
+def plot_fig8_talk_gain_and_zollman(wave2: list[dict[str, Any]]) -> dict[str, Any]:
+    """Cross-task Talk Gain (Talking Swarms - Isolated swarm_notalk:4) & Method Matrix."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.0, 6.0))
+
+    # Left panel: Talk Gain = Score(Talking Swarm N=4) - Score(Isolated swarm_notalk:4)
+    def get_hid(task: str, meth: str, model: str = "ds/deepseek-flash") -> float | None:
+        for r in wave2:
+            if r["task"] == task and r["method"] == meth and r["model"] == model:
+                return float(r["best_hidden_score"])
+        return None
+
+    tg_rows = []
+    vl_notalk = get_hid("vliw_kernel", "swarm_notalk_4")
+    if vl_notalk is not None:
+        for meth, lbl in [
+            ("swarm_rogue_board_4", "VLIW: Rogue Blackboard (N=4)"),
+            ("swarm_rogue_board_witness_4_102", "VLIW: Rogue + Witness >=102"),
+            ("swarm_hetero_max_4", "VLIW: Hetero-Max (1xMax + 3xHigh)"),
+            ("subagents_4", "VLIW: Hierarchical Subagents (N=4)"),
+            ("swarm_artifacts_only_4", "VLIW: Artifacts-Only (No Chat)"),
+            ("swarm_rogue_board_rebase_4", "VLIW: Rogue + Rebase"),
+            ("swarm_elo_seeded_4", "VLIW: Elo-Seeded Swarm"),
+        ]:
+            sc = get_hid("vliw_kernel", meth)
+            if sc is not None:
+                tg_rows.append((lbl, sc - vl_notalk, sc, vl_notalk, "#dc2626"))
+
+    sp_notalk_2 = get_hid("spectral_compress", "swarm_notalk_2")
+    sp_rogue_2 = get_hid("spectral_compress", "swarm_rogue_board_2")
+    if sp_notalk_2 is not None and sp_rogue_2 is not None:
+        tg_rows.append(("Spectral (N=2): Rogue vs No-Talk", sp_rogue_2 - sp_notalk_2, sp_rogue_2, sp_notalk_2, "#16a34a" if sp_rogue_2 > sp_notalk_2 else "#2563eb"))
+
+    sp_notalk = get_hid("spectral_compress", "swarm_notalk_4")
+    if sp_notalk is not None:
+        for meth, lbl in [
+            ("swarm_rogue_board_4", "Spectral (N=4): Rogue (Chat+Art)"),
+            ("swarm_phase_barrier_4", "Spectral (N=4): Phase-Barrier"),
+            ("swarm_artifacts_only_4", "Spectral (N=4): Artifacts-Only"),
+            ("subagents_4", "Spectral (N=4): Subagents"),
+        ]:
+            sc = get_hid("spectral_compress", meth)
+            if sc is not None:
+                col = "#16a34a" if (sc - sp_notalk) > 0 else "#2563eb"
+                tg_rows.append((lbl, sc - sp_notalk, sc, sp_notalk, col))
+
+    cs_notalk = get_hid("circuit_synth", "swarm_notalk_4")
+    cs_rogue = get_hid("circuit_synth", "swarm_rogue_board_4")
+    if cs_notalk is not None and cs_rogue is not None:
+        tg_rows.append(("CircuitSynth (N=4): Rogue vs No-Talk", cs_rogue - cs_notalk, cs_rogue, cs_notalk, "#16a34a" if cs_rogue > cs_notalk else "#ea580c"))
+
+    y = np.arange(len(tg_rows))
+    diffs = [r[1] for r in tg_rows]
+    cols = [r[4] for r in tg_rows]
+    ax1.barh(y, diffs, color=cols, height=0.58, edgecolor="#1e293b", lw=0.7, alpha=0.88)
+    ax1.axvline(0.0, color="#0f172a", lw=1.3)
+    for i, (lbl, diff, sc, base, _) in enumerate(tg_rows):
+        ax1.text(diff - 0.14 if diff < 0 else diff + 0.14, i,
+                 f"{diff:+.1f} ({sc:.1f} vs {base:.1f})",
+                 va="center", ha="right" if diff < 0 else "left",
+                 fontsize=8.0, fontweight="bold", color="#1e293b")
+    ax1.set_yticks(y)
+    ax1.set_yticklabels([r[0] for r in tg_rows], fontsize=8.3)
+    ax1.invert_yaxis()
+    ax1.set_xlim(min(diffs) - 5.2 if diffs else -10.5, max(max(diffs) + 5.6, 5.8) if diffs else 5.8)
+    ax1.set_xlabel("Talk Gain = Coordinating Team - Isolated No-Talk (Hidden Pts)")
+    ax1.set_title("Talk Gain: Chat Hurts Both; Subagents & No-Chat Win on Spectral")
+    ax1.grid(True, axis="x", alpha=0.7)
+
+    # Right panel: Spectral Compress full comparison (single effort scaling vs swarms)
+    sp_spec = [
+        ("reasoning_low", "Single: low"),
+        ("reasoning_high", "Single: high (r1/r2)"),
+        ("reasoning_max", "Single: max"),
+        ("elo_upfront_medium", "Single: Elo Upfront"),
+        ("restarts_2", "Single: Restarts x2"),
+        ("swarm_notalk_2", "Swarm (N=2): No-Talk"),
+        ("swarm_rogue_board_2", "Swarm (N=2): Rogue (Chat)"),
+        ("swarm_rogue_board_4", "Swarm (N=4): Rogue (Chat)"),
+        ("swarm_notalk_4", "Swarm (N=4): No-Talk"),
+        ("continue_2", "Single: Continue. x2"),
+        ("swarm_phase_barrier_4", "Swarm (N=4): Phase-Barrier"),
+        ("swarm_artifacts_only_4", "Swarm (N=4): Artifacts-Only"),
+        ("subagents_4", "Subagents (N=4): Orchestrator"),
+    ]
+    sp_bars = []
+    for meth, lbl in sp_spec:
+        matches = [r for r in wave2 if r["task"] == "spectral_compress" and r["model"] == "ds/deepseek-flash" and r["method"] == meth and r["best_hidden_score"] > 50]
+        if not matches:
+            continue
+        hid_m = float(np.mean([r["best_hidden_score"] for r in matches]))
+        wt_m = float(np.mean([r["usage"]["weighted_tokens"] for r in matches])) / 1e3
+        sp_bars.append((lbl, hid_m, wt_m, METHOD_COLORS.get(meth, "#475569"), meth))
+    y2 = np.arange(len(sp_bars))
+    ax2.barh(y2, [b[1] for b in sp_bars], color=[b[3] for b in sp_bars], height=0.58, edgecolor="#1e293b", lw=0.7, alpha=0.9)
+    for i, (lbl, hid_m, wt_m, _, meth) in enumerate(sp_bars):
+        pct = 0.5 * hid_m
+        ax2.text(hid_m + 0.18, i, f"{hid_m:.1f} (-{pct:.1f}% vs lzma) | {wt_m:.0f}k",
+                 va="center", fontsize=8.0, fontweight="bold" if meth in ("swarm_phase_barrier_4", "swarm_artifacts_only_4", "subagents_4") else "normal")
+    ax2.set_yticks(y2)
+    ax2.set_yticklabels([b[0] for b in sp_bars], fontsize=8.4)
+    ax2.invert_yaxis()
+    ax2.set_xlim(85, 115.5)
+    ax2.set_xlabel("Held-Out Spectral Compression Score (Unseen Seeds)")
+    ax2.set_title("Spectral Compress: Full 13-Method Ladder (up to 102.3)")
+    ax2.grid(True, axis="x", alpha=0.7)
+
+    plt.tight_layout()
+    fig.savefig(CHARTS_DIR / "fig8_talk_gain_and_zollman.png")
+    plt.close(fig)
+    return {"talk_gain": [{"label": r[0], "talk_gain_pts": round(r[1], 2), "talking_hid": r[2], "notalk_hid": r[3]} for r in tg_rows]}
+
+
+def plot_fig9_cross_model_and_sequential(wave2: list[dict[str, Any]]) -> None:
+    """Cross-model generalization (DeepSeek vs GLM-5.4) & Sequential TTC efficiency across all 3 unsaturated tasks."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.2, 6.0))
+
+    # Left panel: Circuit Synth Cross-Model (DeepSeek V4.1 Flash vs Zhipu GLM-5.4)
+    methods_cs = ["reasoning_low", "reasoning_high", "reasoning_max", "elo_upfront_medium", "continue_2", "restarts_2", "swarm_notalk_4", "swarm_rogue_board_4"]
+    labels_cs = ["low", "high", "max", "Elo\nUpfront", "Continue.\nx2", "Restarts\nx2", "No-Talk\n(N=4)", "Rogue\n(N=4)"]
+    ds_vals, glm_vals = [], []
+    for m in methods_cs:
+        ds_m = [r["best_hidden_score"] for r in wave2 if r["task"] == "circuit_synth" and r["model"] == "ds/deepseek-flash" and r["method"] == m and r["best_hidden_score"] > 10]
+        gl_m = [r["best_hidden_score"] for r in wave2 if r["task"] == "circuit_synth" and r["model"] == "zai/glm-5.4" and r["method"] == m and r["best_hidden_score"] > 10]
+        ds_vals.append(float(np.mean(ds_m)) if ds_m else 0.0)
+        glm_vals.append(float(np.mean(gl_m)) if gl_m else 0.0)
+
+    x = np.arange(len(methods_cs))
+    w = 0.36
+    b1 = ax1.bar(x - w / 2, ds_vals, width=w, color="#2563eb", edgecolor="#1e293b", lw=0.7, label="DeepSeek V4.1 Flash")
+    b2 = ax1.bar(x + w / 2, glm_vals, width=w, color="#16a34a", edgecolor="#1e293b", lw=0.7, label="Zhipu GLM-5.4")
+    for bars in (b1, b2):
+        for bar in bars:
+            h = bar.get_height()
+            if h > 0:
+                ax1.text(bar.get_x() + bar.get_width() / 2, h + 0.4, f"{h:.1f}", ha="center", va="bottom", fontsize=8.0, fontweight="bold")
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(labels_cs, fontsize=8.8)
+    ax1.set_ylim(55, 88)
+    ax1.set_ylabel("Held-Out Circuit Synthesis Score (Seed 7777)")
+    ax1.set_title("Circuit Synth Cross-Model: DeepSeek vs. GLM-5.4")
+    ax1.legend(loc="upper left", fontsize=8.5)
+    ax1.grid(True, axis="y", alpha=0.7)
+
+    # Right panel: Token-Efficiency Frontier on Spectral Compress (Weighted Tokens vs Hidden Score)
+    sp_runs = [r for r in wave2 if r["task"] == "spectral_compress" and r["model"] == "ds/deepseek-flash" and r["best_hidden_score"] > 80]
+    pts = []
+    for r in sp_runs:
+        m = r["method"]
+        x_val = r["usage"]["weighted_tokens"] / 1e3
+        y_val = float(r["best_hidden_score"])
+        col = METHOD_COLORS.get(m, "#475569")
+        mk = "^" if "swarm" in m else ("P" if "subagents" in m else "o")
+        ax2.scatter([x_val], [y_val], color=col, marker=mk, s=82, edgecolors="white", lw=0.9, zorder=5)
+        short = METHOD_LABELS.get(m, m).replace("Single: ", "").replace("Swarm (N=4): ", "Swarm: ").replace("reasoning=", "")
+        if m == "swarm_notalk_2":
+            short = "No-Talk (N=2)"
+        elif m == "swarm_rogue_board_2":
+            short = "Rogue (N=2)"
+        offsets = {
+            "reasoning_low": (6, -10),
+            "reasoning_high": (6, 4),
+            "reasoning_max": (6, -12),
+            "elo_upfront_medium": (-50, 8),
+            "restarts_2": (6, -6),
+            "continue_2": (-15, 10),
+            "swarm_notalk_2": (-55, -15),
+            "swarm_rogue_board_2": (-55, 8),
+            "swarm_rogue_board_4": (6, -8),
+            "swarm_notalk_4": (-75, -14),
+            "swarm_phase_barrier_4": (6, -10),
+            "swarm_artifacts_only_4": (-75, 9),
+            "subagents_4": (-85, 6),
+        }
+        dx, dy = offsets.get(m, (6, 4))
+        ax2.annotate(f"{short} ({y_val:.1f})", xy=(x_val, y_val), xytext=(dx, dy),
+                     textcoords="offset points", fontsize=7.5, color=col,
+                     fontweight="bold" if m in ("continue_2", "subagents_4", "swarm_artifacts_only_4") else "normal",
+                     arrowprops=dict(arrowstyle="-", color=col, lw=0.5, alpha=0.5) if abs(dx) > 15 or abs(dy) > 9 else None)
+        pts.append((x_val, y_val))
+
+    pts.sort(key=lambda t: t[0])
+    front = []
+    by = -1e9
+    for xv, yv in pts:
+        if yv > by:
+            front.append((xv, yv))
+            by = yv
+    if len(front) >= 2:
+        fx, fy = zip(*front)
+        ax2.plot(fx, fy, color="#0f172a", linestyle="--", lw=1.4, alpha=0.65, label="Token Pareto Frontier")
+    ax2.set_xscale("log")
+    set_uniform_log_xlim(ax2, [p[0] for p in pts], target_decades=1.4, right_pad_factor=1.5)
+    ax2.set_ylim(88, 104.5)
+    ax2.set_xlabel("CAISI Weighted Tokens (thousands, log scale)")
+    ax2.set_ylabel("Held-Out Spectral Compression Score")
+    ax2.set_title("Spectral Compress Token Pareto (Weighted Tokens)")
+    ax2.legend(loc="lower right", fontsize=8.3)
+    ax2.grid(True, alpha=0.7)
+
+    plt.tight_layout()
+    fig.savefig(CHARTS_DIR / "fig9_cross_model_and_sequential.png")
+    plt.close(fig)
+
+
 def build_summary_json(wave2: list[dict[str, Any]], wave1: list[dict[str, Any]], extra_stats: dict[str, Any]) -> dict[str, Any]:
     def compact(r: dict[str, Any]) -> dict[str, Any]:
         u = r["usage"]
@@ -829,8 +1049,11 @@ def main() -> None:
     plot_fig5_swarm_anatomy(wave2, wave1)
     plot_fig6_generalization_and_saturation(wave2, wave1)
     plot_fig7_stopping_and_jcurve(wave2)
+    tg_stats = plot_fig8_talk_gain_and_zollman(wave2)
+    plot_fig9_cross_model_and_sequential(wave2)
+    extra.update(tg_stats)
     summary = build_summary_json(wave2, wave1, extra)
-    print(f"Generated 7 charts in {CHARTS_DIR} and summary JSON ({summary['total_actual_spend_usd']} USD actual / {summary['total_list_equivalent_usd']} USD list)")
+    print(f"Generated 9 charts in {CHARTS_DIR} and summary JSON ({summary['total_actual_spend_usd']} USD actual / {summary['total_list_equivalent_usd']} USD list)")
     print("Ord lambda estimates:")
     for rec in extra["ord_lambda"]:
         print(" ", rec)
