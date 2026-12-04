@@ -3,1459 +3,699 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Scaling Test-Time Compute on Open-Ended Engineering Tasks</title>
+<title>Test-Time Compute on Open-Ended Engineering Tasks</title>
 <style>
   :root {
     --bg: #ffffff;
-    --surface: #f9fafb;
-    --surface-warm: #fffbeb;
+    --surface: #f8fafc;
     --ink: #111827;
     --ink-2: #374151;
     --muted: #6b7280;
     --border: #e5e7eb;
-    --border-strong: #d1d5db;
-    --accent: #0f766e;
-    --accent-soft: #f0fdfa;
-    --warn-border: #fcd34d;
-    --warn-ink: #92400e;
+    --ds: #1d4ed8;
+    --glm: #15803d;
     --mono: "SFMono-Regular", ui-monospace, Menlo, Monaco, Consolas, monospace;
     --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
   body {
     margin: 0;
     background: var(--bg);
     color: var(--ink);
     font-family: var(--sans);
     font-size: 16.5px;
-    line-height: 1.68;
+    line-height: 1.66;
     -webkit-font-smoothing: antialiased;
   }
-
-  /* Minimal Top Bar (METR / Distill style) */
-  .topbar {
-    border-bottom: 1px solid var(--border);
-    background: rgba(255, 255, 255, 0.96);
-    position: sticky;
-    top: 0;
-    z-index: 30;
-    backdrop-filter: blur(8px);
-  }
-  .topbar-inner {
-    max-width: 1120px;
+  .page {
+    max-width: 820px;
     margin: 0 auto;
-    padding: 0.78rem 1.5rem;
+    padding: 2.6rem 1.35rem 4.5rem;
+  }
+  header {
+    padding-bottom: 1.35rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1.9rem;
+  }
+  h1 {
+    margin: 0 0 0.65rem;
+    font-size: clamp(1.75rem, 3.4vw, 2.25rem);
+    font-weight: 700;
+    line-height: 1.18;
+    letter-spacing: -0.025em;
+  }
+  .deck {
+    margin: 0 0 0.85rem;
+    color: var(--ink-2);
+    font-size: 1.02rem;
+    line-height: 1.58;
+  }
+  .links {
     display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.15rem;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+  .links a { color: var(--ink-2); text-decoration: none; border-bottom: 1px solid var(--border); }
+  .links a:hover { color: var(--ink); border-bottom-color: var(--ink); }
+
+  h2 {
+    margin: 2.35rem 0 0.7rem;
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+  }
+  p { margin: 0 0 0.95rem; color: var(--ink-2); }
+  strong { color: var(--ink); }
+  ul { margin: 0.35rem 0 1.05rem; padding-left: 1.25rem; color: var(--ink-2); }
+  li { margin-bottom: 0.45rem; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.86em;
+    background: #f3f4f6;
+    padding: 0.08rem 0.3rem;
+    border-radius: 3px;
+    color: var(--ink);
+  }
+
+  /* Chart containers: clean, minimal chrome, true >=1em SVG text */
+  .chart-block {
+    margin: 1.5rem 0 2rem;
+  }
+  .chart-bar {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0.6rem;
+    margin-bottom: 0.65rem;
   }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    font-weight: 700;
-    font-size: 0.95rem;
-    letter-spacing: -0.015em;
-    color: var(--ink);
-    text-decoration: none;
-  }
-  .brand-mark {
-    width: 18px;
-    height: 18px;
-    border-radius: 4px;
-    background: var(--ink);
-    display: inline-grid;
-    place-items: center;
-  }
-  .brand-mark svg { width: 12px; height: 12px; }
-  .top-links {
-    display: flex;
-    gap: 1.35rem;
+  .tabs {
+    display: inline-flex;
     flex-wrap: wrap;
-    font-size: 0.88rem;
+    gap: 0.3rem;
   }
-  .top-links a {
-    color: var(--ink-2);
-    text-decoration: none;
+  .tabs button {
+    font-family: var(--sans);
+    font-size: 0.88rem;
     font-weight: 500;
-  }
-  .top-links a:hover { color: var(--accent); }
-
-  /* Editorial Title Header */
-  .hero-header {
-    max-width: 760px;
-    margin: 0 auto;
-    padding: 3.1rem 1.5rem 1.6rem;
-    text-align: center;
-  }
-  .hero-header h1 {
-    margin: 0 0 0.95rem;
-    font-size: clamp(1.95rem, 3.8vw, 2.75rem);
-    font-weight: 700;
-    line-height: 1.13;
-    letter-spacing: -0.03em;
-    color: var(--ink);
-  }
-  .hero-header .lead {
-    margin: 0 auto;
-    max-width: 650px;
-    font-size: 1.07rem;
-    line-height: 1.6;
-    color: var(--ink-2);
-  }
-
-  /* Hairline Metadata Strip */
-  .meta-strip {
-    max-width: 960px;
-    margin: 1.6rem auto 0;
-    padding: 0.85rem 1.5rem;
-    border-top: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.9rem;
-    font-size: 0.83rem;
-  }
-  .meta-item .meta-k {
-    display: block;
-    font-size: 0.69rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--muted);
-    margin-bottom: 0.15rem;
-    font-weight: 600;
-  }
-  .meta-item .meta-v {
-    color: var(--ink);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Honest Live-Study Banner (METR style) */
-  .status-banner {
-    max-width: 760px;
-    margin: 1.4rem auto 0;
-    padding: 0.85rem 1.15rem;
-    background: var(--surface-warm);
-    border: 1px solid var(--warn-border);
-    border-radius: 8px;
-    font-size: 0.88rem;
-    line-height: 1.55;
-    color: var(--ink-2);
-  }
-  .status-banner strong { color: var(--warn-ink); }
-
-  /* Interactive Hero Chart Breakout */
-  .explorer-wrap {
-    max-width: 1080px;
-    margin: 2rem auto 2.6rem;
-    padding: 0 1.5rem;
-  }
-  .chart-frame {
-    background: #ffffff;
+    padding: 0.34rem 0.72rem;
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 1.35rem 1.45rem 1.15rem;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink-2);
+    cursor: pointer;
   }
-  .chart-head {
+  .tabs button.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+    font-weight: 600;
+  }
+  .legend-inline {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 0.5rem 1rem;
-    margin-bottom: 0.35rem;
-  }
-  .chart-title {
-    margin: 0;
-    font-size: 1.12rem;
-    font-weight: 700;
-    letter-spacing: -0.015em;
-    color: var(--ink);
-  }
-  .chart-sub {
-    margin: 0 0 0.8rem;
+    gap: 0.9rem;
     font-size: 0.88rem;
-    color: var(--muted);
-  }
-  .svg-stage {
-    position: relative;
-    width: 100%;
-  }
-  .svg-stage svg {
-    width: 100%;
-    height: auto;
-    display: block;
-    user-select: none;
-  }
-  .tooltip {
-    position: absolute;
-    pointer-events: none;
-    display: none;
-    background: rgba(17, 24, 39, 0.95);
-    color: #f9fafb;
-    padding: 0.6rem 0.78rem;
-    border-radius: 7px;
-    font-size: 0.78rem;
-    line-height: 1.45;
-    max-width: 290px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-    z-index: 15;
-    font-variant-numeric: tabular-nums;
-  }
-  .tooltip .tt-hdr {
-    font-weight: 700;
-    border-bottom: 1px solid rgba(255,255,255,0.16);
-    padding-bottom: 0.25rem;
-    margin-bottom: 0.32rem;
-  }
-  .tooltip .tt-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.85rem;
+    color: var(--ink-2);
     align-items: center;
   }
-  .tooltip .tt-dot {
+  .dot-sw {
     display: inline-block;
-    width: 7px;
-    height: 7px;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
     margin-right: 0.35rem;
+    vertical-align: -1px;
   }
-
-  /* METR-style Minimal Control Bar Under Chart */
-  .ctrl-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.65rem 1rem;
-    margin-top: 0.9rem;
-    padding-top: 0.85rem;
-    border-top: 1px solid var(--border);
-  }
-  .ctrl-group {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    flex-wrap: wrap;
-  }
-  .ctrl-select {
-    font-family: var(--sans);
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--border-strong);
-    border-radius: 6px;
-    padding: 0.36rem 0.65rem;
-    cursor: pointer;
-  }
-  .seg {
-    display: inline-flex;
-    background: var(--surface);
+  .svg-scroll {
+    width: 100%;
     border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 2px;
+    border-radius: 8px;
+    background: #fff;
+    padding: 0.65rem 0.5rem 0.4rem;
   }
-  .seg button {
-    border: none;
-    background: transparent;
-    font-family: var(--sans);
-    font-size: 0.8rem;
-    font-weight: 500;
-    color: var(--muted);
-    padding: 0.28rem 0.62rem;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: background 0.12s, color 0.12s;
-  }
-  .seg button.active {
-    background: #ffffff;
-    color: var(--ink);
-    font-weight: 600;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-  }
-  .method-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    margin-top: 0.72rem;
-  }
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.36rem;
-    font-family: var(--sans);
-    font-size: 0.76rem;
-    font-weight: 500;
-    color: var(--ink-2);
-    background: #ffffff;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 0.18rem 0.6rem;
-    cursor: pointer;
-    transition: opacity 0.12s, border-color 0.12s;
-  }
-  .chip.off { opacity: 0.38; text-decoration: line-through; }
-  .chip:hover { border-color: var(--border-strong); }
-  .chip-sw { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-  .chart-note {
-    margin: 0.7rem 0 0;
-    font-size: 0.8rem;
-    color: var(--muted);
-    text-align: center;
-  }
-
-  /* Distill-style Article Layout (Sticky Left TOC + 680px Reading Column) */
-  .article-grid {
-    max-width: 1120px;
-    margin: 0 auto;
-    padding: 0.5rem 1.5rem 4.5rem;
-    display: grid;
-    grid-template-columns: 195px minmax(0, 740px);
-    gap: 3.2rem;
-    align-items: start;
-  }
-  .toc {
-    position: sticky;
-    top: 4.5rem;
-    font-size: 0.82rem;
-    line-height: 1.45;
-  }
-  .toc-title {
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--muted);
-    margin: 0 0 0.65rem;
-  }
-  .toc ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    border-left: 1px solid var(--border);
-  }
-  .toc li { margin: 0; }
-  .toc a {
+  .svg-scroll svg {
     display: block;
-    padding: 0.3rem 0 0.3rem 0.85rem;
+    width: 100%;
+    height: auto;
+  }
+  .cap {
+    margin: 0.5rem 0 0;
+    font-size: 0.88rem;
+    line-height: 1.5;
     color: var(--muted);
-    text-decoration: none;
-    border-left: 2px solid transparent;
-    margin-left: -1px;
-  }
-  .toc a:hover { color: var(--ink); border-left-color: var(--ink); }
-  .toc .sub { padding-left: 1.45rem; font-size: 0.78rem; }
-
-  .prose { min-width: 0; }
-  .prose section { margin-bottom: 3.1rem; }
-  .prose h2 {
-    margin: 0 0 0.85rem;
-    font-size: 1.55rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.25;
-    color: var(--ink);
-    padding-top: 0.4rem;
-  }
-  .prose h3 {
-    margin: 1.75rem 0 0.55rem;
-    font-size: 1.12rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: var(--ink);
-  }
-  .prose p { margin: 0 0 1.05rem; color: var(--ink-2); }
-  .prose strong { color: var(--ink); }
-  .prose ul { margin: 0.4rem 0 1.1rem; padding-left: 1.25rem; color: var(--ink-2); }
-  .prose li { margin-bottom: 0.45rem; }
-  .prose code {
-    font-family: var(--mono);
-    font-size: 0.84em;
-    background: #f3f4f6;
-    padding: 0.1rem 0.32rem;
-    border-radius: 4px;
-    color: var(--ink);
   }
 
-  /* Clean Editorial Tables */
-  .table-wrap { overflow-x: auto; margin: 1.1rem 0 1.4rem; }
+  /* Compact evidence table */
+  .table-wrap { overflow-x: auto; margin: 1rem 0 1.4rem; }
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.86rem;
-    line-height: 1.48;
+    font-size: 0.9rem;
+    line-height: 1.45;
   }
   thead th {
     text-align: left;
     font-weight: 600;
-    font-size: 0.76rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-size: 0.8rem;
     color: var(--muted);
-    padding: 0.6rem 0.7rem;
+    padding: 0.5rem 0.6rem;
     border-top: 1.5px solid var(--ink);
-    border-bottom: 1px solid var(--border-strong);
+    border-bottom: 1px solid var(--border);
     white-space: nowrap;
   }
   tbody td {
-    padding: 0.65rem 0.7rem;
+    padding: 0.52rem 0.6rem;
     border-bottom: 1px solid var(--border);
-    vertical-align: top;
     color: var(--ink-2);
+    vertical-align: top;
   }
-  tbody tr:hover td { background: var(--surface); }
   .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  th.sortable { cursor: pointer; user-select: none; }
+  th.sortable { cursor: pointer; }
   th.sortable:hover { color: var(--ink); }
 
-  /* Subtle Editorial Note Box */
-  .note-box {
-    background: var(--surface);
-    border-left: 3px solid var(--accent);
-    padding: 0.9rem 1.15rem;
-    margin: 1.25rem 0;
-    border-radius: 0 6px 6px 0;
-    font-size: 0.93rem;
-    color: var(--ink-2);
+  /* Collapsible secondary material */
+  details {
+    border-top: 1px solid var(--border);
+    padding: 0.75rem 0;
   }
-
-  /* Figures inside Prose */
-  figure.fig {
-    margin: 1.55rem 0 1.85rem;
-    padding: 0;
-  }
-  figure.fig img {
-    width: 100%;
-    height: auto;
-    display: block;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: #fff;
-  }
-  figure.fig figcaption {
-    margin-top: 0.55rem;
-    font-size: 0.84rem;
-    line-height: 1.5;
-    color: var(--muted);
-  }
-  figure.fig figcaption strong { color: var(--ink-2); }
-
-  /* Collapsible Per-Task Deep Dives */
-  details.dive {
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    margin-bottom: 0.8rem;
-    background: #ffffff;
-  }
-  details.dive summary {
-    padding: 0.85rem 1.1rem;
+  details:last-of-type { border-bottom: 1px solid var(--border); }
+  summary {
     cursor: pointer;
     font-weight: 600;
-    font-size: 0.95rem;
+    font-size: 0.98rem;
     color: var(--ink);
     list-style: none;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 1rem;
   }
-  details.dive summary::-webkit-details-marker { display: none; }
-  details.dive summary .tag {
-    font-size: 0.74rem;
-    font-weight: 600;
-    color: var(--muted);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    padding: 0.14rem 0.5rem;
-    border-radius: 999px;
-    white-space: nowrap;
-  }
-  details.dive[open] summary { border-bottom: 1px solid var(--border); }
-  .dive-body { padding: 1rem 1.15rem 1.15rem; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--muted); font-weight: 400; font-size: 1.2rem; }
+  details[open] summary::after { content: "−"; }
+  .det-body { padding-top: 0.75rem; }
+  figure { margin: 1rem 0 1.4rem; }
+  figure img { width: 100%; height: auto; display: block; border: 1px solid var(--border); border-radius: 6px; }
+  figure figcaption { margin-top: 0.4rem; font-size: 0.86rem; color: var(--muted); }
 
-  /* Run Table Controls */
-  .table-controls {
+  .tbl-ctrl {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.55rem;
+    gap: 0.5rem;
+    margin-bottom: 0.6rem;
     align-items: center;
-    margin: 0.9rem 0 0.6rem;
   }
-  .table-controls select, .table-controls input {
+  .tbl-ctrl select, .tbl-ctrl input {
     font-family: var(--sans);
-    font-size: 0.83rem;
-    padding: 0.38rem 0.65rem;
-    border: 1px solid var(--border-strong);
+    font-size: 0.86rem;
+    padding: 0.34rem 0.58rem;
+    border: 1px solid var(--border);
     border-radius: 6px;
     background: #fff;
     color: var(--ink);
   }
-  .stop-pill {
-    display: inline-block;
-    font-size: 0.72rem;
-    font-weight: 600;
-    padding: 0.1rem 0.45rem;
-    border-radius: 999px;
-  }
-  .stop-nat { background: #ecfdf5; color: #065f46; }
-  .stop-other { background: #fef3c7; color: #92400e; }
-
-  footer {
-    border-top: 1px solid var(--border);
-    padding: 1.8rem 1.5rem;
-    color: var(--muted);
-    font-size: 0.84rem;
-    text-align: center;
-  }
-  footer a { color: var(--ink-2); text-decoration: none; }
-  footer a:hover { text-decoration: underline; }
-
-  @media (max-width: 960px) {
-    .article-grid { grid-template-columns: 1fr; gap: 1.5rem; }
-    .toc { position: static; border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
-    .meta-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @media (max-width: 720px) {
-    .topbar { position: static; }
-    .topbar-inner { flex-direction: column; align-items: flex-start; gap: 0.45rem; padding: 0.7rem 1rem; }
-    .top-links { gap: 0.4rem 0.9rem; font-size: 0.82rem; }
-    .chart-frame { padding: 1rem 0.85rem; }
-    .seg button { padding: 0.28rem 0.45rem; font-size: 0.74rem; }
-  }
 </style>
 </head>
 <body>
-
-<div class="topbar">
-  <div class="topbar-inner">
-    <a class="brand" href="#">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M2 12L6 8L9 10L14 4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </span>
-      Test-Time Compute Autoresearch
-    </a>
-    <div class="top-links">
-      <a href="#explorer">Scaling Explorer</a>
-      <a href="#playbook">Playbook</a>
-      <a href="#laws">Empirical Findings</a>
-      <a href="#deep-dives">Task Deep Dives</a>
-      <a href="#runs">All Runs</a>
+<div class="page">
+  <header>
+    <h1>Test-Time Compute on Open-Ended Engineering Tasks</h1>
+    <p class="deck" id="deck-line">
+      Measurements from uncapped agent runs across four offline coding benchmarks and two reasoning models
+      (DeepSeek V4.1 Flash and Zhipu GLM-5.4). No turn caps or token limits; every method runs at
+      <code>effort=high</code> unless stated otherwise.
+    </p>
+    <div class="links">
+      <span id="meta-line">Loading run counts…</span>
       <a href="https://github.com/KTibow/testtimecompute-autoresearch" target="_blank" rel="noopener">GitHub</a>
+      <a href="data/benchmark_summary.json">Raw JSON</a>
+      <a href="data/literature_review_hydrogen.md">Literature Notes</a>
+      <a href="data/reasoning_roundtrip_audit.json">Route Audit</a>
     </div>
-  </div>
-</div>
+  </header>
 
-<header class="hero-header">
-  <h1>Scaling Test-Time Compute on Open-Ended Engineering Tasks</h1>
-  <p class="lead">
-    When an autonomous coding agent stops improving, should you raise its reasoning effort, tell it to keep going,
-    restart with a clean context, run independent parallel copies, or let a team collaborate?
-    We measure continuous scaling frontiers across tokens, cost, and wall-clock time without artificial turn caps.
+  <!-- CHART 1: Every individual run as a real replicate dot -->
+  <section class="chart-block">
+    <div class="chart-bar">
+      <div class="tabs" id="task-tabs" role="tablist">
+        <button data-task="vliw_kernel" class="active">VLIW Kernel</button>
+        <button data-task="spectral_compress">Spectral Compress</button>
+        <button data-task="circuit_synth">Circuit Synth</button>
+        <button data-task="mini_db">Mini-DB</button>
+      </div>
+      <div class="legend-inline">
+        <span><span class="dot-sw" style="background:var(--ds)"></span>DeepSeek V4.1 Flash</span>
+        <span><span class="dot-sw" style="background:var(--glm)"></span>GLM-5.4</span>
+      </div>
+    </div>
+    <div class="svg-scroll">
+      <svg id="dot-svg" viewBox="0 0 800 420" role="img" aria-label="Held-out scores by method showing every replicate"></svg>
+    </div>
+    <p class="cap" id="dot-cap">
+      Each dot is one completed run (held-out score on unseen test cases; lines connect replicates of the same method).
+      Right column shows median CAISI weighted tokens.
+    </p>
+  </section>
+
+  <h2>1. Single-run swarm claims flip sign on replication</h2>
+  <p>
+    After replicate 1 on <code>vliw_kernel</code> (a tightly coupled VLIW SIMD kernel compiler; starter baseline
+    <code>85,087</code> cycles), our own data looked like a clean story: isolated <code>swarm_notalk:4</code> hit
+    <code>103.0</code> hidden (<code>1,791</code> cycles via 16-bit SWAR packing), while seven coordinating
+    <code>N=4</code> architectures all stalled between <code>97.8</code> and <code>98.9</code> — including a run
+    explicitly told <em>"it is known to be possible to reach &ge;102"</em> that posted a formal
+    <code>DISPROVED</code> claim rejecting the hint.
   </p>
-</header>
+  <p>
+    Replicate 2 overturned both halves of that claim:
+  </p>
+  <ul>
+    <li>
+      <strong><code>vliw_kernel</code> isolated <code>notalk:4</code> <code>r2</code> missed SWAR and finished at
+      <code>97.8</code></strong> (matching <code>phase_barrier:4</code> at <code>98.7</code> and clean
+      <code>artifacts_only:4</code> at <code>98.9</code>). Across 12 isolated <code>high</code>-effort peers, only
+      1/12 (~8%) invented 16-bit SWAR.
+    </li>
+    <li>
+      <strong><code>vliw_kernel</code> chat board <code>rogue_board:4</code> <code>r2</code></strong> (still finishing
+      its last peer) broke through via peer <code>a4</code> (<code>1,954</code> cycles), after which
+      <strong>all four peers adopted the verified artifact</strong> and shaved it down together to
+      <code>1,885</code> cycles and <code>103.0</code> hidden — matching <code>notalk:4</code> <code>r1</code>.
+    </li>
+    <li>
+      <strong>On <code>circuit_synth</code>, the chat board beat isolated <code>notalk:4</code> on both models:</strong>
+      DeepSeek <code>rogue_board:4</code> scored <code>80.6</code> on <code>1.85M</code> wTok vs.
+      <code>notalk:4</code> <code>78.4</code> on <code>3.58M</code> wTok; GLM-5.4 <code>rogue_board:4</code> is at
+      <code>82.6</code> live vs. <code>notalk:4</code> <code>81.1</code>.
+    </li>
+  </ul>
+  <p>
+    A shared board with verified artifacts is a <strong>regime switcher</strong>, not a uniform penalty.
+    When nobody finds a representation leap early, chat amplifies convergence into the local basin (and unverified
+    negative meta-claims can even override external hints). When one peer posts a verified breakthrough, the same
+    board turns into collaborative hill-climbing.
+  </p>
 
-<div class="meta-strip" id="meta-strip">
-  <div class="meta-item"><span class="meta-k">Completed Runs</span><span class="meta-v" id="meta-runs">Loading...</span></div>
-  <div class="meta-item"><span class="meta-k">Tasks</span><span class="meta-v">4 Offline Evals</span></div>
-  <div class="meta-item"><span class="meta-k">Model Families</span><span class="meta-v">DeepSeek V4.1 Flash &amp; GLM-5.4</span></div>
-  <div class="meta-item"><span class="meta-k">Total Compute</span><span class="meta-v" id="meta-spend">—</span></div>
-  <div class="meta-item"><span class="meta-k">Study Status</span><span class="meta-v">Live &bull; Sweeps Ongoing</span></div>
-</div>
+  <h2>2. Where extra compute reliably pays off — and where it stalls</h2>
 
-<div class="status-banner">
-  <strong>Living Empirical Study:</strong> All charts and tables below load live from
-  <a href="data/benchmark_summary.json" style="color:inherit;font-weight:600;">benchmark_summary.json</a>.
-  Cross-task sequential efficiency and negative chat-board Talk Gain at N=4 are replicated across multiple tasks;
-  longer sequential depth (<code>continue:4</code>, <code>restarts:4</code>), <code>r=2</code> swarm replicates,
-  and the full GLM-5.4 swarm matrix are actively running to tighten variance bars.
-</div>
-
-<!-- HERO INTERACTIVE SCALING EXPLORER -->
-<section class="explorer-wrap" id="explorer">
-  <div class="chart-frame">
-    <div class="chart-head">
-      <h2 class="chart-title" id="chart-title">Pooled Scaling Frontier: Score Gain vs. Budget</h2>
+  <!-- CHART 2: Simplified 4-family compute vs score scatter -->
+  <section class="chart-block">
+    <div class="chart-bar">
+      <div class="tabs" id="axis-tabs" role="tablist">
+        <button data-axis="wtok" class="active">Weighted Tokens (log)</button>
+        <button data-axis="wall">Active Wall-Clock (min)</button>
+      </div>
+      <div class="legend-inline">
+        <span><span class="dot-sw" style="background:#64748b"></span>Effort (low/high/max)</span>
+        <span><span class="dot-sw" style="background:#0284c7"></span>Sequential</span>
+        <span><span class="dot-sw" style="background:#111827"></span>No-Talk N=4</span>
+        <span><span class="dot-sw" style="background:#dc2626"></span>Coordinating N=4</span>
+      </div>
     </div>
-    <p class="chart-sub" id="chart-sub">
-      Mean held-out score gain over single-shot <code>reasoning:high</code> across unsaturated tasks, evaluated continuously at each compute budget.
+    <div class="svg-scroll">
+      <svg id="scatter-svg" viewBox="0 0 800 340" role="img" aria-label="Compute vs held-out score for selected task"></svg>
+    </div>
+    <p class="cap" id="scatter-cap">
+      Individual completed runs for the task selected above (DeepSeek V4.1 Flash solid, GLM-5.4 outlined).
     </p>
+  </section>
 
-    <div class="svg-stage" id="svg-stage">
-      <svg id="hero-svg" viewBox="0 0 980 420" role="img" aria-label="Interactive test-time compute scaling chart"></svg>
-      <div class="tooltip" id="chart-tooltip"></div>
-    </div>
+  <ul>
+    <li>
+      <strong>Short sequential scaling (<code>continue:2</code> / <code>restarts:2</code>) is the most reliable
+      token-efficient move across both models.</strong> On <code>vliw_kernel</code>, fresh-context
+      <code>restarts:2</code> beat the <code>97.9</code> int32 wall 2/2 times (<code>99.6</code> and <code>98.9</code>)
+      without needing the ~8% SWAR lottery. On <code>spectral_compress</code>, <code>continue:2</code> reached
+      <code>99.7</code> on <code>1.08M</code> wTok (matching or beating every peer swarm at ~3&times; fewer tokens). On
+      <code>circuit_synth</code>, GLM-5.4 <code>restarts:2</code> set the overall record at <code>83.6</code>
+      (<code>$0.44</code> actual), ahead of GLM-5.4 <code>notalk:4</code> (<code>81.1</code>).
+    </li>
+    <li>
+      <strong>Single-thread continuation saturates hard past ~1M tokens.</strong> On <code>spectral_compress</code>,
+      <code>continue:4</code> climbed from <code>0</code> to <code>96.7</code> in its first <code>0.75M</code> wTok
+      (<code>63m</code>), then gained only <code>+0.3</code> points over the next <code>1.17M</code> wTok and
+      <code>126m</code> (ending at <code>97.0</code>, below <code>continue:2</code>'s <code>99.7</code>).
+      <code>restarts:4</code> is queued next to test whether wiping context breaks that plateau.
+    </li>
+    <li>
+      <strong>Reasoning effort knobs and stopping priors are model-specific.</strong> DeepSeek V4.1 Flash increases
+      monotonically (<code>low &lt; high &lt; max</code>), though <code>max</code> has wide variance on
+      <code>vliw_kernel</code> (<code>101.5</code> vs. <code>93.9</code>) and takes longer than <code>continue:2</code>.
+      GLM-5.4 is non-monotonic on <code>circuit_synth</code>: its <code>low</code> setting already emits ~3k reasoning
+      tokens/call and beat both <code>high</code> (<code>68.1</code>) and <code>max</code> (<code>76.0</code>),
+      scoring <code>77.4</code> for <code>$0.07</code>. GLM-5.4 also stopped after 26 minutes (<code>$0.03</code>) on
+      <code>vliw_kernel</code> <code>high</code>, while running 3 hours (<code>557</code> calls) on
+      <code>circuit_synth</code> <code>restarts:2</code>.
+    </li>
+    <li>
+      <strong>Ungrounded Elo pre-planning is mixed.</strong> It underperformed plain <code>high</code> on
+      <code>vliw_kernel</code> (<code>97.6</code> / <code>97.9</code>) and <code>circuit_synth</code>
+      (<code>74.6</code> vs. <code>77.5</code>), consistent with closed-loop collapse without verifier feedback
+      (Kong et al., 2026), but helped on multi-domain <code>spectral_compress</code> (<code>96.9</code> in
+      <code>34m</code> vs. <code>92.3</code> <code>high</code>).
+    </li>
+  </ul>
 
-    <div class="ctrl-bar">
-      <div class="ctrl-group">
-        <select id="sel-dataset" class="ctrl-select" aria-label="Dataset">
-          <option value="pooled">Pooled (3 Unsaturated Tasks)</option>
-          <option value="vliw_kernel">VLIW SIMD Kernel (Monolithic)</option>
-          <option value="spectral_compress">Spectral Compression (Decomposable)</option>
-          <option value="circuit_synth">Circuit Synthesis (Decomposable)</option>
-          <option value="mini_db">Mini-DB SQL (Saturated Control)</option>
-        </select>
-        <select id="sel-model" class="ctrl-select" aria-label="Model">
-          <option value="ds/deepseek-flash">DeepSeek V4.1 Flash</option>
-          <option value="zai/glm-5.4">Zhipu GLM-5.4</option>
-        </select>
-      </div>
+  <h2>3. What is still untested or running</h2>
+  <ul>
+    <li>
+      <strong><code>spectral_compress</code> swarm replicates:</strong> <code>subagents:4</code> (<code>102.3</code>),
+      <code>artifacts_only:4</code> (<code>100.1</code>), <code>phase_barrier:4</code> (<code>99.9</code>), and the
+      <code>N=2 &rarr; N=4</code> chat crossover (<code>98.8 &rarr; 97.9</code>) are all still <code>n=1</code>.
+      Given how <code>r2</code> flipped <code>vliw_kernel</code>, treat that ordering as provisional until
+      <code>r2</code> lands.
+    </li>
+    <li>
+      <strong><code>restarts:4</code> vs. <code>continue:4</code>:</strong> Running across all three unsaturated tasks
+      to separate context-length saturation from pure task ceiling.
+    </li>
+    <li>
+      <strong>Higher-N replicates and a third model family:</strong> Now that InferHub fixed reasoning pass-through on
+      <code>mv/</code> routes (10&times; cheaper for DeepSeek V4.1 Flash at <code>$0.006/$0.023</code> and
+      <code>mv/mistral-large-4</code> at <code>$0.014/$0.042</code>), <code>r=3&ndash;5</code> replicates and
+      <code>N=8</code> width sweeps are next.
+    </li>
+  </ul>
 
-      <div class="ctrl-group">
-        <div class="seg" id="seg-axis" role="group" aria-label="X-Axis">
-          <button data-val="wtok" class="active">Weighted Tokens</button>
-          <button data-val="list_usd">List $</button>
-          <button data-val="act_usd">Actual $</button>
-          <button data-val="wall_min">Wall-Clock</button>
-        </div>
-      </div>
+  <h2 style="margin-top:2.5rem;">Appendix &amp; Complete Data</h2>
 
-      <div class="ctrl-group">
-        <div class="seg" id="seg-scale" role="group" aria-label="X Scale">
-          <button data-val="log" class="active">Log</button>
-          <button data-val="linear">Linear</button>
-        </div>
-        <div class="seg" id="seg-mode" role="group" aria-label="Display Mode">
-          <button data-val="curves" class="active">Curves</button>
-          <button data-val="endpoints">Endpoints</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="method-chips" id="method-chips"></div>
-    <p class="chart-note" id="chart-note">
-      Hover across the chart to inspect exact values at any budget. Click method pills above to isolate comparisons.
-    </p>
-  </div>
-</section>
-
-<!-- EDITORIAL BODY -->
-<div class="article-grid">
-  <aside class="toc" aria-label="Contents">
-    <p class="toc-title">Contents</p>
-    <ul>
-      <li><a href="#playbook">1. Practical Playbook</a></li>
-      <li><a href="#laws">2. Empirical Scaling Laws</a></li>
-      <li><a class="sub" href="#law-1">Iteration vs. Thinking Effort</a></li>
-      <li><a class="sub" href="#law-2">Token vs. Wall-Clock Phase Shift</a></li>
-      <li><a class="sub" href="#law-3">Communication &amp; Group Size</a></li>
-      <li><a class="sub" href="#law-4">Effort Knobs &amp; Saturation</a></li>
-      <li><a href="#methodology">3. Methodology &amp; Literature</a></li>
-      <li><a href="#deep-dives">4. Per-Task Deep Dives</a></li>
-      <li><a href="#runs">5. Complete Run Explorer</a></li>
-    </ul>
-  </aside>
-
-  <main class="prose">
-    <section id="playbook">
-      <h2>1. Practical Playbook</h2>
-      <p>
-        Most discussions of test-time compute (TTC) treat scaling as a single knob. Across our uncapped engineering runs,
-        <strong>the best scaling method depends less on brand-new prompting tricks than on which resource binds you</strong>
-        (tokens/dollars vs. wall-clock minutes) and whether your problem can be split into independent sub-components.
-      </p>
-
+  <details>
+    <summary>Task definitions &amp; physical units (4 offline bwrap-jailed evals)</summary>
+    <div class="det-body">
       <div class="table-wrap">
         <table>
           <thead>
-            <tr>
-              <th>Your Bottleneck / Regime</th>
-              <th>What Wins Empirically</th>
-              <th>What to Avoid</th>
-              <th>Why It Works</th>
-            </tr>
+            <tr><th>Task</th><th>Structure</th><th>Physical Metric</th><th>Baseline / Best Observed</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Token- or Dollar-Bound</strong><br/><span style="color:var(--muted);font-size:0.8rem;">&lt;1.5M weighted tokens (&lt;$1.50 list)</span></td>
-              <td>Stay on <strong>high</strong> effort; use sequential <strong>"Continue."</strong> nudges or <strong>fresh-context restarts</strong>.</td>
-              <td>Cranking effort to <code>max</code>; spinning up 4-agent swarms on a small budget.</td>
-              <td>Grounded test-edit feedback beats extra ungrounded chain-of-thought by ~5&times; per token; small budgets starve 4 parallel workers.</td>
+              <td><code>vliw_kernel</code></td>
+              <td>Tightly coupled compiler</td>
+              <td>Cycles on hidden <code>34&times;48</code> fused conv+pool+res</td>
+              <td><code>85,087c</code> starter &rarr; <code>1,791c</code> (<code>47.5&times;</code>, score <code>103.0</code>)</td>
             </tr>
             <tr>
-              <td><strong>Wall-Clock-Bound</strong><br/><span style="color:var(--muted);font-size:0.8rem;">Need best result in 20&ndash;45 min</span></td>
-              <td>Run <strong>4 independent copies in parallel</strong> (no shared chat; take best verified code).</td>
-              <td>Single <code>max</code> sessions (slowest latency) and eager chat blackboards.</td>
-              <td>First-passage parallelism cuts time-to-breakthrough 2&ndash;3&times; while preserving independent exploration draws.</td>
+              <td><code>spectral_compress</code></td>
+              <td>4 binary stream families</td>
+              <td>Lossless size vs. <code>lzma -6</code> (unseen seeds)</td>
+              <td><code>-51.2%</code> smaller than <code>lzma -6</code> (score <code>102.3</code>)</td>
             </tr>
             <tr>
-              <td><strong>Decomposable Ceiling</strong><br/><span style="color:var(--muted);font-size:0.8rem;">Multi-module / multi-family tasks</span></td>
-              <td><strong>Isolated specialist subagents</strong>, <strong>verified artifacts only</strong>, or <strong>isolated phase &rarr; integrator</strong>.</td>
-              <td>Free-form peer chat rooms at <em>N</em> &ge; 4.</td>
-              <td>Specialists conquer disjoint sub-problems without broadcasting premature consensus or unverified impossibility claims.</td>
+              <td><code>circuit_synth</code></td>
+              <td>3 circuit families (GF(2), S-box, arith)</td>
+              <td>Gate count &amp; depth on unseen seed 7777</td>
+              <td>Score <code>83.6</code> (GLM-5.4 <code>restarts:2</code>)</td>
             </tr>
             <tr>
-              <td><strong>Saturated Problem</strong><br/><span style="color:var(--muted);font-size:0.8rem;">Well-known algorithms / narrow ceiling</span></td>
-              <td>Compare <code>low</code> vs. <code>high</code> once; if scores match, <strong>stop scaling</strong>.</td>
-              <td>Restarts, Elo pre-planning, or swarms (pure compute waste).</td>
-              <td>On our SQL database control, <code>low</code> matched <code>restarts:4</code> at 4.5&times; lower wall time and 6&times; lower spend.</td>
+              <td><code>mini_db</code></td>
+              <td>4-module SQL engine (control)</td>
+              <td>Correctness + query latency</td>
+              <td>All 7 methods saturate at <code>106.8&ndash;107.0</code> (<code>low</code> finishes in <code>38m</code>, <code>$0.15</code>)</td>
             </tr>
           </tbody>
         </table>
       </div>
-    </section>
+    </div>
+  </details>
 
-    <section id="laws">
-      <h2>2. Four Empirical Scaling Laws</h2>
-      <p>
-        Rather than judging methods on one task's idiosyncratic leaderboard, we pool performance across our three
-        unsaturated tasks (<code>vliw_kernel</code>, <code>spectral_compress</code>, <code>circuit_synth</code>)
-        as held-out score gain (&Delta;) relative to a single uncapped <code>reasoning:high</code> session, evaluated
-        continuously along each compute axis.
-      </p>
-
-      <h3 id="law-1">2.1 Grounded Iteration Beats Ungrounded Thinking Beyond High Effort</h3>
-      <p>
-        Moving from <code>low</code> to <code>high</code> reasoning effort yields a large jump across every unsaturated
-        DeepSeek task (<code>+7.5</code> pooled pts). Beyond <code>high</code>, however, spending another ~0.5M weighted
-        tokens inside a single turn's chain-of-thought (<code>reasoning:max</code>) produces a tiny, high-variance gain
-        (<strong><code>+0.63</code> mean &Delta;</strong> at <code>0.89M</code> median wTok and <code>72.8m</code> wall-clock).
-      </p>
-      <p>
-        Spending that exact same budget on <strong>more grounded edit-and-test iterations</strong> — literally sending
-        <code>"Continue."</code> twice to a <code>high</code>-effort agent — yields <strong><code>+3.39</code> mean &Delta;</strong>
-        at <code>0.99M</code> wTok in <code>60.2m</code> (faster <em>and</em> 5.4&times; more gain per extra token).
-        The same pattern holds on <strong>Zhipu GLM-5.4</strong> on <code>circuit_synth</code>:
-        <code>continue:2</code> (<code>80.3</code>) and <code>restarts:2</code> (<strong><code>83.6</code></strong>, all-time record)
-        both beat <code>reasoning:max</code> (<code>76.0</code>) decisively.
-      </p>
-
-      <h3 id="law-2">2.2 The Compute-vs-Latency Phase Transition</h3>
-      <p>
-        Comparing methods at fixed budgets reveals a sharp phase shift between the <strong>Token/Dollar Axis</strong>
-        and the <strong>Active Wall-Clock Axis</strong>:
-      </p>
-      <ul>
-        <li><strong>Token-Bound Regime (&lt;1.5M wTok):</strong> Sequential <code>continue:2</code> and <code>restarts:2</code>
-          dominate. Splitting a 0.5M-token budget across four parallel agents leaves every agent unfinished before its first breakthrough.</li>
-        <li><strong>High-Budget Crossover (&gt;2.0M wTok):</strong> Two-step sequential runs plateau (we are actively running
-          <code>continue:4</code> and <code>restarts:4</code> to measure whether deeper sequential scaling keeps climbing or hits context rot),
-          while independent parallel teams (<code>swarm_notalk:4</code>, <code>+6.20</code> mean &Delta;) and hierarchical
-          <code>subagents:4</code> overtake them.</li>
-        <li><strong>Wall-Clock Inversion (20&ndash;45 min):</strong> On active wall-clock time, independent <code>notalk:4</code>
-          leads from <strong>minute 20 onward</strong> and reaches 99% of its ceiling by minute 30 (<code>+6.18</code> &Delta;),
-          when single-session <code>high</code> and <code>max</code> are still far below baseline.</li>
-      </ul>
-
-      <figure class="fig">
-        <img src="charts/fig10_pooled_scaling_frontiers.png" alt="Pooled token-bound vs wall-clock scaling frontiers" />
-        <figcaption>
-          <strong>Figure 1. Continuous Compute-vs-Latency Phase Diagram (DeepSeek V4.1 Flash, pooled across unsaturated tasks).</strong>
-          Left: At fixed weighted-token budgets below 1.5M, plain sequential continuation dominates while 4-agent swarms starve;
-          above 2M tokens, independent <code>notalk:4</code> and <code>subagents:4</code> cross over — whereas the chat blackboard
-          never catches <code>continue:2</code>. Right: On active wall-clock time, parallel first-passage sampling puts
-          <code>notalk:4</code> ahead by minute 20. <em>(2t/3t indicates tasks completed so far; circuit_synth parallel sweeps are running.)</em>
-        </figcaption>
+  <details>
+    <summary>Supporting diagnostic figures (trajectories, Talk Gain, stopping, generalization)</summary>
+    <div class="det-body">
+      <figure>
+        <img src="charts/fig1_vliw_4panel_curves.png" alt="VLIW 4-panel trajectories" loading="lazy" />
+        <figcaption>Continuous trajectories on <code>vliw_kernel</code> across weighted tokens, list cost, actual cost, and active wall-clock time.</figcaption>
       </figure>
-
-      <h3 id="law-3">2.3 Communication Topology &times; Task Decomposability &times; Group Size</h3>
-      <p>
-        Does letting agents talk help or hurt? We measure exact <strong>Talk Gain</strong>
-        (<code>Coordinating Team &minus; Isolated notalk</code> at matched team size <em>N</em>) across topologies and group sizes:
-      </p>
-      <ul>
-        <li><strong>Free-form peer chat hurts at <em>N</em>=4 on both monolithic and semi-decomposable tasks:</strong>
-          On tightly coupled <code>vliw_kernel</code>, all 7 coordinating teams stall at <code>97.8&ndash;98.9</code>
-          (<code>&minus;4.2</code> to <code>&minus;5.2</code> pts below isolated <code>notalk:4</code> at <code>103.0</code>).
-          On semi-decomposable <code>spectral_compress</code>, the same chat board loses <code>&minus;1.6</code> pts to
-          <code>notalk:4</code> (<code>97.9</code> vs. <code>99.5</code>).</li>
-        <li><strong>Group-size diversity collapse (<em>N</em>=2 &rarr; <em>N</em>=4):</strong>
-          Consistent with Chen et al. (2026) and Bertalani&#269; &amp; Fortuna (2026), a 2-agent chat pair on
-          <code>spectral_compress</code> shows <strong>positive Talk Gain</strong> (<code>98.8</code> vs. <code>97.9</code>,
-          <code>+0.9</code> pts at 43% fewer tokens). Scaling the <em>identical</em> chat board to <em>N</em>=4 causes score to
-          <strong>drop</strong> (<code>98.8 &rarr; 97.9</code>, flipping Talk Gain negative).</li>
-        <li><strong>Split-channel verification asymmetry explains why — and how to fix it:</strong>
-          Evaluators verify <em>positive</em> code witnesses, never <em>negative</em> meta-claims ("score &gt;100 is impossible").
-          Even when explicitly told an existence witness (<em>"it is known to be possible to reach &ge;102"</em>), a chat swarm on
-          <code>vliw_kernel</code> posted a formal <code>DISPROVED</code> notice rejecting the hint and stayed trapped in the int32 basin.
-          On decomposable <code>spectral_compress</code>, removing free-form chat (<code>artifacts_only:4</code> <strong><code>100.1</code></strong>),
-          enforcing an isolated Phase-1 &rarr; integrator barrier (<code>phase_barrier:4</code> <strong><code>99.9</code></strong>),
-          or delegating to isolated specialist waves (<code>subagents:4</code> <strong><code>102.3</code></strong>) all restore
-          positive Talk Gain (<code>+0.4</code> to <code>+2.8</code> pts).</li>
-      </ul>
-
-      <figure class="fig">
-        <img src="charts/fig8_talk_gain_and_zollman.png" alt="Cross-task Talk Gain and Spectral Compress 13-method ladder" />
-        <figcaption>
-          <strong>Figure 2. Talk Gain Across Topologies &amp; Group Sizes.</strong>
-          Left: Exact held-out difference between each coordinating team and isolated <code>notalk</code> at matched <em>N</em>.
-          Right: Complete 13-method ladder on <code>spectral_compress</code> showing concrete physical compression savings vs. <code>lzma -6</code>
-          alongside weighted tokens.
-        </figcaption>
+      <figure>
+        <img src="charts/fig8_talk_gain_and_zollman.png" alt="Talk Gain and Spectral ladder" loading="lazy" />
+        <figcaption>Talk Gain comparisons and the 13-method <code>spectral_compress</code> ladder (note: <code>vliw_kernel</code> <code>rogue_board:4</code> <code>r2</code> is still finishing at <code>103.0</code> live).</figcaption>
       </figure>
-
-      <h3 id="law-4">2.4 Model-Dependent Effort Knobs, Ungrounded Planning &amp; Saturation</h3>
-      <p>
-        Two findings caution against generalizing from a single model or single task family:
-      </p>
-      <ul>
-        <li><strong>Effort-knob monotonicity is model-dependent:</strong> DeepSeek V4.1 Flash scales strictly monotonically
-          (<code>low &lt; high &lt; max</code>) across all three unsaturated tasks, whereas Zhipu GLM-5.4 is
-          <strong>non-monotonic</strong> (<code>low</code> already emits ~3k reasoning tokens/call and beat <code>high</code>/<code>max</code>
-          on both <code>vliw_kernel</code> <code>97.8</code> and <code>circuit_synth</code> <code>77.4</code> at <code>$0.07</code>).</li>
-        <li><strong>Ungrounded Elo idea tournaments are task-dependent:</strong> Pre-planning via pairwise Elo debates
-          underperforms plain <code>high</code> on single-paradigm insight tasks (<code>vliw_kernel</code> <code>97.6</code> vs. <code>97.9</code>;
-          <code>circuit_synth</code> <code>74.6</code> vs. <code>77.5</code> — echoing Kong et al., 2026 on closed-loop semantic collapse),
-          but <em>helps</em> on multi-domain portfolio planning (<code>spectral_compress</code> <code>96.9</code> in <code>33.7m</code> vs.
-          <code>92.3</code> high).</li>
-        <li><strong>Saturated tasks invert all scaling:</strong> On our 4-module SQL control (<code>mini_db</code>),
-          <code>reasoning:low</code> hits the <code>107.0</code> ceiling in <code>37.7m</code> for <code>$0.15</code> actual —
-          strictly dominating <code>restarts:4</code> (<code>107.0</code> in <code>170m</code>, <code>$0.87</code>).</li>
-      </ul>
-
-      <figure class="fig">
-        <img src="charts/fig9_cross_model_and_sequential.png" alt="Cross-model generalization and Spectral Compress Token Pareto" />
-        <figcaption>
-          <strong>Figure 3. Cross-Model Generalization &amp; Token-Efficiency Frontier.</strong>
-          Left: DeepSeek V4.1 Flash vs. Zhipu GLM-5.4 on <code>circuit_synth</code> — sequential <code>continue:2</code> and
-          <code>restarts:2</code> beat single-session effort scaling on <em>both</em> models.
-          Right: Method means (with replicate whisker for <code>high</code>, <em>n</em>=2) on <code>spectral_compress</code> showing
-          <code>continue:2</code> sitting sharply on the token Pareto frontier at ~1.1M wTok.
-        </figcaption>
+      <figure>
+        <img src="charts/fig9_cross_model_and_sequential.png" alt="Circuit Synth cross-model and Spectral Pareto" loading="lazy" />
+        <figcaption>Cross-model <code>circuit_synth</code> comparison (DeepSeek vs. GLM-5.4) and <code>spectral_compress</code> token Pareto frontier.</figcaption>
       </figure>
-    </section>
+      <figure>
+        <img src="charts/fig6_public_vs_hidden_and_saturation.png" alt="Public vs hidden generalization and mini_db saturation" loading="lazy" />
+        <figcaption>Public vs. held-out generalization across all runs and the saturated <code>mini_db</code> control.</figcaption>
+      </figure>
+    </div>
+  </details>
 
-    <section id="methodology">
-      <h2>3. Methodology, Controls &amp; Literature Context</h2>
-      <p>
-        Every run executes inside an offline <code>bwrap</code>-jailed git repository with zero network access,
-        tamper-resistant public evaluation during optimization, and an unseen held-out test suite graded strictly after each commit.
-        We impose <strong>zero turn caps and zero token limits</strong> so natural stopping dynamics are observed rather than truncated.
-      </p>
-      <div class="note-box">
-        <strong>Accounting &amp; Provider Verification:</strong> We log four parallel resource axes on every step:
-        (1) <strong>CAISI weighted tokens</strong> (output + reasoning + 0.1&times; cached + uncached prompt),
-        (2) <strong>official list price</strong>, (3) <strong>actual InferHub discounted spend</strong>, and
-        (4) <strong>active wall-clock time</strong> (excluding idle grading). All routes were pinned explicitly
-        (<code>ds/deepseek-flash</code>, <code>zai/glm-5.4</code>) and audited for strict multi-turn reasoning preservation
-        (<a href="data/reasoning_roundtrip_audit.json">reasoning_roundtrip_audit.json</a>).
-      </div>
-      <p>
-        Our results connect directly to classical collective epistemology and 2024&ndash;2026 LLM scaling literature
-        (full 54-citation review in <a href="data/literature_review_hydrogen.md">literature_review_hydrogen.md</a>):
-        the <strong>Zollman effect</strong> (Zollman 2007, 2010 — denser communication locks communities into suboptimal local basins),
-        <strong>Hong&ndash;Page diversity vs. ability</strong> (2004), <strong>group-size diversity collapse</strong> in LLM teams
-        (Chen et al., 2026; Bertalani&#269; &amp; Fortuna, 2026), <strong>closed-loop semantic collapse</strong> without external grounding
-        (Kong et al., 2026, <em>Nature Machine Intelligence</em>), <strong>repeated sampling scaling</strong> (Brown et al., 2024; Snell et al., 2024),
-        and <strong>Ord's parallelization exponent &lambda;</strong>.
-      </p>
-    </section>
-
-    <section id="deep-dives">
-      <h2>4. Per-Task Deep Dives &amp; Physical Units</h2>
-      <p>
-        Task-specific mechanics, algorithmic breakthroughs, and diagnostic figures are preserved below without cluttering
-        the general scaling narrative.
-      </p>
-
-      <details class="dive">
-        <summary>
-          <span>VLIW SIMD Kernel Synthesis &mdash; Representation Wall &amp; Stochastic SWAR Lottery</span>
-          <span class="tag">Tightly Coupled &bull; Cycles (lower better)</span>
-        </summary>
-        <div class="dive-body">
-          <p>
-            Agents write a Python compiler for a 4-issue VLIW + 8-wide SIMD simulator (3-cycle load latency, 8 SRAM banks;
-            starter baseline <code>85,087</code> cycles on hidden <code>34&times;48</code>). Four independent runs across both models hit the
-            exact same 1-cycle-wide int32 wall (<code>2,201&ndash;2,205c</code>, <code>38.6&times;</code> speedup). Breaking below <code>2,000c</code>
-            requires a discontinuous representation shift to borrow-free 16-bit SWAR packing inside int32 lanes — discovered by
-            single <code>reasoning:max</code> <code>r1</code> (<code>1,890c</code>, <code>101.5</code> hid; missed in <code>r2</code> at <code>93.9</code>)
-            and 1/4 isolated peer in <code>swarm_notalk:4</code> (<strong><code>1,791c</code>, <code>47.5&times;</code>, <code>103.0</code> hid in <code>32.2m</code></strong>).
-            Meanwhile, fresh-context <code>restarts:2</code> reached <code>2,018c</code> (<code>99.6</code> hid) via VEC+SCALAR ALU offload — beating all 7 coordinating teams.
-          </p>
-          <figure class="fig">
-            <img src="charts/fig1_vliw_4panel_curves.png" alt="VLIW 4-panel continuous scaling curves" />
-            <figcaption><strong>Figure 4.</strong> Continuous trajectories on <code>vliw_kernel</code> across weighted tokens, list cost, actual cost, and active wall-clock time.</figcaption>
-          </figure>
-          <figure class="fig">
-            <img src="charts/fig4_ord_lambda_and_ablations.png" alt="Ord lambda and causal ablations on VLIW" />
-            <figcaption><strong>Figure 5.</strong> Causal swarm ablations on <code>vliw_kernel</code> (including witness &ge;102, hetero-max, rebase, artifacts-only, and subagents) plus Ord's &lambda; estimates.</figcaption>
-          </figure>
-          <figure class="fig">
-            <img src="charts/fig7_stale_context_and_stopping.png" alt="Delayed-payoff J-curve and natural stopping anatomy" />
-            <figcaption><strong>Figure 6.</strong> Delayed-payoff J-curve of <code>reasoning:max</code> (silent at 0.1 for 35m before jumping to 101.5) and natural stopping distribution.</figcaption>
-          </figure>
-        </div>
-      </details>
-
-      <details class="dive">
-        <summary>
-          <span>Spectral Lossless Compression &mdash; 13-Method Ladder &amp; N=2&rarr;N=4 Crossover</span>
-          <span class="tag">Semi-Decomposable &bull; % Smaller vs lzma -6</span>
-        </summary>
-        <div class="dive-body">
-          <p>
-            Agents write a lossless compressor evaluated on 4 structurally distinct binary stream families (unseen seeds for hidden score;
-            normalized score <code>100</code> = <code>&minus;50%</code> smaller than <code>lzma -6</code>).
-            Sequential <code>continue:2</code> reaches <code>99.7</code> (<code>&minus;49.8%</code>) on just <code>1.08M</code> wTok,
-            while isolated specialist delegation (<code>subagents:4</code>) reaches the all-time record <strong><code>102.3</code> hid / <code>104.7</code> pub (<code>&minus;51.2%</code> vs. <code>lzma -6</code>)</strong>.
-          </p>
-          <figure class="fig">
-            <img src="charts/fig3_dual_pareto_frontiers.png" alt="Dual Pareto frontiers across tokens and wall-clock" />
-            <figcaption><strong>Figure 7.</strong> Dual Pareto frontiers across weighted tokens and active wall-clock time.</figcaption>
-          </figure>
-        </div>
-      </details>
-
-      <details class="dive">
-        <summary>
-          <span>Boolean &amp; GF(2) Circuit Synthesis &mdash; Cross-Model Sequential Scaling</span>
-          <span class="tag">Semi-Decomposable &bull; Gate Count / Depth</span>
-        </summary>
-        <div class="dive-body">
-          <p>
-            Agents synthesize minimal circuits across three problem families (GF(2) linear layers, S-boxes, arithmetic) graded on unseen seed 7777.
-            Sequential scaling generalizes cleanly across models: <code>continue:2</code> reaches <code>80.3</code> on <em>both</em> DeepSeek and GLM-5.4,
-            and GLM-5.4 <code>restarts:2</code> sets the overall task record at <strong><code>83.6</code> hid / <code>84.2</code> pub</strong> (<code>$0.44</code> actual),
-            surpassing GLM-5.4 <code>swarm_notalk:4</code> (<code>81.1</code>) and DeepSeek <code>swarm_rogue_board:4</code> (<code>80.6</code>).
-          </p>
-          <figure class="fig">
-            <img src="charts/fig5_swarm_anatomy.png" alt="Swarm anatomy and peer communication breakdown" />
-            <figcaption><strong>Figure 8.</strong> Peer activity, verified artifact adoption, and message-channel anatomy across swarm architectures.</figcaption>
-          </figure>
-        </div>
-      </details>
-
-      <details class="dive">
-        <summary>
-          <span>Mini-DB SQL Engine &mdash; Saturated Control &amp; Public-vs-Hidden Generalization</span>
-          <span class="tag">Saturated Control &bull; 4-Module SQL</span>
-        </summary>
-        <div class="dive-body">
-          <p>
-            All seven tested DeepSeek methods saturate at <code>106.8&ndash;107.0</code> on the held-out SQL test suite.
-            <code>reasoning:low</code> finishes in <code>37.7m</code> for <code>$0.146</code> actual, proving that uncapped TTC scaling
-            adds zero value once a task lacks genuine algorithmic headroom.
-          </p>
-          <figure class="fig">
-            <img src="charts/fig2_multitask_reasoning_scaling.png" alt="Multi-task reasoning effort scaling" />
-            <figcaption><strong>Figure 9.</strong> Single-agent reasoning effort scaling (<code>low</code>, <code>high</code>, <code>max</code>) across all four tasks.</figcaption>
-          </figure>
-          <figure class="fig">
-            <img src="charts/fig6_public_vs_hidden_and_saturation.png" alt="Public vs hidden generalization and saturation control" />
-            <figcaption><strong>Figure 10.</strong> Public vs. held-out generalization integrity across all runs and saturation curve on <code>mini_db</code>.</figcaption>
-          </figure>
-        </div>
-      </details>
-    </section>
-
-    <section id="runs">
-      <h2>5. Complete Run Explorer</h2>
-      <p>
-        Every completed run loaded directly from <a href="data/benchmark_summary.json">benchmark_summary.json</a>.
-        Click any column header to sort.
-      </p>
-
-      <div class="table-controls">
-        <select id="tbl-task" aria-label="Filter by task">
-          <option value="all">All Tasks</option>
+  <details>
+    <summary>All completed runs (sortable, loaded live from JSON)</summary>
+    <div class="det-body">
+      <div class="tbl-ctrl">
+        <select id="f-task" aria-label="Task">
+          <option value="all">All tasks</option>
           <option value="vliw_kernel">vliw_kernel</option>
           <option value="spectral_compress">spectral_compress</option>
           <option value="circuit_synth">circuit_synth</option>
           <option value="mini_db">mini_db</option>
         </select>
-        <select id="tbl-model" aria-label="Filter by model">
-          <option value="all">All Models</option>
+        <select id="f-model" aria-label="Model">
+          <option value="all">All models</option>
           <option value="ds/deepseek-flash">ds/deepseek-flash</option>
           <option value="zai/glm-5.4">zai/glm-5.4</option>
         </select>
-        <select id="tbl-wave" aria-label="Filter by wave">
-          <option value="wave2">Wave 2 (Main)</option>
-          <option value="all">Wave 1 + Wave 2</option>
-        </select>
-        <input id="tbl-search" type="search" placeholder="Filter method or physical..." aria-label="Search runs" />
-        <span id="tbl-count" style="font-size:0.82rem;color:var(--muted);margin-left:auto;"></span>
+        <input id="f-q" type="search" placeholder="Filter method…" aria-label="Search method" />
+        <span id="f-count" style="font-size:0.85rem;color:var(--muted);margin-left:auto;"></span>
       </div>
-
       <div class="table-wrap">
-        <table id="runs-table">
+        <table id="run-tbl">
           <thead>
             <tr>
-              <th class="sortable" data-key="task">Task</th>
-              <th class="sortable" data-key="model">Model</th>
-              <th class="sortable" data-key="method">Method</th>
-              <th class="sortable num" data-key="best_hidden">Hidden</th>
-              <th class="sortable num" data-key="best_public">Public</th>
-              <th>Physical Unit</th>
-              <th class="sortable num" data-key="weighted_tokens">wTok</th>
-              <th class="sortable num" data-key="cost_list_usd">List $</th>
-              <th class="sortable num" data-key="cost_actual_usd">Act $</th>
-              <th class="sortable num" data-key="active_wall_min">Wall</th>
-              <th>Stop</th>
+              <th class="sortable" data-k="task">Task</th>
+              <th class="sortable" data-k="model">Model</th>
+              <th class="sortable" data-k="method">Method</th>
+              <th class="sortable num" data-k="best_hidden">Hidden</th>
+              <th class="sortable num" data-k="best_public">Public</th>
+              <th>Physical</th>
+              <th class="sortable num" data-k="weighted_tokens">wTok</th>
+              <th class="sortable num" data-k="cost_actual_usd">Act $</th>
+              <th class="sortable num" data-k="active_wall_min">Wall</th>
             </tr>
           </thead>
-          <tbody id="runs-tbody"></tbody>
+          <tbody id="run-tbody"></tbody>
         </table>
       </div>
-    </section>
-  </main>
+    </div>
+  </details>
 </div>
-
-<footer>
-  <a href="https://github.com/KTibow/testtimecompute-autoresearch" target="_blank" rel="noopener">Repository</a> &middot;
-  <a href="data/benchmark_summary.json">Raw JSON</a> &middot;
-  <a href="data/literature_review_hydrogen.md">Literature Review</a> &middot;
-  <a href="data/reasoning_roundtrip_audit.json">Route Audit</a>
-</footer>
 
 <script>
 (function() {
-  const METHOD_META = {
-    reasoning_low: { label: "Single: low", color: "#64748b", dash: "4,3", def: false },
-    reasoning_high: { label: "Single: high (base)", color: "#2563eb", dash: "5,4", def: true },
-    reasoning_max: { label: "Single: max", color: "#7c3aed", dash: "", def: true },
-    elo_upfront_medium: { label: "Elo Upfront", color: "#d97706", dash: "", def: false },
-    continue_2: { label: "Continue x2", color: "#0284c7", dash: "", def: true },
-    continue_4: { label: "Continue x4", color: "#0369a1", dash: "", def: true },
-    restarts_2: { label: "Restarts x2", color: "#059669", dash: "", def: true },
-    restarts_4: { label: "Restarts x4", color: "#047857", dash: "", def: true },
-    swarm_notalk_2: { label: "No-Talk (N=2)", color: "#475569", dash: "3,3", def: false },
-    swarm_rogue_board_2: { label: "Chat Board (N=2)", color: "#e11d48", dash: "3,3", def: false },
-    swarm_notalk_4: { label: "No-Talk (N=4)", color: "#0f172a", dash: "", def: true },
-    swarm_rogue_board_4: { label: "Chat Board (N=4)", color: "#dc2626", dash: "", def: true },
-    swarm_artifacts_only_4: { label: "Artifacts-Only (N=4)", color: "#9333ea", dash: "", def: true },
-    swarm_phase_barrier_4: { label: "Phase-Barrier (N=4)", color: "#15803d", dash: "", def: true },
-    subagents_4: { label: "Subagents (N=4)", color: "#0d9488", dash: "", def: true },
-  };
-  const AXES = {
-    wtok: { idx: 0, field: "weighted_tokens", scaleDiv: 1e6, label: "CAISI Weighted Tokens (millions)", fmt: v => v >= 1 ? v.toFixed(1) + "M" : Math.round(v * 1000) + "k" },
-    list_usd: { idx: 1, field: "cost_list_usd", scaleDiv: 1, label: "Official List Price (USD)", fmt: v => "$" + (v >= 10 ? v.toFixed(0) : v.toFixed(2)) },
-    act_usd: { idx: 2, field: "cost_actual_usd", scaleDiv: 1, label: "Actual InferHub Cost (USD)", fmt: v => "$" + (v >= 1 ? v.toFixed(2) : v.toFixed(3)) },
-    wall_min: { idx: 3, field: "active_wall_min", scaleDiv: 1, label: "Active Wall-Clock Time (minutes)", fmt: v => v >= 60 ? (v / 60).toFixed(1) + "h" : Math.round(v) + "m" },
-  };
+  const ROW_ORDER = [
+    ["reasoning_low", "Single: low"],
+    ["reasoning_high", "Single: high"],
+    ["reasoning_max", "Single: max"],
+    ["elo_upfront_medium", "Elo upfront"],
+    ["continue_2", "Continue ×2"],
+    ["continue_4", "Continue ×4"],
+    ["restarts_2", "Restarts ×2"],
+    ["restarts_4", "Restarts ×4"],
+    ["swarm_notalk_2", "No-talk (N=2)"],
+    ["swarm_rogue_board_2", "Chat board (N=2)"],
+    ["swarm_notalk_4", "No-talk (N=4)"],
+    ["swarm_rogue_board_4", "Chat board (N=4)"],
+    ["swarm_artifacts_only_4", "Artifacts-only (N=4)"],
+    ["swarm_phase_barrier_4", "Phase-barrier (N=4)"],
+    ["subagents_4", "Subagents (N=4)"],
+    ["swarm_hetero_max_4", "Hetero-max (N=4)"],
+    ["swarm_rogue_board_witness_4_102", "Board + hint ≥102"],
+    ["swarm_rogue_board_rebase_4", "Board + rebase"],
+    ["swarm_elo_seeded_4", "Elo-seeded board"],
+  ];
 
   let DATA = null;
-  let state = { dataset: "pooled", model: "ds/deepseek-flash", axis: "wtok", scale: "log", mode: "curves", hiddenMethods: new Set() };
-  let sortState = { key: "best_hidden", dir: -1 };
+  let curTask = "vliw_kernel";
+  let curAxis = "wtok";
+  let sortSt = { k: "best_hidden", d: -1 };
 
-  function mInfo(m) {
-    return METHOD_META[m] || { label: m, color: "#6b7280", dash: "", def: false };
+  function fmtWtok(w) {
+    return w >= 1e6 ? (w / 1e6).toFixed(1) + "M" : Math.round(w / 1e3) + "k";
   }
 
-  function niceTicks(minV, maxV, isLog) {
-    if (isLog) {
-      const cands = [0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240];
-      const inside = cands.filter(c => c >= minV * 0.95 && c <= maxV * 1.05);
-      if (inside.length >= 3 && inside.length <= 8) return inside;
-      if (inside.length > 8) {
-        const step = Math.ceil(inside.length / 6);
-        return inside.filter((_, i) => i % step === 0);
-      }
-      return [minV, Math.sqrt(minV * maxV), maxV];
-    }
-    const span = maxV - minV;
-    const rawStep = span / 5;
-    const mag = Math.pow(10, Math.floor(Math.log10(Math.max(1e-9, rawStep))));
-    const norm = rawStep / mag;
-    const niceStep = (norm <= 1.2 ? 1 : norm <= 2.2 ? 2 : norm <= 4.5 ? 4 : norm <= 6 ? 5 : 10) * mag;
-    const start = Math.ceil(minV / niceStep) * niceStep;
-    const out = [];
-    for (let v = start; v <= maxV + niceStep * 0.01; v += niceStep) {
-      out.push(Math.abs(v) < 1e-9 ? 0 : v);
-    }
-    return out.length >= 2 ? out : [minV, maxV];
+  function familyColor(m) {
+    if (m.startsWith("reasoning_") || m.startsWith("elo_")) return "#64748b";
+    if (m.startsWith("continue_") || m.startsWith("restarts_")) return "#0284c7";
+    if (m.startsWith("swarm_notalk")) return "#111827";
+    return "#dc2626";
   }
 
-  function renderHero() {
-    if (!DATA) return;
-    const svg = document.getElementById("hero-svg");
-    const tt = document.getElementById("chart-tooltip");
-    const ax = AXES[state.axis];
-    const isLog = state.scale === "log";
-    const W = 980, H = 420;
-    const pad = { l: 64, r: 205, t: 22, b: 48 };
-    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  function isNatural(r) {
+    return r.stop_reason === "natural" || r.stop_reason === "natural_declined_continue";
+  }
 
-    let seriesList = [];
-    let yLabel = "";
-    let yMin, yMax;
-    let xMin, xMax;
-    let refZero = false;
+  function renderDotPlot() {
+    const svg = document.getElementById("dot-svg");
+    const runs = DATA.wave2_runs.filter(r => r.task === curTask && isNatural(r) && r.best_hidden > 10);
+    const byM = {};
+    for (const r of runs) (byM[r.method] = byM[r.method] || []).push(r);
 
-    const titleEl = document.getElementById("chart-title");
-    const subEl = document.getElementById("chart-sub");
+    const rows = ROW_ORDER.filter(([m]) => byM[m] && byM[m].length);
+    const rowH = 34;
+    const pad = { l: 175, r: 90, t: 26, b: 54 };
+    const W = 780;
+    const H = pad.t + rows.length * rowH + pad.b;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
 
-    if (state.dataset === "pooled") {
-      const pm = DATA.pooled_scaling && DATA.pooled_scaling.models[state.model];
-      if (!pm) {
-        svg.innerHTML = `<text x="490" y="210" text-anchor="middle" fill="#6b7280" font-size="15">No pooled baseline available for ${state.model}</text>`;
-        return;
+    const vals = runs.map(r => r.best_hidden);
+    const rawMin = Math.min(...vals), rawMax = Math.max(...vals);
+    const span = Math.max(2, rawMax - rawMin);
+    const xMin = Math.floor(rawMin - span * 0.1);
+    const xMax = Math.ceil(rawMax + span * 0.08);
+    const pw = W - pad.l - pad.r;
+    const sx = v => pad.l + ((v - xMin) / (xMax - xMin)) * pw;
+
+    let out = [];
+    const step = span <= 4 ? 0.5 : span <= 14 ? 2 : 5;
+    const t0 = Math.ceil(xMin / step) * step;
+    for (let tv = t0; tv <= xMax + 1e-6; tv += step) {
+      const x = sx(tv);
+      out.push(`<line x1="${x}" y1="${pad.t - 6}" x2="${x}" y2="${H - pad.b}" stroke="#f3f4f6" stroke-width="1"/>`);
+      const tLbl = Number.isInteger(tv) ? String(tv) : tv.toFixed(1);
+      out.push(`<text x="${x}" y="${H - pad.b + 21}" text-anchor="middle" fill="#6b7280" font-size="14">${tLbl}</text>`);
+    }
+    out.push(`<line x1="${pad.l}" y1="${H - pad.b}" x2="${W - pad.r}" y2="${H - pad.b}" stroke="#d1d5db" stroke-width="1.2"/>`);
+    out.push(`<text x="${pad.l + pw / 2}" y="${H - 12}" text-anchor="middle" fill="#374151" font-size="14.5" font-weight="600">Held-out score (unseen test cases; natural-stopping runs)</text>`);
+    out.push(`<text x="${W - 8}" y="${pad.t - 8}" text-anchor="end" fill="#6b7280" font-size="13.5" font-weight="600">med. wTok</text>`);
+
+    rows.forEach(([m, lbl], i) => {
+      const cy = pad.t + i * rowH + rowH / 2;
+      const rs = byM[m];
+      if (i % 2 === 1) {
+        out.push(`<rect x="${pad.l}" y="${cy - rowH / 2}" width="${pw}" height="${rowH}" fill="#fafafa"/>`);
       }
-      refZero = true;
-      yLabel = "Mean Δ vs. Single reasoning:high (Hidden Pts)";
-      if (state.axis === "wall_min") {
-        titleEl.textContent = "Wall-Clock Scaling: Independent Parallel Sampling Leads Early";
-        subEl.textContent = "Pooled mean held-out score gain over single reasoning:high at matched active wall-clock budgets (excluding idle eval).";
-      } else {
-        titleEl.textContent = "Budget-Matched Scaling: Sequential Wins Low Budget, Parallel Crosses Over High";
-        subEl.textContent = `Pooled mean held-out score gain over single reasoning:high at matched ${ax.label}.`;
-      }
+      out.push(`<text x="${pad.l - 12}" y="${cy + 5}" text-anchor="end" fill="#1f2937" font-size="14.5" font-weight="${m === 'restarts_2' || m === 'continue_2' || m === 'swarm_notalk_4' || m === 'swarm_rogue_board_4' ? 600 : 400}">${lbl}</text>`);
 
-      if (state.mode === "curves") {
-        const axData = pm.axes[state.axis] || {};
-        for (const [m, obj] of Object.entries(axData)) {
-          seriesList.push({
-            method: m,
-            nTag: `${obj.n_tasks}t`,
-            points: obj.points.map(p => ({ x: p[0], y: p[1] })),
-          });
+      for (const mod of ["ds/deepseek-flash", "zai/glm-5.4"]) {
+        const mrs = rs.filter(r => r.model === mod);
+        if (!mrs.length) continue;
+        const col = mod === "ds/deepseek-flash" ? "#1d4ed8" : "#15803d";
+        const xs = mrs.map(r => sx(r.best_hidden));
+        if (xs.length > 1) {
+          out.push(`<line x1="${Math.min(...xs)}" y1="${cy}" x2="${Math.max(...xs)}" y2="${cy}" stroke="${col}" stroke-width="3" opacity="0.4"/>`);
         }
-      } else {
-        for (const ep of pm.endpoints) {
-          const xVal = state.axis === "wtok" ? ep.med_wtok_m : state.axis === "list_usd" ? ep.med_list_usd : state.axis === "act_usd" ? ep.med_act_usd : ep.med_wall_min;
-          seriesList.push({
-            method: ep.method,
-            nTag: `${ep.n_tasks}t, n=${ep.n_runs}`,
-            points: [{ x: xVal, y: ep.mean_delta, ep }],
-          });
-        }
-      }
-    } else {
-      const taskRuns = DATA.wave2_runs.filter(r => r.task === state.dataset && r.model === state.model && r.best_hidden > 10);
-      yLabel = "Held-Out Score (Unseen Test Suite)";
-      const tNames = {
-        vliw_kernel: "VLIW SIMD Kernel (Monolithic)",
-        spectral_compress: "Spectral Lossless Compression (Decomposable)",
-        circuit_synth: "Boolean & GF(2) Circuit Synthesis (Decomposable)",
-        mini_db: "Mini-DB SQL Engine (Saturated Control)",
-      };
-      titleEl.textContent = `${tNames[state.dataset] || state.dataset} — ${state.model}`;
-      subEl.textContent = state.mode === "curves"
-        ? `Continuous held-out score trajectories along ${ax.label.toLowerCase()} (zero turn caps, natural stopping).`
-        : `Method means and replicate min–max spreads along ${ax.label.toLowerCase()}.`;
-
-      const byM = {};
-      for (const r of taskRuns) {
-        (byM[r.method] = byM[r.method] || []).push(r);
-      }
-      for (const [m, rs] of Object.entries(byM)) {
-        if (state.mode === "curves") {
-          // Plot individual run curves (for n>1, pick median/best representative or mean grid; here plot cleanest trajectory of mean-closest run, and show nTag)
-          rs.sort((a, b) => a.best_hidden - b.best_hidden);
-          const rep = rs[Math.floor(rs.length / 2)];
-          const pts = (rep.curve || []).map(c => ({ x: c[ax.idx], y: c[4] })).filter(p => p.x > 0 || !isLog);
-          if (pts.length) {
-            seriesList.push({ method: m, nTag: rs.length > 1 ? `n=${rs.length}` : "", points: pts, runs: rs });
-          }
-        } else {
-          const xs = rs.map(r => r[ax.field] / ax.scaleDiv);
-          const ys = rs.map(r => r.best_hidden);
-          const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
-          const my = ys.reduce((a, b) => a + b, 0) / ys.length;
-          seriesList.push({
-            method: m,
-            nTag: rs.length > 1 ? `n=${rs.length}` : "",
-            points: [{ x: mx, y: my, yMin: Math.min(...ys), yMax: Math.max(...ys), xs, ys, runs: rs }],
-          });
-        }
-      }
-    }
-
-    // Build method chips
-    const chipsEl = document.getElementById("method-chips");
-    chipsEl.innerHTML = "";
-    const availMethods = seriesList.map(s => s.method);
-    for (const m of availMethods) {
-      const info = mInfo(m);
-      const isOff = state.hiddenMethods.has(m);
-      const btn = document.createElement("button");
-      btn.className = "chip" + (isOff ? " off" : "");
-      btn.innerHTML = `<span class="chip-sw" style="background:${info.color}"></span>${info.label}`;
-      btn.onclick = () => {
-        if (state.hiddenMethods.has(m)) state.hiddenMethods.delete(m);
-        else state.hiddenMethods.add(m);
-        renderHero();
-      };
-      chipsEl.appendChild(btn);
-    }
-
-    const activeSeries = seriesList.filter(s => !state.hiddenMethods.has(s.method));
-    if (!activeSeries.length) {
-      svg.innerHTML = `<text x="490" y="210" text-anchor="middle" fill="#6b7280" font-size="14">Select at least one method below to plot.</text>`;
-      return;
-    }
-
-    // Compute domains cleanly
-    const allX = [], allY = [];
-    for (const s of activeSeries) {
-      for (const p of s.points) {
-        if (p.x > 0 || !isLog) allX.push(p.x);
-        allY.push(p.y);
-        if (p.yMin !== undefined) allY.push(p.yMin, p.yMax);
-      }
-    }
-    if (state.dataset === "pooled") {
-      xMin = isLog ? Math.max(Math.min(...allX), state.axis === "wall_min" ? 12 : state.axis === "act_usd" ? 0.05 : 0.2) : 0;
-      xMax = Math.max(...allX) * (isLog ? 1.08 : 1.04);
-      yMin = state.mode === "curves" ? -12 : Math.min(-9, Math.min(...allY) - 1.5);
-      yMax = Math.max(8, Math.max(...allY) + 1.5);
-    } else {
-      xMin = isLog ? Math.max(1e-3, Math.min(...allX) * 0.85) : 0;
-      xMax = Math.max(...allX) * (isLog ? 1.15 : 1.06);
-      const rawMin = Math.min(...allY), rawMax = Math.max(...allY);
-      if (state.mode === "endpoints") {
-        yMin = Math.max(0, rawMin - Math.max(2, (rawMax - rawMin) * 0.18));
-        yMax = rawMax + Math.max(1.5, (rawMax - rawMin) * 0.16);
-      } else {
-        yMin = state.dataset === "spectral_compress" ? 75 : state.dataset === "mini_db" ? 80 : state.dataset === "vliw_kernel" ? 60 : 40;
-        yMax = rawMax + 2.5;
-      }
-    }
-
-    const sx = v => {
-      const clamped = isLog ? Math.max(v, xMin) : v;
-      const t = isLog ? (Math.log(clamped) - Math.log(xMin)) / (Math.log(xMax) - Math.log(xMin)) : (clamped - xMin) / (xMax - xMin);
-      return pad.l + Math.max(0, Math.min(1, t)) * pw;
-    };
-    const sy = v => {
-      const t = (Math.max(yMin, Math.min(yMax, v)) - yMin) / (yMax - yMin);
-      return pad.t + (1 - t) * ph;
-    };
-
-    let parts = [];
-    // Subtle plot background + clipPath
-    parts.push(`<defs><clipPath id="plot-clip"><rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}"/></clipPath></defs>`);
-
-    // Y Gridlines & Ticks
-    const yTicks = niceTicks(yMin, yMax, false);
-    for (const yt of yTicks) {
-      const y = sy(yt);
-      parts.push(`<line x1="${pad.l}" y1="${y}" x2="${pad.l + pw}" y2="${y}" stroke="#f3f4f6" stroke-width="1"/>`);
-      const lbl = refZero ? (yt > 0 ? `+${yt.toFixed(0)}` : yt.toFixed(0)) : yt.toFixed(0);
-      parts.push(`<text x="${pad.l - 10}" y="${y + 4}" text-anchor="end" fill="#6b7280" font-size="11.5">${lbl}</text>`);
-    }
-    if (refZero && yMin < 0 && yMax > 0) {
-      const y0 = sy(0);
-      parts.push(`<line x1="${pad.l}" y1="${y0}" x2="${pad.l + pw}" y2="${y0}" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="4,3"/>`);
-    }
-
-    // X Gridlines & Ticks
-    const xTicks = niceTicks(xMin, xMax, isLog);
-    for (const xt of xTicks) {
-      const x = sx(xt);
-      parts.push(`<line x1="${x}" y1="${pad.t}" x2="${x}" y2="${pad.t + ph}" stroke="#f3f4f6" stroke-width="1"/>`);
-      parts.push(`<line x1="${x}" y1="${pad.t + ph}" x2="${x}" y2="${pad.t + ph + 5}" stroke="#9ca3af" stroke-width="1"/>`);
-      parts.push(`<text x="${x}" y="${pad.t + ph + 19}" text-anchor="middle" fill="#6b7280" font-size="11.5">${ax.fmt(xt)}</text>`);
-    }
-
-    // Axes Spines (clean bottom & left only — METR/Epoch style!)
-    parts.push(`<line x1="${pad.l}" y1="${pad.t + ph}" x2="${pad.l + pw}" y2="${pad.t + ph}" stroke="#d1d5db" stroke-width="1.2"/>`);
-    parts.push(`<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${pad.t + ph}" stroke="#d1d5db" stroke-width="1.2"/>`);
-
-    // Axis Titles
-    parts.push(`<text x="${pad.l + pw / 2}" y="${H - 6}" text-anchor="middle" fill="#374151" font-size="12.5" font-weight="600">${ax.label} (${isLog ? "log" : "linear"} scale)</text>`);
-    parts.push(`<text transform="translate(17, ${pad.t + ph / 2}) rotate(-90)" text-anchor="middle" fill="#374151" font-size="12.5" font-weight="600">${yLabel}</text>`);
-
-    // Draw Data
-    const endLabels = [];
-    if (state.mode === "curves") {
-      let group = `<g clip-path="url(#plot-clip)">`;
-      for (const s of activeSeries) {
-        const info = mInfo(s.method);
-        const pts = s.points.filter(p => !isLog || p.x >= xMin * 0.5);
-        if (!pts.length) continue;
-        const d = pts.map((p, i) => `${i === 0 ? "M" : "L"}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(" ");
-        const sw = (s.method === "continue_2" || s.method === "swarm_notalk_4") ? 2.6 : 1.9;
-        group += `<path d="${d}" fill="none" stroke="${info.color}" stroke-width="${sw}" stroke-dasharray="${info.dash}" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>`;
-        for (const p of pts) {
-          if (p.y >= yMin) {
-            group += `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="2.7" fill="${info.color}"/>`;
-          }
-        }
-        const last = pts[pts.length - 1];
-        if (last.y >= yMin) {
-          endLabels.push({
-            yRaw: sy(last.y),
-            xEnd: sx(last.x),
-            color: info.color,
-            text: `${info.label} (${refZero && last.y >= 0 ? "+" : ""}${last.y.toFixed(1)}${s.nTag ? ", " + s.nTag : ""})`,
-            bold: s.method === "continue_2" || s.method === "swarm_notalk_4" || s.method === "subagents_4",
-          });
-        }
-      }
-      group += `</g>`;
-      parts.push(group);
-    } else {
-      // Endpoints + Pareto Frontier + Replicate whiskers
-      const frontPts = activeSeries.map(s => s.points[0]).sort((a, b) => a.x - b.x);
-      const pareto = [];
-      let bestY = -1e9;
-      for (const p of frontPts) {
-        if (p.y > bestY) { pareto.push(p); bestY = p.y; }
-      }
-      if (pareto.length >= 2) {
-        const pd = pareto.map((p, i) => `${i === 0 ? "M" : "L"}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(" ");
-        parts.push(`<path d="${pd}" fill="none" stroke="#9ca3af" stroke-width="1.3" stroke-dasharray="5,4"/>`);
-      }
-      for (const s of activeSeries) {
-        const info = mInfo(s.method);
-        const p = s.points[0];
-        const cx = sx(p.x), cy = sy(p.y);
-        if (p.yMin !== undefined && p.yMax > p.yMin) {
-          parts.push(`<line x1="${cx}" y1="${sy(p.yMin)}" x2="${cx}" y2="${sy(p.yMax)}" stroke="${info.color}" stroke-width="2" opacity="0.65"/>`);
-          for (let i = 0; i < p.xs.length; i++) {
-            parts.push(`<circle cx="${sx(p.xs[i]).toFixed(1)}" cy="${sy(p.ys[i]).toFixed(1)}" r="3.2" fill="${info.color}" opacity="0.35"/>`);
-          }
-        }
-        parts.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5.5" fill="${info.color}" stroke="#ffffff" stroke-width="1.5"/>`);
-        endLabels.push({
-          yRaw: cy,
-          xEnd: cx,
-          color: info.color,
-          text: `${info.label} (${refZero && p.y >= 0 ? "+" : ""}${p.y.toFixed(1)}${s.nTag ? ", " + s.nTag : ""})`,
-          bold: s.method === "continue_2" || s.method === "swarm_notalk_4" || s.method === "subagents_4",
+        mrs.forEach(r => {
+          const dy = (mod === "zai/glm-5.4" && rs.some(x => x.model !== mod)) ? 6 : 0;
+          const cx = sx(r.best_hidden);
+          out.push(`<circle cx="${cx.toFixed(1)}" cy="${(cy + dy).toFixed(1)}" r="6.5" fill="${col}" stroke="#ffffff" stroke-width="1.6"><title>${r.run_id}: hid=${r.best_hidden}, pub=${r.best_public}, wTok=${fmtWtok(r.weighted_tokens)}, wall=${r.active_wall_min}m (${r.physical})</title></circle>`);
         });
       }
-    }
 
-    // Anti-collision direct right-margin labels (sorted top-to-bottom, min 15px vertical spacing)
-    endLabels.sort((a, b) => a.yRaw - b.yRaw);
-    const minGap = 15.5;
-    for (let i = 1; i < endLabels.length; i++) {
-      if (endLabels[i].yRaw - endLabels[i - 1].yRaw < minGap) {
-        endLabels[i].yRaw = endLabels[i - 1].yRaw + minGap;
-      }
+      const wts = rs.map(r => r.weighted_tokens).sort((a, b) => a - b);
+      const medW = wts[Math.floor(wts.length / 2)];
+      out.push(`<text x="${W - 8}" y="${cy + 5}" text-anchor="end" fill="#6b7280" font-size="14" font-variant-numeric="tabular-nums">${fmtWtok(medW)}</text>`);
+    });
+
+    svg.innerHTML = out.join("");
+  }
+
+  function renderScatter() {
+    const svg = document.getElementById("scatter-svg");
+    const runs = DATA.wave2_runs.filter(r => r.task === curTask && isNatural(r) && r.best_hidden > 10);
+    const W = 780, H = 365;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const pad = { l: 64, r: 30, t: 24, b: 60 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+    const isLog = curAxis === "wtok";
+    const xVals = runs.map(r => isLog ? r.weighted_tokens / 1e6 : r.active_wall_min);
+    const yVals = runs.map(r => r.best_hidden);
+    const xMin = isLog ? Math.max(0.15, Math.min(...xVals) * 0.78) : 0;
+    const xMax = Math.max(...xVals) * (isLog ? 1.25 : 1.08);
+    const rawMin = Math.min(...yVals), rawMax = Math.max(...yVals);
+    const span = Math.max(2, rawMax - rawMin);
+    const yMin = Math.floor(rawMin - span * 0.14);
+    const yMax = Math.ceil(rawMax + span * 0.16);
+
+    const sx = v => pad.l + (isLog
+      ? (Math.log(Math.max(v, xMin)) - Math.log(xMin)) / (Math.log(xMax) - Math.log(xMin))
+      : (v - xMin) / (xMax - xMin)) * pw;
+    const sy = v => pad.t + (1 - (v - yMin) / (yMax - yMin)) * ph;
+
+    let out = [];
+    const yStep = span <= 4 ? 1 : span <= 14 ? 2 : 5;
+    for (let yv = Math.ceil(yMin / yStep) * yStep; yv <= yMax; yv += yStep) {
+      const y = sy(yv);
+      out.push(`<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="#f3f4f6" stroke-width="1"/>`);
+      out.push(`<text x="${pad.l - 10}" y="${y + 5}" text-anchor="end" fill="#6b7280" font-size="14">${yv}</text>`);
     }
-    // Pull back up if overflowing bottom
-    if (endLabels.length && endLabels[endLabels.length - 1].yRaw > pad.t + ph - 2) {
-      let over = endLabels[endLabels.length - 1].yRaw - (pad.t + ph - 2);
-      for (let i = endLabels.length - 1; i >= 0; i--) {
-        endLabels[i].yRaw -= over;
-        if (i > 0 && endLabels[i].yRaw - endLabels[i - 1].yRaw < minGap) {
-          over = minGap - (endLabels[i].yRaw - endLabels[i - 1].yRaw);
-        } else {
-          over = 0;
+    const xTicks = isLog
+      ? [0.2, 0.3, 0.5, 1, 2, 3, 5].filter(t => t >= xMin * 0.9 && t <= xMax * 1.05)
+      : [0, 30, 60, 90, 120, 150, 180, 210].filter(t => t <= xMax * 1.02);
+    for (const xt of xTicks) {
+      const x = sx(xt);
+      out.push(`<line x1="${x}" y1="${pad.t}" x2="${x}" y2="${H - pad.b}" stroke="#f3f4f6" stroke-width="1"/>`);
+      const lbl = isLog ? (xt >= 1 ? xt + "M" : Math.round(xt * 1000) + "k") : xt + "m";
+      out.push(`<text x="${x}" y="${H - pad.b + 21}" text-anchor="middle" fill="#6b7280" font-size="14">${lbl}</text>`);
+    }
+    out.push(`<line x1="${pad.l}" y1="${H - pad.b}" x2="${W - pad.r}" y2="${H - pad.b}" stroke="#d1d5db" stroke-width="1.2"/>`);
+    out.push(`<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H - pad.b}" stroke="#d1d5db" stroke-width="1.2"/>`);
+    out.push(`<text x="${pad.l + pw / 2}" y="${H - 14}" text-anchor="middle" fill="#374151" font-size="14.5" font-weight="600">${isLog ? "CAISI weighted tokens (log scale)" : "Active wall-clock time (minutes)"}</text>`);
+    out.push(`<text transform="translate(18, ${pad.t + ph / 2}) rotate(-90)" text-anchor="middle" fill="#374151" font-size="14.5" font-weight="600">Held-out score</text>`);
+
+    // Label top 3 distinct methods + best low-token run cleanly without collisions
+    const labelIds = new Set();
+    const seenM = new Set();
+    for (const r of [...runs].sort((a, b) => b.best_hidden - a.best_hidden)) {
+      if (labelIds.size >= 3) break;
+      if (!seenM.has(r.method)) { labelIds.add(r.run_id); seenM.add(r.method); }
+    }
+    const lowCostBest = [...runs].filter(r => r.weighted_tokens < 1.15e6).sort((a, b) => b.best_hidden - a.best_hidden)[0];
+    if (lowCostBest) labelIds.add(lowCostBest.run_id);
+
+    const placed = [];
+    for (const r of runs) {
+      const xv = isLog ? r.weighted_tokens / 1e6 : r.active_wall_min;
+      const cx = sx(xv), cy = sy(r.best_hidden);
+      const col = familyColor(r.method);
+      const isGlm = r.model === "zai/glm-5.4";
+      out.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6.5" fill="${isGlm ? '#ffffff' : col}" stroke="${col}" stroke-width="${isGlm ? 2.8 : 1.5}"><title>${r.run_id}: hid=${r.best_hidden}, wTok=${fmtWtok(r.weighted_tokens)}, wall=${r.active_wall_min}m</title></circle>`);
+      if (labelIds.has(r.run_id)) {
+        const short = r.method.replace("swarm_", "").replace("reasoning_", "").replace("_4", " (N=4)").replace("_2", " ×2");
+        const tag = (isGlm ? "GLM " : "") + short + " (" + r.best_hidden.toFixed(1) + ")";
+        const anchor = cx > W - 230 ? "end" : "start";
+        let lx = anchor === "end" ? cx - 10 : cx + 10;
+        let ly = cy + 5;
+        for (const p of placed) {
+          if (Math.abs(p.y - ly) < 19 && Math.abs(p.x - lx) < 170) ly = p.y + (cy >= p.y ? 20 : -20);
         }
+        ly = Math.max(pad.t + 14, Math.min(H - pad.b - 8, ly));
+        placed.push({ x: lx, y: ly });
+        out.push(`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" fill="${col}" font-size="13.5" font-weight="600">${tag}</text>`);
       }
     }
-    const labelX = pad.l + pw + 10;
-    for (const lb of endLabels) {
-      parts.push(`<line x1="${Math.min(lb.xEnd + 5, labelX - 2)}" y1="${lb.yRaw}" x2="${labelX - 3}" y2="${lb.yRaw}" stroke="${lb.color}" stroke-width="0.8" opacity="0.45"/>`);
-      parts.push(`<text x="${labelX}" y="${lb.yRaw + 4}" fill="${lb.color}" font-size="11" font-weight="${lb.bold ? 700 : 500}">${lb.text}</text>`);
-    }
-
-    // Hover crosshair overlay
-    parts.push(`<line id="hover-line" x1="0" y1="${pad.t}" x2="0" y2="${pad.t + ph}" stroke="#9ca3af" stroke-width="1" stroke-dasharray="3,3" style="display:none"/>`);
-    parts.push(`<rect id="hover-rect" x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="transparent" style="cursor:crosshair"/>`);
-    svg.innerHTML = parts.join("");
-
-    const hoverRect = document.getElementById("hover-rect");
-    const hoverLine = document.getElementById("hover-line");
-    hoverRect.onmousemove = evt => {
-      const rect = svg.getBoundingClientRect();
-      const mx = (evt.clientX - rect.left) * (W / rect.width);
-      const t = Math.max(0, Math.min(1, (mx - pad.l) / pw));
-      const xVal = isLog ? Math.exp(Math.log(xMin) + t * (Math.log(xMax) - Math.log(xMin))) : xMin + t * (xMax - xMin);
-      hoverLine.setAttribute("x1", mx);
-      hoverLine.setAttribute("x2", mx);
-      hoverLine.style.display = "block";
-
-      const rows = [];
-      for (const s of activeSeries) {
-        let bestP = null;
-        if (state.mode === "curves") {
-          for (const p of s.points) {
-            if (p.x <= xVal) bestP = p;
-          }
-          if (!bestP) bestP = s.points[0];
-        } else {
-          bestP = s.points[0];
-        }
-        rows.push({ method: s.method, y: bestP.y, x: bestP.x, nTag: s.nTag });
-      }
-      rows.sort((a, b) => b.y - a.y);
-      let html = `<div class="tt-hdr">${state.mode === "curves" ? "At " + ax.fmt(xVal) : "Method Endpoints"}</div>`;
-      for (const r of rows.slice(0, 9)) {
-        const info = mInfo(r.method);
-        const yTxt = (refZero && r.y >= 0 ? "+" : "") + r.y.toFixed(2);
-        html += `<div class="tt-row"><span><span class="tt-dot" style="background:${info.color}"></span>${info.label}${r.nTag ? " (" + r.nTag + ")" : ""}</span><strong>${yTxt}</strong></div>`;
-      }
-      tt.innerHTML = html;
-      tt.style.display = "block";
-      const stageRect = document.getElementById("svg-stage").getBoundingClientRect();
-      const leftPx = evt.clientX - stageRect.left + 14;
-      const topPx = evt.clientY - stageRect.top - 10;
-      tt.style.left = (leftPx + 270 > stageRect.width ? Math.max(8, leftPx - 295) : leftPx) + "px";
-      tt.style.top = Math.max(8, Math.min(stageRect.height - 160, topPx)) + "px";
-    };
-    hoverRect.onmouseleave = () => {
-      hoverLine.style.display = "none";
-      tt.style.display = "none";
-    };
+    svg.innerHTML = out.join("");
   }
 
   function renderTable() {
-    if (!DATA) return;
-    const tF = document.getElementById("tbl-task").value;
-    const mF = document.getElementById("tbl-model").value;
-    const wF = document.getElementById("tbl-wave").value;
-    const q = document.getElementById("tbl-search").value.trim().toLowerCase();
-
-    let rows = wF === "all" ? [...DATA.wave2_runs, ...DATA.wave1_runs] : [...DATA.wave2_runs];
-    rows = rows.filter(r =>
-      (tF === "all" || r.task === tF) &&
-      (mF === "all" || r.model === mF) &&
-      (!q || r.method.toLowerCase().includes(q) || (r.physical || "").toLowerCase().includes(q) || r.run_id.toLowerCase().includes(q))
+    const tf = document.getElementById("f-task").value;
+    const mf = document.getElementById("f-model").value;
+    const q = document.getElementById("f-q").value.trim().toLowerCase();
+    let rows = DATA.wave2_runs.filter(r =>
+      (tf === "all" || r.task === tf) &&
+      (mf === "all" || r.model === mf) &&
+      (!q || r.method.toLowerCase().includes(q) || (r.physical || "").toLowerCase().includes(q))
     );
     rows.sort((a, b) => {
-      const av = a[sortState.key], bv = b[sortState.key];
-      if (typeof av === "number" && typeof bv === "number") return (av - bv) * sortState.dir;
-      return String(av).localeCompare(String(bv)) * sortState.dir;
+      const av = a[sortSt.k], bv = b[sortSt.k];
+      if (typeof av === "number" && typeof bv === "number") return (av - bv) * sortSt.d;
+      return String(av).localeCompare(String(bv)) * sortSt.d;
     });
-    document.getElementById("tbl-count").textContent = `${rows.length} runs shown`;
-    const tbody = document.getElementById("runs-tbody");
-    tbody.innerHTML = rows.map(r => {
-      const wt = r.weighted_tokens >= 1e6 ? (r.weighted_tokens / 1e6).toFixed(2) + "M" : Math.round(r.weighted_tokens / 1e3) + "k";
-      const stopCls = (r.stop_reason === "natural" || r.stop_reason === "natural_declined_continue") ? "stop-nat" : "stop-other";
-      const modelShort = r.model.replace("ds/", "").replace("zai/", "");
-      return `<tr>
-        <td><code>${r.task}</code></td>
-        <td>${modelShort}</td>
-        <td><code>${r.method}</code></td>
-        <td class="num"><strong>${r.best_hidden.toFixed(1)}</strong></td>
-        <td class="num">${r.best_public.toFixed(1)}</td>
-        <td style="font-size:0.8rem;color:var(--muted)">${r.physical || "—"}</td>
-        <td class="num">${wt}</td>
-        <td class="num">$${r.cost_list_usd.toFixed(2)}</td>
-        <td class="num">$${r.cost_actual_usd.toFixed(3)}</td>
-        <td class="num">${r.active_wall_min.toFixed(1)}m</td>
-        <td><span class="stop-pill ${stopCls}">${r.stop_reason}</span></td>
-      </tr>`;
-    }).join("");
-  }
-
-  function wireControls() {
-    document.getElementById("sel-dataset").onchange = e => { state.dataset = e.target.value; state.hiddenMethods.clear(); renderHero(); };
-    document.getElementById("sel-model").onchange = e => { state.model = e.target.value; state.hiddenMethods.clear(); renderHero(); };
-    function bindSeg(id, key) {
-      const el = document.getElementById(id);
-      el.querySelectorAll("button").forEach(btn => {
-        btn.onclick = () => {
-          el.querySelectorAll("button").forEach(b => b.classList.remove("active"));
-          btn.classList.add("active");
-          state[key] = btn.dataset.val;
-          renderHero();
-        };
-      });
-    }
-    bindSeg("seg-axis", "axis");
-    bindSeg("seg-scale", "scale");
-    bindSeg("seg-mode", "mode");
-
-    ["tbl-task", "tbl-model", "tbl-wave"].forEach(id => { document.getElementById(id).onchange = renderTable; });
-    document.getElementById("tbl-search").oninput = renderTable;
-    document.querySelectorAll("#runs-table th.sortable").forEach(th => {
-      th.onclick = () => {
-        const k = th.dataset.key;
-        if (sortState.key === k) sortState.dir *= -1;
-        else { sortState.key = k; sortState.dir = (k === "task" || k === "model" || k === "method") ? 1 : -1; }
-        renderTable();
-      };
-    });
+    document.getElementById("f-count").textContent = `${rows.length} runs`;
+    document.getElementById("run-tbody").innerHTML = rows.map(r => `<tr>
+      <td><code>${r.task}</code></td>
+      <td>${r.model.replace("ds/", "").replace("zai/", "")}</td>
+      <td><code>${r.method}</code></td>
+      <td class="num"><strong>${r.best_hidden.toFixed(1)}</strong></td>
+      <td class="num">${r.best_public.toFixed(1)}</td>
+      <td style="font-size:0.84rem;color:var(--muted)">${r.physical || "—"}</td>
+      <td class="num">${fmtWtok(r.weighted_tokens)}</td>
+      <td class="num">$${r.cost_actual_usd.toFixed(3)}</td>
+      <td class="num">${r.active_wall_min.toFixed(0)}m</td>
+    </tr>`).join("");
   }
 
   fetch("data/benchmark_summary.json")
@@ -1463,16 +703,38 @@
     .then(d => {
       DATA = d;
       const tot = d.n_wave2_runs + d.n_wave1_runs;
-      document.getElementById("meta-runs").textContent = `${tot} (${d.n_wave2_runs} main + ${d.n_wave1_runs} pilot)`;
-      document.getElementById("meta-spend").textContent = `$${d.total_actual_spend_usd.toFixed(2)} act / $${d.total_list_equivalent_usd.toFixed(0)} list`;
-      // Default-hide low/elo/1-task-only methods in pooled view to avoid apples-to-oranges clutter unless toggled
-      state.hiddenMethods = new Set(["reasoning_low", "elo_upfront_medium", "swarm_phase_barrier_4"]);
-      wireControls();
-      renderHero();
+      document.getElementById("meta-line").textContent =
+        `${tot} runs (${d.n_wave2_runs} main + ${d.n_wave1_runs} pilot) · $${d.total_actual_spend_usd.toFixed(2)} actual / $${d.total_list_equivalent_usd.toFixed(0)} list`;
+      document.querySelectorAll("#task-tabs button").forEach(b => {
+        b.onclick = () => {
+          document.querySelectorAll("#task-tabs button").forEach(x => x.classList.remove("active"));
+          b.classList.add("active");
+          curTask = b.dataset.task;
+          renderDotPlot();
+          renderScatter();
+        };
+      });
+      document.querySelectorAll("#axis-tabs button").forEach(b => {
+        b.onclick = () => {
+          document.querySelectorAll("#axis-tabs button").forEach(x => x.classList.remove("active"));
+          b.classList.add("active");
+          curAxis = b.dataset.axis;
+          renderScatter();
+        };
+      });
+      ["f-task", "f-model"].forEach(id => document.getElementById(id).onchange = renderTable);
+      document.getElementById("f-q").oninput = renderTable;
+      document.querySelectorAll("#run-tbl th.sortable").forEach(th => {
+        th.onclick = () => {
+          const k = th.dataset.k;
+          if (sortSt.k === k) sortSt.d *= -1;
+          else { sortSt.k = k; sortSt.d = (k === "task" || k === "model" || k === "method") ? 1 : -1; }
+          renderTable();
+        };
+      });
+      renderDotPlot();
+      renderScatter();
       renderTable();
-    })
-    .catch(err => {
-      document.getElementById("hero-svg").innerHTML = `<text x="490" y="210" text-anchor="middle" fill="#dc2626" font-size="14">Failed to load benchmark_summary.json: ${err}</text>`;
     });
 })();
 </script>

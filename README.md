@@ -7,40 +7,30 @@ An uncapped empirical benchmark of **test-time compute (TTC) scaling methods** o
 
 ---
 
-## General Scaling Findings (64 Long-Horizon Runs, 2 Model Families, 4 Offline Tasks — Live Study)
+## Findings So Far (71 Completed Runs, 2 Model Families, 4 Offline Tasks — Ongoing)
 
-> **Interactive Scaling Explorer & Full Report:** [`docs/index.html`](docs/index.html)
-> *(Replicates, sequential depth `continue:4`/`restarts:4`, and the full `zai/glm-5.4` swarm matrix are actively running to tighten variance bars.)*
+> **Interactive Replicate Report:** [`docs/index.html`](docs/index.html) (every completed run plotted as an individual dot; all methods default to `effort=high` unless stated).
 
-### Practical Playbook (At a Glance)
-| Your Bottleneck / Regime | What Wins Empirically | What to Avoid | Why |
-|---|---|---|---|
-| **Token- / Dollar-Bound** (`<1.5M` wTok / `<$1.50` list) | Stay on `high` effort; use sequential **`continue:2`** or **`restarts:2`** | Cranking to `max`; 4-agent swarms on small budgets | Grounded edit-test feedback yields `~5×` more gain/token than `high→max` thinking (`+3.39` vs `+0.63` pooled Δ); small budgets starve 4 parallel agents |
-| **Wall-Clock-Bound** (`20–45 min`) | Run **4 independent copies (`swarm_notalk:4`)** in parallel (no chat) | Single `max` (slowest latency) & eager chat boards | Parallel first-passage sampling cuts time-to-breakthrough `2–3×` (`+6.18` pooled Δ by min 30 vs single `high` still warming up) |
-| **Decomposable Ceiling** (multi-module / multi-family) | **Isolated specialist `subagents:4`**, **`artifacts_only:4`**, or **`phase_barrier:4`** | Free-form peer chat rooms at `N ≥ 4` | Specialists conquer disjoint sub-problems without broadcasting premature consensus or unverified impossibility claims |
-| **Saturated Task** (check `low` vs `high` first) | Stop scaling immediately if `low ≈ high` | Restarts, Elo, or swarms (pure waste) | On `mini_db`, `low` (`107.0` @ `$0.15`, `38m`) matched `restarts:4` (`170m`, `$0.87`) |
+1. **Single-run swarm claims flip sign on replication:** After `r1` on `vliw_kernel`, isolated `swarm_notalk:4` hit `103.0` (`1,791c` via 16-bit SWAR) while 7 coordinating teams stalled at `97.8–98.9` (including a witness run that posted `DISPROVED` against a `≥102` hint). In `r2`, isolated `notalk:4` missed SWAR (`97.8`; across 12 isolated `high` peers only 1/12 invented SWAR), while chat-board `rogue_board:4` `r2` broke through via `a4` (`1,954c`) and all four peers adopted the artifact down to `1,885c` / `103.0` live. On `circuit_synth`, `rogue_board:4` beat `notalk:4` on **both** models (`80.6` vs `78.4` DeepSeek; `82.6` live vs `81.1` GLM-5.4). Shared boards act as a **regime switcher**, not a uniform tax.
+2. **Short sequential scaling (`continue:2` / `restarts:2`) is the most reliable token-efficient move across both models:** `vliw_kernel` `restarts:2` beat the `97.9` int32 wall 2/2 times (`99.6`, `98.9`) without needing the ~8% SWAR tail; `spectral_compress` `continue:2` reached `99.7` on `1.08M` wTok; `circuit_synth` GLM-5.4 `restarts:2` set the overall record at `83.6` (`$0.44` actual).
+3. **Single-thread continuation saturates past ~1M tokens:** On `spectral_compress`, `continue:4` climbed `0 → 96.7` in its first `0.75M` wTok (`63m`), then gained only `+0.3` pts over the next `1.17M` wTok (`126m`, finishing at `97.0`, below `continue:2`'s `99.7`). `restarts:4` is queued next to test context resets.
+4. **Effort knobs and stopping priors are model-specific:** DeepSeek scales `low < high < max` (with high `max` variance on `vliw_kernel`: `101.5` vs `93.9`), whereas GLM-5.4 `low` (`77.4`, `$0.07`) beat `high` (`68.1`) and `max` (`76.0`) on `circuit_synth`.
 
-![Compute-vs-Latency Phase Diagram](docs/charts/fig10_pooled_scaling_frontiers.png)
-
-### Four Empirical Scaling Laws
-1. **Grounded iteration beats ungrounded thinking beyond `high` effort:** Pooled across our 3 unsaturated DeepSeek tasks, `continue:2` (`+3.39` Δ @ `0.99M` wTok, `60m`) beats `reasoning:max` (`+0.63` Δ @ `0.89M` wTok, `73m`) by `5.4×` per extra token — and replicates cross-model on Zhipu GLM-5.4 (`circuit_synth`: `continue:2` `80.3` and `restarts:2` **`83.6`** vs `max` `76.0`).
-2. **Compute-vs-Latency Phase Transition:** On tokens, sequential `continue:2`/`restarts:2` dominate `<1.5M` wTok while uncorrelated parallel `swarm_notalk:4` (`+6.20` Δ) and `subagents:4` (`+5.41` Δ) cross over `>2M` wTok (and chat blackboards never catch `continue:2`). On active wall-clock time, `swarm_notalk:4` leads from minute 20 onward.
-3. **Communication Topology × Decomposability × Group Size (`N=2 → N=4`):** At `N=2` on `spectral_compress`, a chat pair shows positive Talk Gain (`+0.9` pts, `98.8` vs `97.9`), but scaling the same board to `N=4` causes score to **drop** (`98.8 → 97.9`, Talk Gain `-1.6` vs `notalk:4` `99.5`). On tightly coupled `vliw_kernel`, all 7 coordinating `N=4` teams lose `-4.2` to `-5.2` pts to `notalk:4` (`103.0`, `1,791c`). Removing chat (`artifacts_only:4` **`100.1`**), adding a Zollman phase barrier (`phase_barrier:4` **`99.9`**), or delegating specialist waves (`subagents:4` **`102.3`**) flips Talk Gain positive on decomposable tasks.
-4. **Model-Dependent Effort Knobs & Saturated-Task Inversion:** DeepSeek obeys `low < high < max` strictly, whereas GLM-5.4 is non-monotonic (`low` beat `high`/`max` on both `vliw_kernel` `97.8` and `circuit_synth` `77.4` @ `$0.07`). On saturated `mini_db`, `low` dominates every heavier method.
-
-| Method (`ds/deepseek-flash`, except noted) | Tightly Coupled (`vliw_kernel`) | Semi-Decomposable (`spectral_compress`, 4 streams) | Semi-Decomposable (`circuit_synth`, 3 families) | Saturated (`mini_db`) |
+| Method (`ds/deepseek-flash`, except noted; default `effort=high`) | `vliw_kernel` | `spectral_compress` | `circuit_synth` | `mini_db` (control) |
 |---|---:|---:|---:|---:|
-| Single `reasoning:low` | `92.2` (`2,699c`) | `89.5` | `63.4` *(GLM-5.4: `77.4`)* | **`107.0` (best cost/time)** |
-| Single `reasoning:high` | `97.9` (`2,201c`) | `92.3` *(r1/r2)* | `77.5` *(GLM-5.4: `68.1`)* | `106.8` |
-| Single `reasoning:max` | **`101.5`** (`r1`) / `93.9` (`r2`) | `94.1` | `77.8` *(GLM-5.4: `76.0`)* | `107.0` |
-| Single `elo_upfront:medium` | `97.6` | **`96.9`** *(33.7m)* | `74.6` | `107.0` |
-| Single `continue:2` | `97.1` / `98.6` *(r1/r2)* | **`99.7`** *(1.08M wTok!)* | **`80.3`** *(GLM-5.4: **`80.3`**)* | `107.0` |
-| Single `restarts:2` | **`99.6`** (`2,018c`) | **`97.5`** (`1.18M`) | **`79.6`** *(GLM-5.4: **`83.6` RECORD**)* | `107.0` (`$2.93` list) |
-| Peer `swarm_rogue_board:2` / `:4` *(Chat+Art)* | `98.9` (`N=4`) | **`98.8`** (`N=2`) → `97.9` (`N=4`!) | **`80.6`** (`N=4`) | — |
-| Peer `swarm_notalk:2` / `:4` *(Isolated)* | **`103.0` RECORD** (`N=4`, `32m`) | `97.9` (`N=2`) → `99.5` (`N=4`) | *(GLM-5.4: `81.1`)* | — |
-| Peer `swarm_phase_barrier:4` *(Iso → Integrator)* | *(running)* | **`99.9`** (`+2.4` Phase-2 jump!) | *(queued)* | — |
-| Peer `swarm_artifacts_only:4` *(No Chat)* | `97.9` | **`100.1`** (`+2.2` vs chat board!) | *(queued)* | — |
-| Hierarchical `subagents:4` *(Orchestrator)* | `98.6` | **`102.3` RECORD** (`+2.8` vs `notalk`!) | *(queued)* | — |
+| Single `reasoning:low` | `92.2` | `89.5` | `63.4` *(GLM: `77.4`)* | **`107.0`** (`38m`, `$0.15`) |
+| Single `reasoning:high` | `97.9` *(GLM: `97.3`)* | `93.3` / `91.2` | `77.5` *(GLM: `68.1`)* | `106.8` |
+| Single `reasoning:max` | `101.5` / `93.9` | `94.1` | `77.8` / `80.2` *(GLM: `76.0`)* | `107.0` |
+| Single `elo_upfront:medium` | `97.6` / `97.9` | `96.9` | `74.6` | `107.0` |
+| Single `continue:2` / `:4` | `97.1` / `98.6` (`:2`) | `99.7` (`:2`) / `97.0` (`:4`) | `80.3` *(GLM: `80.3`)* | `107.0` |
+| Single `restarts:2` / `:4` | **`99.6` / `98.9`** (`:2`) | `97.5` (`:2`) | `79.6` *(GLM: **`83.6`**)* | `107.0` (`:2`, `:4`) |
+| Peer `swarm_notalk:2` / `:4` | `103.0` / `97.8` (`N=4`) | `97.9` (`N=2`) / `99.5` (`N=4`) | `78.4` *(GLM: `81.1`)* | — |
+| Peer `swarm_rogue_board:2` / `:4` | `98.9` / `103.0*` (`N=4`) | `98.8` (`N=2`) / `97.9` (`N=4`) | **`80.6`** *(GLM: `82.6*`)* | — |
+| Peer `swarm_artifacts_only:4` | `98.9` | `100.1` *(n=1)* | *(running)* | — |
+| Peer `swarm_phase_barrier:4` | `98.7` | `99.9` *(n=1)* | *(queued)* | — |
+| Hierarchical `subagents:4` | `98.6` | `102.3` *(n=1)* | *(queued)* | — |
+
+*\*Active runs nearing natural completion.*
 
 ![Cross-Task Talk Gain and Zollman Effect](docs/charts/fig8_talk_gain_and_zollman.png)
 ![Cross-Model Generalization and Sequential Efficiency](docs/charts/fig9_cross_model_and_sequential.png)
