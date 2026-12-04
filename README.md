@@ -7,18 +7,26 @@ An uncapped empirical benchmark of **test-time compute (TTC) scaling methods** o
 
 ---
 
-## Working Scientific Findings (64 Long-Horizon Runs, 2 Model Families, 4 Offline Tasks — In Progress)
+## General Scaling Findings (64 Long-Horizon Runs, 2 Model Families, 4 Offline Tasks — Live Study)
 
-### 0. Hero Result — Decomposability × Group Size × Communication Channel
-Across **64 uncapped long-horizon runs**, four crisp, general patterns emerge (with replicates & sequential-depth / parallel-width sweeps still running):
+> **Interactive Scaling Explorer & Full Report:** [`docs/index.html`](docs/index.html)
+> *(Replicates, sequential depth `continue:4`/`restarts:4`, and the full `zai/glm-5.4` swarm matrix are actively running to tighten variance bars.)*
 
-1. **Group-size diversity collapse (`N=2 → N=4` crossover on `spectral_compress`):** A 2-agent chat pair (`swarm_rogue_board:2` **`98.8` hid**, `2.01M` wTok) has **positive Talk Gain (`+0.9` pts)** over `swarm_notalk:2` (`97.9` hid, `3.53M` wTok) — yet scaling the exact same chat board to `N=4` makes the score **go DOWN (`98.8 → 97.9`, Talk Gain `-1.6` pts vs `notalk:4` `99.5`)**! Removing free-form chat (`artifacts_only:4` **`100.1`**), adding a Zollman phase barrier (`phase_barrier:4` **`99.9`**), or delegating specialist waves (`subagents:4` **`102.3`**) eliminates the collapse and scales cleanly.
-2. **Stochastic paradigm-shift lottery on tightly coupled `vliw_kernel`:** Single `reasoning:max` hit `101.5` (`r1`, 16-bit SWAR) and `93.9` (`r2`, no SWAR), confirming SWAR is a stochastic breakthrough (`p ≈ 0.25–0.5`). Isolated **`swarm_notalk:4`** (`103.0` hid / `1,791c` in `32.2m`) multiplies the rare-breakthrough odds (`1 - (1-p)^4`), whereas **all 7 coordinating teams** (`97.8–98.9`) collapse 4 correlated draws back toward `N_eff ≈ 1` (Ringelmann / Zollman effect).
-3. **Plain sequential scaling (`continue:2` & `restarts:2`) dominates token efficiency across all 3 unsaturated tasks & both models:**
-   - `vliw_kernel`: `restarts:2` (`99.6` hid, `2,018c`) beats all 7 coordinating teams.
-   - `spectral_compress`: `continue:2` (**`99.7` hid** on just `1.08M` wTok / `$0.30`) strictly Pareto-dominates every `N=2` & `N=4` peer swarm (`97.9–99.5` on `2.0–3.6M` wTok).
-   - `circuit_synth`: `restarts:2` (GLM-5.4 **`83.6` RECORD**, beating GLM-5.4 `swarm_notalk:4` `81.1`!; DeepSeek `79.6`) and `continue:2` (`80.3` on BOTH models!) crush single-session `low`/`high`/`max`.
-4. **Saturated-task inversion (`mini_db`):** `reasoning:low` (`107.0` @ `$0.15` / `38m`) strictly dominates all heavier methods.
+### Practical Playbook (At a Glance)
+| Your Bottleneck / Regime | What Wins Empirically | What to Avoid | Why |
+|---|---|---|---|
+| **Token- / Dollar-Bound** (`<1.5M` wTok / `<$1.50` list) | Stay on `high` effort; use sequential **`continue:2`** or **`restarts:2`** | Cranking to `max`; 4-agent swarms on small budgets | Grounded edit-test feedback yields `~5×` more gain/token than `high→max` thinking (`+3.39` vs `+0.63` pooled Δ); small budgets starve 4 parallel agents |
+| **Wall-Clock-Bound** (`20–45 min`) | Run **4 independent copies (`swarm_notalk:4`)** in parallel (no chat) | Single `max` (slowest latency) & eager chat boards | Parallel first-passage sampling cuts time-to-breakthrough `2–3×` (`+6.18` pooled Δ by min 30 vs single `high` still warming up) |
+| **Decomposable Ceiling** (multi-module / multi-family) | **Isolated specialist `subagents:4`**, **`artifacts_only:4`**, or **`phase_barrier:4`** | Free-form peer chat rooms at `N ≥ 4` | Specialists conquer disjoint sub-problems without broadcasting premature consensus or unverified impossibility claims |
+| **Saturated Task** (check `low` vs `high` first) | Stop scaling immediately if `low ≈ high` | Restarts, Elo, or swarms (pure waste) | On `mini_db`, `low` (`107.0` @ `$0.15`, `38m`) matched `restarts:4` (`170m`, `$0.87`) |
+
+![Compute-vs-Latency Phase Diagram](docs/charts/fig10_pooled_scaling_frontiers.png)
+
+### Four Empirical Scaling Laws
+1. **Grounded iteration beats ungrounded thinking beyond `high` effort:** Pooled across our 3 unsaturated DeepSeek tasks, `continue:2` (`+3.39` Δ @ `0.99M` wTok, `60m`) beats `reasoning:max` (`+0.63` Δ @ `0.89M` wTok, `73m`) by `5.4×` per extra token — and replicates cross-model on Zhipu GLM-5.4 (`circuit_synth`: `continue:2` `80.3` and `restarts:2` **`83.6`** vs `max` `76.0`).
+2. **Compute-vs-Latency Phase Transition:** On tokens, sequential `continue:2`/`restarts:2` dominate `<1.5M` wTok while uncorrelated parallel `swarm_notalk:4` (`+6.20` Δ) and `subagents:4` (`+5.41` Δ) cross over `>2M` wTok (and chat blackboards never catch `continue:2`). On active wall-clock time, `swarm_notalk:4` leads from minute 20 onward.
+3. **Communication Topology × Decomposability × Group Size (`N=2 → N=4`):** At `N=2` on `spectral_compress`, a chat pair shows positive Talk Gain (`+0.9` pts, `98.8` vs `97.9`), but scaling the same board to `N=4` causes score to **drop** (`98.8 → 97.9`, Talk Gain `-1.6` vs `notalk:4` `99.5`). On tightly coupled `vliw_kernel`, all 7 coordinating `N=4` teams lose `-4.2` to `-5.2` pts to `notalk:4` (`103.0`, `1,791c`). Removing chat (`artifacts_only:4` **`100.1`**), adding a Zollman phase barrier (`phase_barrier:4` **`99.9`**), or delegating specialist waves (`subagents:4` **`102.3`**) flips Talk Gain positive on decomposable tasks.
+4. **Model-Dependent Effort Knobs & Saturated-Task Inversion:** DeepSeek obeys `low < high < max` strictly, whereas GLM-5.4 is non-monotonic (`low` beat `high`/`max` on both `vliw_kernel` `97.8` and `circuit_synth` `77.4` @ `$0.07`). On saturated `mini_db`, `low` dominates every heavier method.
 
 | Method (`ds/deepseek-flash`, except noted) | Tightly Coupled (`vliw_kernel`) | Semi-Decomposable (`spectral_compress`, 4 streams) | Semi-Decomposable (`circuit_synth`, 3 families) | Saturated (`mini_db`) |
 |---|---:|---:|---:|---:|

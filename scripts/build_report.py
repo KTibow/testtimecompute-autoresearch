@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -899,7 +900,7 @@ def plot_fig8_talk_gain_and_zollman(wave2: list[dict[str, Any]]) -> dict[str, An
     ax2.invert_yaxis()
     ax2.set_xlim(85, 115.5)
     ax2.set_xlabel("Held-Out Spectral Compression Score (Unseen Seeds)")
-    ax2.set_title("Spectral Compress: Full 13-Method Ladder (up to 102.3)")
+    ax2.set_title("Spectral Compress: 13-Method Ladder")
     ax2.grid(True, axis="x", alpha=0.7)
 
     plt.tight_layout()
@@ -909,8 +910,8 @@ def plot_fig8_talk_gain_and_zollman(wave2: list[dict[str, Any]]) -> dict[str, An
 
 
 def plot_fig9_cross_model_and_sequential(wave2: list[dict[str, Any]]) -> None:
-    """Cross-model generalization (DeepSeek vs GLM-5.4) & Sequential TTC efficiency across all 3 unsaturated tasks."""
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.2, 6.0))
+    """Cross-model generalization (DeepSeek vs GLM-5.4) & Sequential TTC efficiency (grouped by method with replicate bars)."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.8, 6.2))
 
     # Left panel: Circuit Synth Cross-Model (DeepSeek V4.1 Flash vs Zhipu GLM-5.4)
     methods_cs = ["reasoning_low", "reasoning_high", "reasoning_max", "elo_upfront_medium", "continue_2", "restarts_2", "swarm_notalk_4", "swarm_rogue_board_4"]
@@ -923,57 +924,64 @@ def plot_fig9_cross_model_and_sequential(wave2: list[dict[str, Any]]) -> None:
         glm_vals.append(float(np.mean(gl_m)) if gl_m else 0.0)
 
     x = np.arange(len(methods_cs))
-    w = 0.36
-    b1 = ax1.bar(x - w / 2, ds_vals, width=w, color="#2563eb", edgecolor="#1e293b", lw=0.7, label="DeepSeek V4.1 Flash")
-    b2 = ax1.bar(x + w / 2, glm_vals, width=w, color="#16a34a", edgecolor="#1e293b", lw=0.7, label="Zhipu GLM-5.4")
-    for bars in (b1, b2):
-        for bar in bars:
+    w = 0.34
+    b1 = ax1.bar(x - w / 2 - 0.02, ds_vals, width=w, color="#2563eb", edgecolor="#1e293b", lw=0.7, label="DeepSeek V4.1 Flash")
+    b2 = ax1.bar(x + w / 2 + 0.02, glm_vals, width=w, color="#16a34a", edgecolor="#1e293b", lw=0.7, label="Zhipu GLM-5.4")
+    for idx, (bar1, bar2) in enumerate(zip(b1, b2)):
+        for offset_x, bar in ((-0.02, bar1), (0.02, bar2)):
             h = bar.get_height()
             if h > 0:
-                ax1.text(bar.get_x() + bar.get_width() / 2, h + 0.4, f"{h:.1f}", ha="center", va="bottom", fontsize=8.0, fontweight="bold")
+                ax1.text(bar.get_x() + bar.get_width() / 2 + offset_x, h + 0.45, f"{h:.1f}",
+                         ha="center", va="bottom", fontsize=7.6, fontweight="bold")
     ax1.set_xticks(x)
-    ax1.set_xticklabels(labels_cs, fontsize=8.8)
-    ax1.set_ylim(55, 88)
+    ax1.set_xticklabels(labels_cs, fontsize=8.6)
+    ax1.set_ylim(55, 88.5)
     ax1.set_ylabel("Held-Out Circuit Synthesis Score (Seed 7777)")
     ax1.set_title("Circuit Synth Cross-Model: DeepSeek vs. GLM-5.4")
     ax1.legend(loc="upper left", fontsize=8.5)
     ax1.grid(True, axis="y", alpha=0.7)
 
-    # Right panel: Token-Efficiency Frontier on Spectral Compress (Weighted Tokens vs Hidden Score)
+    # Right panel: Token-Efficiency Frontier on Spectral Compress (grouped by method; replicate error bars when n>1)
     sp_runs = [r for r in wave2 if r["task"] == "spectral_compress" and r["model"] == "ds/deepseek-flash" and r["best_hidden_score"] > 80]
-    pts = []
+    by_m: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in sp_runs:
-        m = r["method"]
-        x_val = r["usage"]["weighted_tokens"] / 1e3
-        y_val = float(r["best_hidden_score"])
+        by_m[r["method"]].append(r)
+
+    pts = []
+    label_specs = {
+        "reasoning_low": ("low", (8, -6)),
+        "reasoning_high": ("high", (10, -4)),
+        "reasoning_max": ("max", (8, -4)),
+        "elo_upfront_medium": ("Elo Upfront", (-88, 6)),
+        "restarts_2": ("Restarts x2", (8, -16)),
+        "continue_2": ("Continue. x2", (-24, 12)),
+        "swarm_notalk_2": ("No-Talk (N=2)", (10, -10)),
+        "swarm_rogue_board_2": ("Rogue (N=2)", (-78, 8)),
+        "swarm_rogue_board_4": ("Rogue (N=4)", (-36, -24)),
+        "swarm_notalk_4": ("No-Talk (N=4)", (-100, 10)),
+        "swarm_phase_barrier_4": ("Phase-Barrier (N=4)", (-122, -16)),
+        "swarm_artifacts_only_4": ("Artifacts-Only (N=4)", (-124, 10)),
+        "subagents_4": ("Subagents (N=4)", (-118, 6)),
+    }
+    for m, rs in sorted(by_m.items()):
+        xs = [r["usage"]["weighted_tokens"] / 1e3 for r in rs]
+        ys = [float(r["best_hidden_score"]) for r in rs]
+        x_val = float(np.mean(xs))
+        y_val = float(np.mean(ys))
         col = METHOD_COLORS.get(m, "#475569")
         mk = "^" if "swarm" in m else ("P" if "subagents" in m else "o")
-        ax2.scatter([x_val], [y_val], color=col, marker=mk, s=82, edgecolors="white", lw=0.9, zorder=5)
-        short = METHOD_LABELS.get(m, m).replace("Single: ", "").replace("Swarm (N=4): ", "Swarm: ").replace("reasoning=", "")
-        if m == "swarm_notalk_2":
-            short = "No-Talk (N=2)"
-        elif m == "swarm_rogue_board_2":
-            short = "Rogue (N=2)"
-        offsets = {
-            "reasoning_low": (6, -10),
-            "reasoning_high": (6, 4),
-            "reasoning_max": (6, -12),
-            "elo_upfront_medium": (-50, 8),
-            "restarts_2": (6, -6),
-            "continue_2": (-15, 10),
-            "swarm_notalk_2": (-55, -15),
-            "swarm_rogue_board_2": (-55, 8),
-            "swarm_rogue_board_4": (6, -8),
-            "swarm_notalk_4": (-75, -14),
-            "swarm_phase_barrier_4": (6, -10),
-            "swarm_artifacts_only_4": (-75, 9),
-            "subagents_4": (-85, 6),
-        }
-        dx, dy = offsets.get(m, (6, 4))
-        ax2.annotate(f"{short} ({y_val:.1f})", xy=(x_val, y_val), xytext=(dx, dy),
-                     textcoords="offset points", fontsize=7.5, color=col,
-                     fontweight="bold" if m in ("continue_2", "subagents_4", "swarm_artifacts_only_4") else "normal",
-                     arrowprops=dict(arrowstyle="-", color=col, lw=0.5, alpha=0.5) if abs(dx) > 15 or abs(dy) > 9 else None)
+        if len(rs) > 1:
+            ax2.scatter(xs, ys, color=col, marker=mk, s=28, alpha=0.35, zorder=3)
+            ax2.vlines(x_val, min(ys), max(ys), color=col, lw=1.6, alpha=0.75, zorder=4)
+        ax2.scatter([x_val], [y_val], color=col, marker=mk, s=86, edgecolors="white", lw=0.9, zorder=5)
+        short, (dx, dy) = label_specs.get(m, (m, (8, 4)))
+        lbl = f"{short} ({y_val:.1f}, n={len(rs)})" if len(rs) > 1 else f"{short} ({y_val:.1f})"
+        ax2.annotate(
+            lbl, xy=(x_val, y_val), xytext=(dx, dy),
+            textcoords="offset points", fontsize=7.6, color=col,
+            fontweight="bold" if m in ("continue_2", "subagents_4", "swarm_artifacts_only_4") else "normal",
+            arrowprops=dict(arrowstyle="-", color=col, lw=0.55, alpha=0.55) if abs(dx) > 15 or abs(dy) > 10 else None,
+        )
         pts.append((x_val, y_val))
 
     pts.sort(key=lambda t: t[0])
@@ -987,17 +995,207 @@ def plot_fig9_cross_model_and_sequential(wave2: list[dict[str, Any]]) -> None:
         fx, fy = zip(*front)
         ax2.plot(fx, fy, color="#0f172a", linestyle="--", lw=1.4, alpha=0.65, label="Token Pareto Frontier")
     ax2.set_xscale("log")
-    set_uniform_log_xlim(ax2, [p[0] for p in pts], target_decades=1.4, right_pad_factor=1.5)
-    ax2.set_ylim(88, 104.5)
+    set_uniform_log_xlim(ax2, [p[0] for p in pts], target_decades=1.45, right_pad_factor=1.65)
+    ax2.set_ylim(88.5, 104.2)
     ax2.set_xlabel("CAISI Weighted Tokens (thousands, log scale)")
     ax2.set_ylabel("Held-Out Spectral Compression Score")
-    ax2.set_title("Spectral Compress Token Pareto (Weighted Tokens)")
+    ax2.set_title("Spectral Compress Token Pareto (Method Means & Replicates)")
     ax2.legend(loc="lower right", fontsize=8.3)
     ax2.grid(True, alpha=0.7)
 
     plt.tight_layout()
     fig.savefig(CHARTS_DIR / "fig9_cross_model_and_sequential.png")
     plt.close(fig)
+
+
+def _score_at_budget(r: dict[str, Any], axis: str, budget: float) -> float:
+    best = 0.0
+    for pt in r.get("curve", []):
+        u = pt.get("usage", {})
+        if axis == "wtok":
+            x = float(u.get("weighted_tokens", 0.0)) / 1e6
+        elif axis == "list_usd":
+            x = float(u.get("cost_list_usd", 0.0))
+        elif axis == "act_usd":
+            x = float(u.get("cost_actual_usd", 0.0))
+        else:
+            x = float(pt.get("wall_time_s", 0.0)) / 60.0
+        if x <= budget:
+            best = max(best, float(pt.get("best_hidden_so_far", 0.0)))
+    u_tot = r["usage"]
+    tot_x = (
+        float(u_tot["weighted_tokens"]) / 1e6 if axis == "wtok"
+        else float(u_tot["cost_list_usd"]) if axis == "list_usd"
+        else float(u_tot["cost_actual_usd"]) if axis == "act_usd"
+        else float(r["wall_time_s"]) / 60.0
+    )
+    if tot_x <= budget:
+        best = max(best, float(r["best_hidden_score"]))
+    return best
+
+
+def compute_pooled_scaling(wave2: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compute continuous budget-matched pooled Δ over reasoning:high across unsaturated tasks."""
+    unsat = ["vliw_kernel", "spectral_compress", "circuit_synth"]
+    axes_grids = {
+        "wtok": [0.15, 0.25, 0.35, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.5, 6.0],
+        "list_usd": [0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 5.0, 8.0],
+        "act_usd": [0.05, 0.1, 0.15, 0.25, 0.4, 0.6, 1.0, 1.5],
+        "wall_min": [10.0, 15.0, 20.0, 30.0, 45.0, 60.0, 90.0, 120.0],
+    }
+    methods = [
+        "reasoning_low", "reasoning_high", "reasoning_max",
+        "elo_upfront_medium", "continue_2", "continue_4", "restarts_2", "restarts_4",
+        "swarm_notalk_4", "swarm_rogue_board_4", "swarm_artifacts_only_4",
+        "swarm_phase_barrier_4", "subagents_4",
+    ]
+    out: dict[str, Any] = {"models": {}}
+    for model in ("ds/deepseek-flash", "zai/glm-5.4"):
+        m_runs = [r for r in wave2 if r["model"] == model and r["task"] in unsat and r["best_hidden_score"] > 10]
+        baselines = {}
+        for t in unsat:
+            hs = [r["best_hidden_score"] for r in m_runs if r["task"] == t and r["method"] == "reasoning_high"]
+            if hs:
+                baselines[t] = float(np.mean(hs))
+        if not baselines:
+            continue
+        m_obj: dict[str, Any] = {"baselines": {k: round(v, 2) for k, v in baselines.items()}, "axes": {}, "endpoints": []}
+        for meth in methods:
+            t_deltas = {}
+            wtoks, lists, acts, walls = [], [], [], []
+            n_total = 0
+            for t in unsat:
+                if t not in baselines:
+                    continue
+                rs = [r for r in m_runs if r["task"] == t and r["method"] == meth]
+                if rs:
+                    n_total += len(rs)
+                    vals = [float(r["best_hidden_score"]) - baselines[t] for r in rs]
+                    t_deltas[t] = {
+                        "mean": round(float(np.mean(vals)), 2),
+                        "min": round(float(np.min(vals)), 2),
+                        "max": round(float(np.max(vals)), 2),
+                        "n": len(rs),
+                    }
+                    wtoks.extend([float(r["usage"]["weighted_tokens"]) / 1e6 for r in rs])
+                    lists.extend([float(r["usage"]["cost_list_usd"]) for r in rs])
+                    acts.extend([float(r["usage"]["cost_actual_usd"]) for r in rs])
+                    walls.extend([float(r["wall_time_s"]) / 60.0 for r in rs])
+            if t_deltas:
+                m_obj["endpoints"].append({
+                    "method": meth,
+                    "n_tasks": len(t_deltas),
+                    "n_runs": n_total,
+                    "mean_delta": round(float(np.mean([v["mean"] for v in t_deltas.values()])), 2),
+                    "med_wtok_m": round(float(np.median(wtoks)), 3),
+                    "med_list_usd": round(float(np.median(lists)), 3),
+                    "med_act_usd": round(float(np.median(acts)), 4),
+                    "med_wall_min": round(float(np.median(walls)), 1),
+                    "by_task": t_deltas,
+                })
+        for axis, grid in axes_grids.items():
+            series = {}
+            for meth in methods:
+                pts = []
+                tasks_present = [t for t in unsat if t in baselines and any(r["task"] == t and r["method"] == meth for r in m_runs)]
+                if not tasks_present:
+                    continue
+                for b in grid:
+                    ds_vals = []
+                    for t in tasks_present:
+                        rs = [r for r in m_runs if r["task"] == t and r["method"] == meth]
+                        sc = float(np.mean([_score_at_budget(r, axis, b) for r in rs]))
+                        ds_vals.append(sc - baselines[t])
+                    pts.append([b, round(float(np.mean(ds_vals)), 2)])
+                series[meth] = {"n_tasks": len(tasks_present), "tasks": tasks_present, "points": pts}
+            m_obj["axes"][axis] = series
+        out["models"][model] = m_obj
+    return out
+
+
+def plot_fig10_pooled_scaling_frontiers(pooled: dict[str, Any]) -> None:
+    """General Compute-vs-Latency Phase Diagram pooled across the 3 unsaturated tasks (DeepSeek)."""
+    ds = pooled["models"].get("ds/deepseek-flash")
+    if not ds:
+        return
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.4, 5.8))
+    show = [
+        ("reasoning_high", "Single: high (baseline)", "#2563eb", "--", 1.5),
+        ("reasoning_max", "Single: max", "#7c3aed", "-", 2.0),
+        ("continue_2", "Sequential: Continue x2", "#0284c7", "-", 2.6),
+        ("restarts_2", "Sequential: Restarts x2", "#10b981", "-", 2.3),
+        ("swarm_notalk_4", "Parallel: No-Talk (N=4)", "#0f172a", "-", 2.6),
+        ("swarm_rogue_board_4", "Parallel: Chat Board (N=4)", "#dc2626", "-", 2.1),
+        ("subagents_4", "Hierarchical: Subagents (N=4)", "#0d9488", "-", 2.1),
+    ]
+    for ax, axis_key, xlabel, title, xlim, ylim in (
+        (ax1, "wtok", "Budget: CAISI Weighted Tokens (millions, log scale)", "Token-Bound Scaling: Sequential Wins <1.5M, No-Talk Wins >2M", (0.25, 6.2), (-15, 8.5)),
+        (ax2, "wall_min", "Budget: Active Wall-Clock Time (minutes, log scale)", "Wall-Clock Scaling: Independent No-Talk Wins from Minute 20", (14, 125), (-15, 8.5)),
+    ):
+        series = ds["axes"][axis_key]
+        ax.axhline(0.0, color="#94a3b8", lw=1.0, ls=":")
+        for meth, lbl, col, ls, lw in show:
+            if meth not in series:
+                continue
+            pts = series[meth]["points"]
+            xs = [p[0] for p in pts]
+            ys = [max(p[1], ylim[0] - 5) for p in pts]
+            nt = series[meth]["n_tasks"]
+            ax.plot(xs, ys, color=col, ls=ls, lw=lw, marker="o", ms=3.5, label=f"{lbl} ({nt}t)", alpha=0.92)
+        ax.set_xscale("log")
+        ax.set_xlim(*xlim)
+        ax.set_ylim(*ylim)
+        if axis_key == "wtok":
+            ax.set_xticks([0.25, 0.5, 1.0, 2.0, 4.0, 6.0])
+            ax.get_xaxis().set_major_formatter(mticker.FuncFormatter(lambda v, _: f"{v:g}M"))
+        else:
+            ax.set_xticks([15, 20, 30, 45, 60, 90, 120])
+            ax.get_xaxis().set_major_formatter(mticker.FuncFormatter(lambda v, _: f"{int(v)}m"))
+        ax.xaxis.set_minor_formatter(mticker.NullFormatter())
+        ax.set_xlabel(xlabel)
+        ax.set_ylabel("Pooled Mean Δ vs. Single reasoning:high (Hidden Pts)")
+        ax.set_title(title)
+        ax.grid(True, alpha=0.65)
+        ax.legend(loc="lower right", fontsize=8.0, framealpha=0.92)
+    plt.tight_layout()
+    fig.savefig(CHARTS_DIR / "fig10_pooled_scaling_frontiers.png")
+    plt.close(fig)
+
+
+def _compact_curve(r: dict[str, Any], max_pts: int = 45) -> list[list[float]]:
+    raw = r.get("curve", [])
+    if not raw:
+        return []
+    # Keep points where best_hidden improved + evenly spaced anchors + final point
+    keep_idx = {0, len(raw) - 1}
+    prev_h = -1e9
+    for i, pt in enumerate(raw):
+        h = float(pt.get("best_hidden_so_far", 0.0))
+        if h > prev_h + 1e-4:
+            keep_idx.add(i)
+            prev_h = h
+    if len(keep_idx) < max_pts and len(raw) > len(keep_idx):
+        step = max(1, len(raw) // (max_pts - len(keep_idx) + 1))
+        for i in range(0, len(raw), step):
+            keep_idx.add(i)
+    idxs = sorted(keep_idx)
+    if len(idxs) > max_pts:
+        # Always retain first, last, and uniform subsample of improvements
+        sel = [idxs[0]] + [idxs[int(i * (len(idxs) - 2) / (max_pts - 2))] for i in range(1, max_pts - 1)] + [idxs[-1]]
+        idxs = sorted(set(sel))
+    out = []
+    for i in idxs:
+        pt = raw[i]
+        u = pt.get("usage", {})
+        out.append([
+            round(float(u.get("weighted_tokens", 0.0)) / 1e6, 4),
+            round(float(u.get("cost_list_usd", 0.0)), 4),
+            round(float(u.get("cost_actual_usd", 0.0)), 5),
+            round(float(pt.get("wall_time_s", 0.0)) / 60.0, 2),
+            round(float(pt.get("best_hidden_so_far", 0.0)), 2),
+            round(float(pt.get("best_public_so_far", 0.0)), 2),
+        ])
+    return out
 
 
 def build_summary_json(wave2: list[dict[str, Any]], wave1: list[dict[str, Any]], extra_stats: dict[str, Any]) -> dict[str, Any]:
@@ -1023,6 +1221,7 @@ def build_summary_json(wave2: list[dict[str, Any]], wave1: list[dict[str, Any]],
             "llm_calls": int(r["llm_calls"]),
             "stop_reason": r["stop_reason"],
             "sse_drops": r["_sse_drops"],
+            "curve": _compact_curve(r),
         }
 
     payload = {
@@ -1051,9 +1250,12 @@ def main() -> None:
     plot_fig7_stopping_and_jcurve(wave2)
     tg_stats = plot_fig8_talk_gain_and_zollman(wave2)
     plot_fig9_cross_model_and_sequential(wave2)
+    pooled = compute_pooled_scaling(wave2)
+    plot_fig10_pooled_scaling_frontiers(pooled)
     extra.update(tg_stats)
+    extra["pooled_scaling"] = pooled
     summary = build_summary_json(wave2, wave1, extra)
-    print(f"Generated 9 charts in {CHARTS_DIR} and summary JSON ({summary['total_actual_spend_usd']} USD actual / {summary['total_list_equivalent_usd']} USD list)")
+    print(f"Generated 10 charts in {CHARTS_DIR} and summary JSON ({summary['total_actual_spend_usd']} USD actual / {summary['total_list_equivalent_usd']} USD list)")
     print("Ord lambda estimates:")
     for rec in extra["ord_lambda"]:
         print(" ", rec)
