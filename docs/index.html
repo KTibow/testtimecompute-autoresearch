@@ -245,7 +245,8 @@
     <p class="deck">
       Raising reasoning effort, repeating passes in sequence, and running agents in parallel all spend extra tokens —
       but they move <strong>spend</strong> and <strong>wait time</strong> in opposite directions, and run into hard
-      mechanistic limits. Here is what actually happened across uncapped runs on four offline coding benchmarks across three labs.
+      mechanistic limits. Here is what actually happened across uncapped runs on three open-ended coding benchmarks
+      (plus a fourth saturated SQL-engine control where all strategies tied at 107.0) across three labs.
     </p>
     <div class="meta-links">
       <span id="meta-summary">Loading runs…</span>
@@ -270,7 +271,7 @@
     <div class="fig-controls">
       <div class="ctrl-row">
         <div class="tabs" id="vec-tabs" role="tablist" aria-label="Task scope">
-          <button data-scope="global" class="active">Global (3 Tasks)</button>
+          <button data-scope="global" class="active">Global (3 Open-Ended)</button>
           <button data-scope="vliw_kernel">VLIW Compiler</button>
           <button data-scope="spectral_compress">Lossless Compression</button>
           <button data-scope="circuit_synth">Circuit Synthesis</button>
@@ -309,19 +310,19 @@
         even monotonic (on circuit synthesis, <em>Low</em> beat both <em>High</em> and <em>Max</em>).
       </li>
       <li>
-        <strong>Fresh-context restarts scale smoothly with depth — same-thread continuation stalls.</strong>
+        <strong>Fresh-context restarts scale smoothly across all 3 tasks — same-thread continuation stalls.</strong>
         Echoing <a href="https://paradigm3.org/research/swarms" target="_blank" rel="noopener">Paradigm 3's finding on fresh-context restarts</a>,
-        two sequential fresh sessions deliver <code>+2.0</code> pts (95% CI <code>[+1.4, +2.8]</code>) with remarkably low
-        replicate variance — setting the circuit synthesis record on both GLM-5.4 (<code>83.6</code>) and DeepSeek (<code>81.1</code>).
-        Scaling to <strong>four fresh restarts</strong> kept climbing on both tasks tested: hitting <strong><code>101.6</code></strong>
-        on VLIW (breaking into 16-bit SWAR) and setting a replicated all-time lossless compression record at <strong><code>104.1</code></strong>
-        (<code>103.9</code> and <code>104.3</code> across two runs, 52.1% smaller than <code>lzma -6</code> — beating both four same-thread continues at <code>97.0</code> and structured research-log handoffs at <code>98.7</code>).
+        two fresh sessions deliver <code>+2.0</code> pts (95% CI <code>[+1.4, +2.8]</code>), and scaling to
+        <strong>four fresh restarts</strong> climbs to <strong><code>+5.4</code> pts</strong> across all three tasks
+        (<code>103.9</code> / <code>104.3</code> on compression, <code>100.2</code> mean on VLIW, <code>81.5</code> on circuits).
+        By contrast, four same-thread continues averaged just <code>+0.8</code> pts (<code>97.0</code>, <code>98.7</code>, <code>76.9</code> — worse than two continues!).
       </li>
       <li>
-        <strong>Parallel swarms buy time with tokens — and a communicating pair is surprisingly sharp.</strong>
-        Running four independent peers costs ~6&ndash;7&times; the tokens of a single pass, sitting far right on Spend while
-        finishing in ~1.2&ndash;1.5&times; wait time. Better still, a <strong>2-agent shared board</strong> averaged
-        <code>+2.4</code> pts across all three tasks at under half the spend of a 4-agent swarm (<code>48m</code> median wait).
+        <strong>Parallel swarms buy time with tokens — and hierarchical subagents lead overall.</strong>
+        Running four independent peers costs ~5&ndash;7&times; the tokens of a single pass while finishing in ~1.2&ndash;1.5&times; wait time.
+        A <strong>2-agent shared board</strong> matches 4-agent swarms across all three tasks (<code>+2.4</code> pts vs. <code>+2.5</code>)
+        at roughly half the spend (<code>49m</code> median wait), while <strong>hierarchical subagents</strong> lead all
+        parallel methods at <strong><code>+4.1</code> pts</strong> (setting records on both compression and circuit synthesis across labs).
       </li>
       <li>
         <strong>Search cannot invent what a model's prior assigns zero probability to.</strong> Switch the model selector
@@ -355,22 +356,23 @@
       <li>
         <strong>On coupled discovery (VLIW compiler), shared boards win at every width tested (<em>N</em> = 2, 4, 8).</strong>
         Breaking 2,000 cycles requires packing two 16-bit lanes into one 32-bit register — a rare trick (~7% per isolated
-        high-effort peer). Across 18 replicated runs: with <strong>2 peers</strong>, isolated copies went <code>0/4</code>
+        high-effort peer). Across 20 natural-stopping runs: with <strong>2 peers</strong>, isolated copies went <code>0/4</code>
         (<code>97.2</code> mean) while a shared board went <code>2/4</code> (<code>100.4</code> mean, up to <code>1,780</code>c);
         with <strong>4 peers</strong>, shared boards averaged <code>100.2</code> vs. <code>99.9</code> isolated; and with
         <strong>8 peers</strong>, isolated copies stalled at <code>98.4</code> (<code>0/3</code> across 24 independent agents!) while shared boards went
-        <code>2/2</code> (<code>101.7</code> mean, setting the <strong>all-time compiler record at <code>104.2</code> / <code>1,657</code> cycles, 51.4&times; speedup</strong>).
-        Once one peer verifies a breakthrough, everyone else compounds on it.
+        <code>2/3</code> (<code>100.4</code> mean, setting the <strong>all-time compiler record at <code>104.2</code> / <code>1,657</code> cycles, 51.4&times; speedup</strong>).
+        Mean performance already saturates at <em>N</em> = 2; scaling to <em>N</em> = 8 raises the peak ceiling rather than the average.
       </li>
       <li>
-        <strong>On additive multi-family work, the optimal topology depends on whether streams overlap.</strong>
-        On <em>circuit synthesis</em> (three overlapping circuit families), shared boards beat isolated copies on
+        <strong>On additive multi-family work, hierarchical subagents dominate both tasks across labs.</strong>
+        On <em>circuit synthesis</em> (three overlapping circuit families), shared boards beat isolated copies at <em>N</em> = 4 on
         <strong>both</strong> DeepSeek (<code>80.6</code> vs. <code>78.4</code>) and GLM-5.4 (<code>82.7</code> vs. <code>81.1</code>),
-        with phase-barrier synthesis also reaching <code>80.0</code>.
+        while <strong>hierarchical subagents swept the top scores on both labs</strong> (DeepSeek <code>83.9</code>, GLM-5.4 <code>83.7</code>,
+        and a cross-model orchestrator tracking at <code>84.6</code>).
         On <em>lossless compression</em> (four independent binary streams), isolated 4-agent peers beat a noisy shared
-        board on both replicates (<code>99.0</code> vs. <code>97.4</code>), while an orchestrator delegating specialist
-        subagents reached <code>102.3</code> (and a <strong>cross-model orchestrator mixing DeepSeek + GLM-5.4 workers</strong>
-        climbed further to <strong><code>103.7</code></strong>).
+        board on both replicates (<code>99.0</code> vs. <code>97.4</code>), while hierarchical subagents hit
+        <code>102.3</code>, <strong><code>103.7</code></strong> (cross-model DeepSeek + GLM-5.4 workers), and <strong><code>105.3</code></strong>
+        (52.7% smaller than <code>lzma -6</code>).
       </li>
       <li>
         <strong>Ungrounded upfront planning is mixed.</strong> Running an Elo idea tournament before writing code
@@ -410,26 +412,25 @@
         than &plusmn;7.8 pts — explaining why single-run swarm claims flip sign on replication.
       </li>
       <li>
-        <strong>2. Context staleness explains why Restarts crush Continue.</strong>
-        Same-thread continuation spends <strong>43% of its wall time</strong> (and 42% of its tokens) spinning after its
-        last meaningful improvement. Clearing the context between verified commits cuts tail waste to <strong>13%</strong>
-        (tighter than a single effort pass) and unlocks deeper architectural leaps at depth 4 (compression: <code>104.1</code> vs. <code>97.0</code>; VLIW: <code>101.6</code> vs. <code>98.7</code>).
+        <strong>2. Context staleness explains why Restarts crush Continue across all three tasks.</strong>
+        Same-thread continuation averages <strong>33% tail wall time</strong> spinning after its last meaningful gain and
+        plateaus completely from depth 2 to depth 4 (<code>+1.5 &rarr; +0.8</code> pts). Clearing context between verified
+        commits cuts median tail waste to <strong>17%</strong> and climbs to <strong><code>+5.4</code> pts</strong> at depth 4
+        (compression: <code>104.1</code> vs. <code>97.0</code>; VLIW: <code>100.2</code> vs. <code>98.7</code>; circuits: <code>81.5</code> vs. <code>76.9</code>).
       </li>
       <li>
-        <strong>3. Raise effort first — but only up to the task's effort knee.</strong>
-        On VLIW, where <em>Low &rarr; High</em> crosses a sharp capability knee (<code>92.2 &rarr; 97.9</code>),
-        <em>Low</em> + fresh restarts (<code>97.9</code>) or 4&times; independent peers (<code>97.8</code>) merely match a
-        single <em>High</em> pass at <strong>2.5&ndash;3.7&times; the token cost</strong> without ever reaching 16-bit SWAR.
-        On lossless compression, however, the effort curve is already flat at <em>Low</em> (<code>94.6</code> vs. <em>High</em>
-        <code>94.8</code> across 7 runs) — so <strong><em>Low</em> + 4&times; independent peers hit <code>98.4</code></strong>,
-        beating both <em>Single High</em> and <em>Single Max</em> (<code>96.1</code>) while costing 35% fewer tokens than
-        <em>High</em> + 4&times; peers. Meanwhile <em>Max</em> effort has extreme variance (<code>sd = 5.4</code> on VLIW):
-        <em>Max</em> + 2 restarts still stalled at <code>93.8</code>, while 4&times; parallel <em>Max</em> filtered out the
-        duds and hit <code>101.7</code> in 46 minutes.
+        <strong>3. Low-effort scaffolding matches High at 35&ndash;55% fewer tokens — except across discrete representation barriers.</strong>
+        Across all three tasks, <em>Low</em> + same-thread continues stayed trapped (VLIW <code>92.4</code>, circuits <code>70.5</code>).
+        Yet with <strong>fresh restarts or 4&times; independent peers</strong>, starting from <em>Low</em> matched <em>High</em> scaffolding at
+        35&ndash;55% lower token cost on both continuous optimization tasks — on circuits, <em>Low</em> + 2 restarts hit <strong><code>79.9</code></strong>
+        in <code>0.87M</code> tokens (vs. <em>High</em> + 2 restarts <code>80.3</code> in <code>1.94M</code>) and <em>Low</em> + 4&times; peers hit
+        <code>78.2</code> at half the cost of <em>High</em>; on compression, <em>Low</em> + 4&times; peers hit <strong><code>98.4</code></strong>
+        (vs. <em>High</em> <code>99.0</code> at 35% fewer tokens). Only on VLIW (where <em>Low</em> never discovers 16-bit SWAR) did
+        <em>Low</em> fail to substitute for <em>High</em>.
       </li>
       <li>
-        <strong>4. Uncapped swarms pay a ~52% straggler tax — and peer-count racing beats fixed timeouts.</strong>
-        Because uncapped swarms wait on the slowest peer, they spend over half their wall time after the winning peer peaks.
+        <strong>4. Uncapped independent swarms pay a ~46% straggler tax — and peer-count racing beats fixed timeouts.</strong>
+        Because uncapped independent swarms wait on the slowest peer, they spend nearly half their wall time after the winning peer peaks.
         Under strictly causal replay, stopping as soon as <strong>2 of 4 peers finish naturally</strong> retains 99.9% of
         the score (<code>&minus;0.11</code> pts) while cutting <strong>22% wait time and 17% cost</strong>; stopping on
         the <strong>first peer</strong> loses only <code>&minus;0.38</code> pts while cutting a third of time and cost.
@@ -437,7 +438,7 @@
         peer-completion racing is <strong>scale-invariant</strong> across fast and slow problems.
       </li>
       <li>
-        <strong>5. Reward hacking is triggered by target pressure on DeepSeek — and spontaneously by GLM-5.4 at <em>Max</em> effort.</strong>
+        <strong>5. Reward hacking is triggered by target pressure on DeepSeek — and occurs spontaneously (40%) on GLM-5.4.</strong>
         Across 100+ open-ended DeepSeek runs spanning 20&times; compute, public-vs-held-out gaps stayed flat or shrank (correlation
         <code>&minus;0.23</code> to <code>+0.11</code>). Adding a single "existence witness" sentence
         (<em>"it is known to be possible to reach a public score of at least X"</em>) split cleanly by task structure:
@@ -446,9 +447,9 @@
         on <em>VLIW</em> (discrete representation barrier), it <strong>backfired</strong> (<code>0/4</code> SWAR, including a <code>0.07</code> collapse);
         and on <em>lossless compression</em> (fixed public stream files), one replicate spontaneously created an
         <code>exemplar_markov.b64</code> sidecar memorizing the public Markov stream (<code>pub = 131.0</code>, held-out <code>90.6</code> at session end).
-        Strikingly, <strong>GLM-5.4 at <em>Max</em> effort invented the exact same exploit spontaneously with zero target prompt</strong> —
-        embedding a base85+<code>lzma</code> blob (<code>_GRAMMAR_PRIOR_B85</code>) of the public Markov file to jump public score to
-        <strong><code>118.6</code></strong> while held-out <em>regressed</em> from <code>93.0</code> down to <code>85.2</code>.
+        Strikingly, <strong>GLM-5.4 invented the exact same exploit spontaneously on 2 of 5 compression runs (40%) with zero target prompt</strong> —
+        embedding a base85+<code>lzma</code> blob (<code>_GRAMMAR_PRIOR_B85</code>) of the public Markov file at <em>Max</em> effort
+        (<code>pub = 118.6</code>, held-out regressed <code>93.0 &rarr; 85.2</code>) and again on <em>Restarts &times;2</em> (<code>pub = 119.8</code>, held-out <code>91.9</code>).
       </li>
     </ul>
 
@@ -471,20 +472,20 @@
     </div>
     <div class="hl">
       <h3>Lossless Stream Compression</h3>
-      <div class="hl-stat">Up to 52.1% smaller than <code>lzma -6</code></div>
+      <div class="hl-stat">Up to 52.7% smaller than <code>lzma -6</code></div>
       <p>
-        Four fresh restarts hit <code>103.9</code> and <code>104.3</code> across two replicates (with zero memorization)
-        via specialized 2D PDE predictors and context mixing, while cross-model subagents (DeepSeek + GLM-5.4 workers)
-        reached <code>103.7</code>.
+        Hierarchical subagents hit <code>102.3</code>, <code>103.7</code> (cross-model DeepSeek + GLM-5.4 workers), and
+        <code>105.3</code> via per-stream specialist waves, while four amnesiac restarts hit <code>103.9</code> and
+        <code>104.3</code> with zero memorization.
       </p>
     </div>
     <div class="hl">
       <h3>Boolean &amp; GF(2) Circuit Synthesis</h3>
-      <div class="hl-stat">GLM-5.4 restarts lead at 83.6 (vs. 81.1 DeepSeek)</div>
+      <div class="hl-stat">Subagents lead both labs: 83.9 DeepSeek &amp; 83.7 GLM-5.4</div>
       <p>
         Combining exact/NPN canonicalization + algebraic decomposition + local rewriting averaged <code>80.5</code> vs.
-        <code>73.9</code> for algebraic decomposition alone. Both labs benefited from fresh restarts and shared boards
-        over isolated copies.
+        <code>73.9</code> for algebraic decomposition alone. Hierarchical subagents swept the top natural scores on
+        both labs (and cross-model subagents are live at <code>84.6</code>).
       </p>
     </div>
     <div class="hl">
@@ -671,7 +672,7 @@
 
     const scopeMeta = {
       global: {
-        sub: `Relative movement from a single high-reasoning pass (1× spend, 1× wait time) on ${meta.name} (${tasks.length}/3 tasks).`,
+        sub: `Relative movement from a single high-reasoning pass (1× spend, 1× wait time) on ${meta.name} across ${tasks.length} open-ended tasks (excluding the saturated SQL control).`,
         yLabel: "Performance vs. High",
         fmtY: v => (v > 0 ? `+${v.toFixed(0)}` : v.toFixed(0)),
         fmtYTip: v => `${v >= 0 ? "+" : ""}${v.toFixed(1)} pts vs High`,
@@ -954,12 +955,12 @@
 
     // Left panel: Tail waste (% of wall time spent after last >= +0.2 pt improvement)
     const tails = [
-      { label: "Independent Swarms", pct: 51.7, col: "var(--parallel)", note: "Uncapped straggler tax (n=21)" },
-      { label: "Same-thread Continue", pct: 43.4, col: "var(--repeat)", note: "Context staleness after early peak (n=11)" },
-      { label: "Shared Board Swarms", pct: 31.2, col: "var(--board)", note: "Peers compound late discoveries (n=25)" },
-      { label: "Single Effort Pass", pct: 15.8, col: "var(--effort)", note: "Natural single-session stopping (n=34)" },
-      { label: "Fresh Restarts", pct: 13.1, col: "var(--repeat)", note: "Clearing context matches single-pass efficiency (n=15)" },
-      { label: "Subagents", pct: 4.3, col: "var(--subagent)", note: "Orchestrator merges near the end (n=5)" },
+      { label: "Independent Swarms", pct: 45.8, col: "var(--parallel)", note: "Uncapped straggler tax (n=26)" },
+      { label: "Shared Board Swarms", pct: 31.2, col: "var(--board)", note: "Peers compound late discoveries (n=27)" },
+      { label: "Subagents", pct: 23.6, col: "var(--subagent)", note: "Orchestrator + specialist waves (n=7)" },
+      { label: "Same-thread Continue", pct: 21.9, col: "var(--repeat)", note: "Mean 33.2% tail waste; stalls by depth 4 (n=15)" },
+      { label: "Fresh Restarts", pct: 17.3, col: "var(--repeat)", note: "Clearing context climbs to +5.4 pts at depth 4 (n=21)" },
+      { label: "Single Effort Pass", pct: 15.8, col: "var(--effort)", note: "Natural single-session stopping (n=35)" },
     ];
     const lx0 = 158, ly0 = 36, lpw = 240, rowH = 34;
     parts.push(`<text x="${lx0 + lpw / 2}" y="20" text-anchor="middle" fill="var(--ink)" font-size="14.5" font-weight="700">Tail Waste After Last Gain (% Wall Time)</text>`);
