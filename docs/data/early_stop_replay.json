@@ -2,66 +2,66 @@
   "early_stop_policies": [
     {
       "policy": "Uncapped (k=4)",
-      "n_swarms": 11,
+      "n_swarms": 13,
       "mean_delta_vs_full": 0.0,
-      "mean_delta_vs_high": 3.26,
+      "mean_delta_vs_high": 3.59,
       "mean_time_saved_pct": 0.0,
-      "mean_rel_time_vs_high": 2.01,
+      "mean_rel_time_vs_high": 2.02,
       "mean_cost_saved_pct": 0.0
     },
     {
       "policy": "Race-to-3/4 peers",
-      "n_swarms": 11,
+      "n_swarms": 13,
       "mean_delta_vs_full": -0.03,
-      "mean_delta_vs_high": 3.23,
-      "mean_time_saved_pct": 15.1,
-      "mean_rel_time_vs_high": 1.71,
-      "mean_cost_saved_pct": 9.7
+      "mean_delta_vs_high": 3.56,
+      "mean_time_saved_pct": 13.4,
+      "mean_rel_time_vs_high": 1.76,
+      "mean_cost_saved_pct": 8.7
     },
     {
       "policy": "Race-to-2/4 peers",
-      "n_swarms": 11,
-      "mean_delta_vs_full": -0.06,
-      "mean_delta_vs_high": 3.2,
-      "mean_time_saved_pct": 24.0,
-      "mean_rel_time_vs_high": 1.56,
-      "mean_cost_saved_pct": 18.5
+      "n_swarms": 13,
+      "mean_delta_vs_full": -0.11,
+      "mean_delta_vs_high": 3.48,
+      "mean_time_saved_pct": 22.1,
+      "mean_rel_time_vs_high": 1.6,
+      "mean_cost_saved_pct": 17.1
     },
     {
       "policy": "Race-to-1/4 peers",
-      "n_swarms": 11,
-      "mean_delta_vs_full": -0.28,
-      "mean_delta_vs_high": 2.98,
-      "mean_time_saved_pct": 35.4,
-      "mean_rel_time_vs_high": 1.31,
-      "mean_cost_saved_pct": 32.9
+      "n_swarms": 13,
+      "mean_delta_vs_full": -0.38,
+      "mean_delta_vs_high": 3.21,
+      "mean_time_saved_pct": 33.0,
+      "mean_rel_time_vs_high": 1.37,
+      "mean_cost_saved_pct": 31.2
     },
     {
       "policy": "Plateau 20m",
-      "n_swarms": 11,
-      "mean_delta_vs_full": -0.51,
-      "mean_delta_vs_high": 2.75,
-      "mean_time_saved_pct": 29.9,
-      "mean_rel_time_vs_high": 1.15,
-      "mean_cost_saved_pct": 28.1
+      "n_swarms": 13,
+      "mean_delta_vs_full": -0.97,
+      "mean_delta_vs_high": 2.62,
+      "mean_time_saved_pct": 29.7,
+      "mean_rel_time_vs_high": 1.17,
+      "mean_cost_saved_pct": 28.6
     },
     {
       "policy": "Plateau 15m",
-      "n_swarms": 11,
-      "mean_delta_vs_full": -0.84,
-      "mean_delta_vs_high": 2.42,
-      "mean_time_saved_pct": 40.0,
-      "mean_rel_time_vs_high": 0.98,
-      "mean_cost_saved_pct": 38.0
+      "n_swarms": 13,
+      "mean_delta_vs_full": -3.73,
+      "mean_delta_vs_high": -0.14,
+      "mean_time_saved_pct": 43.5,
+      "mean_rel_time_vs_high": 0.95,
+      "mean_cost_saved_pct": 43.3
     },
     {
       "policy": "Plateau 10m",
-      "n_swarms": 11,
-      "mean_delta_vs_full": -1.37,
-      "mean_delta_vs_high": 1.89,
-      "mean_time_saved_pct": 50.7,
-      "mean_rel_time_vs_high": 0.83,
-      "mean_cost_saved_pct": 50.9
+      "n_swarms": 13,
+      "mean_delta_vs_full": -4.18,
+      "mean_delta_vs_high": -0.59,
+      "mean_time_saved_pct": 53.3,
+      "mean_rel_time_vs_high": 0.81,
+      "mean_cost_saved_pct": 54.4
     }
   ],
   "deadlines": {
@@ -84,35 +84,35 @@
       "30": -88.84,
       "45": -46.47,
       "60": -30.82,
-      "90": 0.7
+      "90": 0.93
     },
     "continue_2": {
       "20": -56.98,
-      "30": 1.16,
-      "45": 1.88,
-      "60": 2.95,
-      "90": 3.11
+      "30": -11.82,
+      "45": -11.16,
+      "60": -10.09,
+      "90": 2.6
     },
     "restarts_2": {
-      "20": -16.19,
-      "30": -1.11,
-      "45": 1.3,
-      "60": 2.18,
-      "90": 2.26
+      "20": -44.77,
+      "30": -17.02,
+      "45": -14.81,
+      "60": -11.45,
+      "90": -11.3
     },
     "swarm_notalk_4": {
-      "20": 1.75,
-      "30": 3.55,
-      "45": 3.56,
-      "60": 3.56,
-      "90": 3.56
+      "20": -14.43,
+      "30": -13.03,
+      "45": -13.03,
+      "60": 0.39,
+      "90": 2.76
     },
     "swarm_rogue_board_4": {
-      "20": -14.43,
-      "30": -13.69,
-      "45": -13.34,
-      "60": 2.94,
-      "90": 3.41
+      "20": -19.52,
+      "30": -15.82,
+      "45": -14.03,
+      "60": 2.5,
+      "90": 3.24
     },
     "subagents_4": {
       "20": -46.94,

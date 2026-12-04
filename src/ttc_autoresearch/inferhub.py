@@ -668,8 +668,9 @@ class InferHubClient:
                 except Exception:
                     body_json = body_text
 
-                # Retryable transient errors (including 402 brief dip before shared-account auto-top-up)
-                if status in (402, 429, 500, 502, 503, 504):
+                # Retryable transient errors (including 402 brief dip before shared-account auto-top-up,
+                # and any 5xx including Cloudflare 520-530 upstream hiccups)
+                if status in (402, 429) or 500 <= status <= 599:
                     if status == 402:
                         time.sleep(30.0)
                         last_err = InferHubError(status, body_text, body_json)

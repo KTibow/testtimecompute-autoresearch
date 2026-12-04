@@ -167,6 +167,9 @@ def load_dataset(root: Path, wave_label: str) -> list[dict[str, Any]]:
             continue
         d["_dir"] = str(p.parent)
         d["_wave"] = wave_label
+        d["_effort"] = str((d.get("config") or {}).get("effort", "high"))
+        if d["_effort"] != "high" and not str(d.get("method", "")).startswith("reasoning_") and not str(d.get("method", "")).endswith(f"_e{d['_effort']}"):
+            d["method"] = f"{d['method']}_e{d['_effort']}"
         d["_sse_drops"] = count_sse_drops(p.parent)
         d["_phys"] = parse_physical_metric(d)
         rows.append(d)
@@ -1208,6 +1211,7 @@ def build_summary_json(wave2: list[dict[str, Any]], wave1: list[dict[str, Any]],
             "decomposability": r.get("decomposability"),
             "model": r["model"],
             "method": r["method"],
+            "effort": r.get("_effort", "high"),
             "best_public": round(float(r["best_public_score"]), 2),
             "best_hidden": round(float(r["best_hidden_score"]), 2),
             "generalization_gap": round(float(r["best_public_score"] - r["best_hidden_score"]), 2),
