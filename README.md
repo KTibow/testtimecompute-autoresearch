@@ -2,8 +2,9 @@
 
 An uncapped empirical benchmark of **test-time compute (TTC) scaling methods** on verifiable, offline, open-ended research tasks — comparing **reasoning effort** (`low` / `high` / `max`), **plain `"Continue."` nudges**, **fresh-context restarts**, **Elo-ranked idea tournaments** (upfront & on-demand tool), **hierarchical subagents**, and **autonomous multi-agent swarms** (from strict isolation to PHASEONE-inspired verified-artifact blackboards, fresh-context rebase swarms, Elo-seeded swarms, and existence-witness causal ablations).
 
-> **Interactive GitHub Pages Report:** [`docs/index.html`](docs/index.html) (auto-deployed via `.github/workflows/pages.yml`)
-> **Raw Summary Data:** [`docs/data/benchmark_summary.json`](docs/data/benchmark_summary.json) &bull; **InferHub Route Audit:** [`docs/data/reasoning_roundtrip_audit.json`](docs/data/reasoning_roundtrip_audit.json) &bull; **Grounded Literature Review:** [`docs/data/literature_review_hydrogen.md`](docs/data/literature_review_hydrogen.md)
+> **Interactive Report:** [`docs/index.html`](docs/index.html) (auto-deployed via `.github/workflows/pages.yml`)
+> **Raw Data:** [`docs/data/benchmark_summary.json`](docs/data/benchmark_summary.json) &bull; **Route Audit:** [`docs/data/reasoning_roundtrip_audit.json`](docs/data/reasoning_roundtrip_audit.json) &bull; **Literature Review:** [`docs/data/literature_review_hydrogen.md`](docs/data/literature_review_hydrogen.md)
+> **Key Prior Work:** [Paradigm 3 — *Swarms do not yet raise the roof*](https://paradigm3.org/research/swarms) &bull; [Ord — *Swarm Scaling*](https://tobyord.com/writing/swarm-scaling) &bull; [Kong et al. (2026, *Nature Machine Intelligence*) — *Semantic collapse*](https://www.nature.com/articles/s42256-026-01345-2)
 
 ---
 

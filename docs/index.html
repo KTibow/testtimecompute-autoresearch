@@ -81,6 +81,8 @@
     color: var(--ink);
   }
   p { margin: 0 0 1rem; color: var(--ink-2); }
+  .prose a { color: var(--ink); text-decoration: none; border-bottom: 1px solid #cbd5e1; }
+  .prose a:hover { border-bottom-color: var(--ink); }
   strong { color: var(--ink); }
   ul { margin: 0.35rem 0 1.1rem; padding-left: 1.25rem; color: var(--ink-2); }
   li { margin-bottom: 0.5rem; }
@@ -282,7 +284,8 @@
       </li>
       <li>
         <strong>Short sequential repeats sit above the Spend frontier, at the cost of serial wait time.</strong>
-        Asking a high-effort agent to continue twice spends roughly the same tokens as <em>Max</em> reasoning while
+        Echoing <a href="https://paradigm3.org/research/swarms" target="_blank" rel="noopener">Paradigm 3's finding on fresh-context restarts</a>,
+        asking a high-effort agent to continue twice spends roughly the same tokens as <em>Max</em> reasoning while
         delivering much larger, steadier gains across all three open-ended tasks. Fresh-context restarts cost a bit
         more and take ~2.4&times; as long to finish, because each pass runs end-to-end sequentially — but they
         reliably escape local traps (setting the overall circuit synthesis record on GLM-5.4 and breaking the VLIW
@@ -345,8 +348,9 @@
       </li>
       <li>
         <strong>Ungrounded upfront planning is mixed.</strong> Running an Elo idea tournament before writing code
-        underperformed plain high-effort coding on the VLIW compiler and circuit synthesis (consistent with closed-loop
-        debate collapsing without code execution), while helping on multi-stream compression.
+        underperformed plain high-effort coding on the VLIW compiler and circuit synthesis — consistent with
+        <a href="https://www.nature.com/articles/s42256-026-01345-2" target="_blank" rel="noopener">Kong et al. (2026, <em>Nature Machine Intelligence</em>)</a>
+        on closed-loop semantic collapse without external verifier grounding — while helping on multi-stream compression.
       </li>
     </ul>
 
@@ -396,11 +400,18 @@
   </div>
 
   <div class="prose">
-    <h2>4. What Is Running Next</h2>
+    <h2>4. What Is Running Next &amp; Key Prior Work</h2>
     <ul>
       <li><strong>Filling the full Effort &times; Repeats &times; Swarms grid:</strong> Testing repeats and swarms starting from <em>Low</em> and <em>Max</em> effort (not just <em>High</em>), plus 4&times; fresh restarts vs. 4&times; same-thread continues.</li>
-      <li><strong>Higher replicate counts &amp; third model family:</strong> Replicating lossless compression swarms, finishing orchestrator subagents on circuit synthesis, and extending to a third lab (Mistral Large 4) alongside 3–5&times; replicates to tighten tail-event variance.</li>
+      <li><strong>Higher replicate counts &amp; cross-model checks:</strong> Replicating lossless compression swarms, finishing orchestrator subagents on circuit synthesis, and running 3–5&times; replicates to tighten tail-event variance.</li>
     </ul>
+    <p>
+      <strong>Direct prior work motivating this study:</strong>
+      <a href="https://paradigm3.org/research/swarms" target="_blank" rel="noopener">Zanichelli &amp; Leech (2026), <em>Swarms do not yet raise the roof</em> (Paradigm 3)</a>;
+      <a href="https://tobyord.com/writing/swarm-scaling" target="_blank" rel="noopener">Ord (2026), <em>Swarm Scaling</em></a>;
+      <a href="https://www.nature.com/articles/s42256-026-01345-2" target="_blank" rel="noopener">Kong, Lai, Piao &amp; Evans (2026), <em>Multi-large language model systems exhibit robust semantic collapse</em> (Nature Machine Intelligence)</a>;
+      plus broader collective-epistemology and 2024–2026 multi-agent literature summarized in <a href="data/literature_review_hydrogen.md">literature_review_hydrogen.md</a>.
+    </p>
   </div>
 
   <footer>
