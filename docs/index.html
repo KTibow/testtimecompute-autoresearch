@@ -12,8 +12,11 @@
     --ink-2: #374151;
     --muted: #6b7280;
     --border: #e5e7eb;
-    --ds: #1d4ed8;
-    --glm: #15803d;
+    --effort: #475569;
+    --repeat: #2563eb;
+    --parallel: #059669;
+    --board: #dc2626;
+    --subagent: #0d9488;
     --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --mono: "SFMono-Regular", ui-monospace, Menlo, Monaco, Consolas, monospace;
   }
@@ -24,69 +27,116 @@
     color: var(--ink);
     font-family: var(--sans);
     font-size: 16.5px;
-    line-height: 1.66;
+    line-height: 1.68;
     -webkit-font-smoothing: antialiased;
   }
   .page {
-    max-width: 840px;
+    max-width: 880px;
     margin: 0 auto;
-    padding: 2.6rem 1.35rem 4.5rem;
+    padding: 2.8rem 1.4rem 4.5rem;
   }
   header {
-    padding-bottom: 1.35rem;
-    border-bottom: 1px solid var(--border);
-    margin-bottom: 1.9rem;
+    max-width: 720px;
+    margin-bottom: 2.1rem;
   }
   h1 {
-    margin: 0 0 0.65rem;
-    font-size: clamp(1.75rem, 3.4vw, 2.25rem);
+    margin: 0 0 0.7rem;
+    font-size: clamp(1.85rem, 3.6vw, 2.4rem);
     font-weight: 700;
-    line-height: 1.18;
-    letter-spacing: -0.025em;
+    line-height: 1.15;
+    letter-spacing: -0.028em;
   }
   .deck {
-    margin: 0 0 0.85rem;
+    margin: 0 0 0.9rem;
     color: var(--ink-2);
-    font-size: 1.02rem;
-    line-height: 1.58;
+    font-size: 1.04rem;
+    line-height: 1.6;
   }
-  .links {
+  .meta-links {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem 1.15rem;
+    gap: 0.4rem 1.2rem;
     font-size: 0.88rem;
     color: var(--muted);
   }
-  .links a { color: var(--ink-2); text-decoration: none; border-bottom: 1px solid var(--border); }
-  .links a:hover { color: var(--ink); border-bottom-color: var(--ink); }
+  .meta-links a {
+    color: var(--ink-2);
+    text-decoration: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .meta-links a:hover { color: var(--ink); border-bottom-color: var(--ink); }
 
+  .prose { max-width: 700px; }
   h2 {
-    margin: 2.35rem 0 0.7rem;
-    font-size: 1.3rem;
+    margin: 2.8rem 0 0.75rem;
+    font-size: 1.38rem;
+    font-weight: 700;
+    letter-spacing: -0.018em;
+    line-height: 1.28;
+  }
+  h3 {
+    margin: 1.5rem 0 0.4rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  p { margin: 0 0 1rem; color: var(--ink-2); }
+  strong { color: var(--ink); }
+  ul { margin: 0.35rem 0 1.1rem; padding-left: 1.25rem; color: var(--ink-2); }
+  li { margin-bottom: 0.5rem; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.86em;
+    background: #f3f4f6;
+    padding: 0.08rem 0.3rem;
+    border-radius: 3px;
+    color: var(--ink);
+  }
+
+  /* Headline Vector Diagram Card */
+  .fig-card {
+    margin: 1.8rem 0 2.2rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem 1.2rem 1rem;
+    background: #ffffff;
+  }
+  .fig-head {
+    margin-bottom: 0.75rem;
+  }
+  .fig-title {
+    margin: 0 0 0.25rem;
+    font-size: 1.12rem;
     font-weight: 700;
     letter-spacing: -0.015em;
-    line-height: 1.3;
+    color: var(--ink);
   }
-  p { margin: 0 0 0.95rem; color: var(--ink-2); }
-  strong { color: var(--ink); }
-  ul { margin: 0.35rem 0 1.05rem; padding-left: 1.25rem; color: var(--ink-2); }
-  li { margin-bottom: 0.5rem; }
-
-  .chart-block { margin: 1.5rem 0 2rem; position: relative; }
-  .chart-bar {
+  .fig-sub {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--muted);
+  }
+  .fig-card svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .fig-controls {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.6rem;
-    margin-bottom: 0.65rem;
+    gap: 0.75rem;
+    margin-top: 0.9rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--border);
   }
   .tabs { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; }
   .tabs button {
     font-family: var(--sans);
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     font-weight: 500;
-    padding: 0.34rem 0.72rem;
+    padding: 0.32rem 0.7rem;
     border: 1px solid var(--border);
     border-radius: 6px;
     background: #fff;
@@ -99,39 +149,40 @@
     color: #fff;
     font-weight: 600;
   }
-  .legend-inline {
+  .legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.85rem;
-    font-size: 0.88rem;
+    gap: 0.35rem 1rem;
+    font-size: 0.86rem;
     color: var(--ink-2);
-    align-items: center;
   }
-  .dot-sw {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    margin-right: 0.35rem;
-    vertical-align: -1px;
+  .leg-item { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .leg-line { width: 16px; height: 3px; border-radius: 2px; display: inline-block; }
+  .leg-dash { width: 16px; height: 0; border-top: 2.5px dashed var(--effort); display: inline-block; }
+
+  /* Task highlight cards (clean, editorial, no SaaS noise) */
+  .highlights {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.15rem;
+    margin: 1.25rem 0 2rem;
   }
-  .svg-box {
-    position: relative;
-    width: 100%;
+  .hl {
     border: 1px solid var(--border);
     border-radius: 8px;
-    background: #fff;
-    padding: 0.7rem 0.55rem 0.45rem;
+    padding: 1rem 1.1rem;
+    background: var(--surface);
   }
-  .svg-box svg { display: block; width: 100%; height: auto; }
-  .cap {
-    margin: 0.5rem 0 0;
-    font-size: 0.88rem;
-    line-height: 1.5;
-    color: var(--muted);
+  .hl h3 { margin: 0 0 0.35rem; font-size: 1rem; }
+  .hl .hl-stat {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 0.45rem;
   }
+  .hl p { margin: 0; font-size: 0.92rem; line-height: 1.56; }
 
-  /* Clean reader-friendly hover tooltip */
+  /* Floating hover tooltip */
   .tip {
     position: fixed;
     pointer-events: none;
@@ -142,74 +193,29 @@
     border-radius: 7px;
     font-size: 0.84rem;
     line-height: 1.45;
-    max-width: 320px;
+    max-width: 300px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
     z-index: 50;
-    font-variant-numeric: tabular-nums;
   }
-  .tip .t-title { font-weight: 600; margin-bottom: 0.18rem; color: #fff; }
-  .tip .t-perf { font-weight: 600; color: #93c5fd; }
-  .tip .t-meta { color: #d1d5db; font-size: 0.8rem; margin-top: 0.15rem; }
+  .tip strong { color: #fff; }
+  .tip .t-sub { color: #cbd5e1; font-size: 0.8rem; margin-top: 0.15rem; }
 
-  .table-wrap { overflow-x: auto; margin: 1rem 0 1.4rem; }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.9rem;
-    line-height: 1.45;
-  }
-  thead th {
-    text-align: left;
-    font-weight: 600;
-    font-size: 0.8rem;
+  footer {
+    margin-top: 3rem;
+    padding-top: 1.35rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.88rem;
     color: var(--muted);
-    padding: 0.5rem 0.6rem;
-    border-top: 1.5px solid var(--ink);
-    border-bottom: 1px solid var(--border);
-    white-space: nowrap;
-  }
-  tbody td {
-    padding: 0.52rem 0.6rem;
-    border-bottom: 1px solid var(--border);
-    color: var(--ink-2);
-    vertical-align: top;
-  }
-  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  th.sortable { cursor: pointer; }
-  th.sortable:hover { color: var(--ink); }
-
-  details { border-top: 1px solid var(--border); padding: 0.75rem 0; }
-  details:last-of-type { border-bottom: 1px solid var(--border); }
-  summary {
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 0.98rem;
-    color: var(--ink);
-    list-style: none;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  summary::-webkit-details-marker { display: none; }
-  summary::after { content: "+"; color: var(--muted); font-weight: 400; font-size: 1.2rem; }
-  details[open] summary::after { content: "−"; }
-  .det-body { padding-top: 0.75rem; }
-
-  .tbl-ctrl {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-bottom: 0.6rem;
-    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem 1.2rem;
   }
-  .tbl-ctrl select, .tbl-ctrl input {
-    font-family: var(--sans);
-    font-size: 0.86rem;
-    padding: 0.34rem 0.58rem;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: #fff;
-    color: var(--ink);
+  footer a { color: var(--ink-2); text-decoration: none; border-bottom: 1px solid var(--border); }
+  footer a:hover { color: var(--ink); border-bottom-color: var(--ink); }
+
+  @media (max-width: 720px) {
+    .highlights { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -218,397 +224,210 @@
 
 <div class="page">
   <header>
-    <h1>Scaling Test-Time Compute on Open-Ended Engineering Tasks</h1>
+    <h1>How Test-Time Compute Moves Performance, Spend, and Time</h1>
     <p class="deck">
-      How do you get better code out of a reasoning model when a single pass stops improving?
-      We compare thinking harder per turn, asking the agent to keep iterating, restarting with a clean context,
-      running independent parallel attempts, and coordinating multi-agent teams across four verifiable offline
-      coding tasks — with no turn caps and real cost and wall-clock measurements.
+      Raising reasoning effort, repeating passes in sequence, and running agents in parallel all spend extra tokens —
+      but they move <strong>spend</strong> and <strong>wait time</strong> in opposite directions.
+      Here is what actually happened across uncapped runs on four offline coding benchmarks.
     </p>
-    <div class="links">
-      <span id="meta-line">Loading measurements…</span>
-      <a href="https://github.com/KTibow/testtimecompute-autoresearch" target="_blank" rel="noopener">GitHub</a>
-      <a href="data/benchmark_summary.json">Raw JSON</a>
+    <div class="meta-links">
+      <span id="meta-summary">Loading runs…</span>
+      <a href="data/benchmark_summary.json">Machine-readable JSON</a>
+      <a href="https://github.com/KTibow/testtimecompute-autoresearch" target="_blank" rel="noopener">Code &amp; Evals</a>
       <a href="data/literature_review_hydrogen.md">Related Work</a>
       <a href="data/reasoning_roundtrip_audit.json">Route Audit</a>
     </div>
   </header>
 
-  <p>
-    Unless noted, every strategy below runs at <strong>high reasoning effort</strong> on two reasoning models
-    (DeepSeek V4.1 Flash and Zhipu GLM-5.4). Agents work inside isolated offline repositories, run a public test
-    suite while iterating, and are scored afterward on unseen held-out test cases. Costs are shown at official
-    list prices (hover any point for discounted InferHub spend and exact physical outputs).
-  </p>
-
-  <!-- CHART 1: Core strategies only, real physical performance + cost & wait time side by side -->
-  <section class="chart-block">
-    <div class="chart-bar">
-      <div class="tabs" id="task-tabs" role="tablist">
-        <button data-task="vliw_kernel" class="active">VLIW Kernel Compiler</button>
-        <button data-task="spectral_compress">Lossless Compression</button>
-        <button data-task="circuit_synth">Circuit Synthesis</button>
-        <button data-task="mini_db">SQL Engine (Control)</button>
-      </div>
-      <div class="legend-inline">
-        <span><span class="dot-sw" style="background:var(--ds)"></span>DeepSeek V4.1 Flash</span>
-        <span><span class="dot-sw" style="background:var(--glm)"></span>GLM-5.4</span>
-      </div>
-    </div>
-    <div class="svg-box">
-      <svg id="dot-svg" viewBox="0 0 820 400" role="img" aria-label="Performance, cost, and wait time across core test-time compute strategies"></svg>
-    </div>
-    <p class="cap" id="dot-cap"></p>
-  </section>
-
-  <h2>1. Performance vs. cost and wait time</h2>
-  <p>
-    Raw top scores hide huge differences in dollar cost, wait time, and run-to-run reliability. Toggle between
-    <strong>list cost ($)</strong> and <strong>active wait time (minutes)</strong> below for the task selected above:
-  </p>
-
-  <!-- CHART 2: Clean core-strategy tradeoff frontier (Cost $ or Wait Time vs Physical Performance) -->
-  <section class="chart-block">
-    <div class="chart-bar">
-      <div class="tabs" id="axis-tabs" role="tablist">
-        <button data-axis="list_usd" class="active">Official List Cost ($, log)</button>
-        <button data-axis="wall">Active Wait Time (minutes)</button>
-      </div>
-      <div class="legend-inline">
-        <span><span class="dot-sw" style="background:#64748b"></span>Reasoning effort</span>
-        <span><span class="dot-sw" style="background:#0284c7"></span>Sequential iteration</span>
-        <span><span class="dot-sw" style="background:#111827"></span>Independent copies</span>
-        <span><span class="dot-sw" style="background:#dc2626"></span>Coordinated team</span>
-      </div>
-    </div>
-    <div class="svg-box">
-      <svg id="scatter-svg" viewBox="0 0 820 365" role="img" aria-label="Cost and wait-time tradeoffs for selected task"></svg>
-    </div>
-    <p class="cap" id="scatter-cap">
-      Core strategies only (natural-stopping runs; solid dots are DeepSeek V4.1 Flash, outlined dots are GLM-5.4).
-      Hover any dot for exact physical metrics and discounted spend.
-    </p>
-  </section>
-
-  <ul>
-    <li>
-      <strong>Short sequential iteration is the most consistent cost-adjusted upgrade across both models.</strong>
-      Starting from a single high-effort pass, telling the agent to continue twice or restarting twice from a clean
-      context reliably improves performance at roughly <strong>$1–$3 list</strong>. On the VLIW compiler, fresh-context
-      restarts beat the 2,200-cycle wall on 2 out of 2 runs (2,018 and 2,095 cycles) without relying on a rare
-      representation breakthrough. On lossless compression, two same-thread continues cut file size to
-      <strong>49.8% smaller than <code>lzma -6</code></strong> for $1.52 list — matching or beating 4-agent peer
-      teams that cost 2–3&times; more. On circuit synthesis, two fresh restarts on GLM-5.4 set the highest score
-      across the entire benchmark (83.6, beating 4 independent GLM-5.4 copies at 81.1).
-    </li>
-    <li>
-      <strong>Long single-thread continuation stalls from context saturation.</strong> Extending lossless compression
-      from two to four same-thread continues spent 61% of its tokens and 67% of its wall clock (126 extra minutes)
-      gaining just 0.15 percentage points of compression — finishing worse than the shorter two-continue run
-      (48.5% vs. 49.8% smaller than <code>lzma -6</code>). Four fresh-context restarts are running now to test
-      whether clearing context breaks that stall.
-    </li>
-    <li>
-      <strong>Raising reasoning effort from high to max is high-variance and model-dependent.</strong>
-      On DeepSeek V4.1 Flash, max reasoning can occasionally jump a hard algorithmic cliff (1,890 cycles on VLIW in
-      one run, 2,520 cycles in the second) while taking longer than two high-effort continues. On GLM-5.4, effort
-      isn't even monotonic: on circuit synthesis, <em>low</em> reasoning already emits ~3k thinking tokens per call
-      and beat both high and max (77.4 vs. 68.1 and 76.0).
-    </li>
-    <li>
-      <strong>Upfront Elo idea tournaments without code execution are mixed.</strong> Ranking candidate blueprints
-      before writing code underperformed a plain high-effort pass on the VLIW compiler and circuit synthesis
-      (consistent with closed-loop debate collapsing without external verifier feedback), but helped on the
-      four-family compression task (48.5% smaller than <code>lzma -6</code> in 34 minutes).
-    </li>
-  </ul>
-
-  <h2>2. When team coordination helps — and why single runs mislead</h2>
-  <p>
-    On tasks with discrete algorithmic breakthroughs, run-to-run variance is large enough to invert single-run
-    multi-agent comparisons. On the VLIW compiler, cutting runtime below 2,000 cycles requires packing two 16-bit
-    lanes into each 32-bit vector register — a leap only about 1 in 14 isolated high-effort attempts discovers.
-  </p>
-  <ul>
-    <li>
-      <strong>Independent copies vs. a shared board have nearly identical averages once replicated, but very
-      different costs.</strong> Four independent copies hit 1,791 cycles (47.5&times; speedup, $3.23 list, 32 min)
-      on one run and stayed at 2,205 cycles on the second. Four peers sharing a chat-and-code board stayed at 2,110
-      cycles on one run, then hit <strong>1,796 cycles</strong> on the second after one peer broke 2,000 cycles and
-      all four peers adopted and refined the verified code together — at more than <strong>twice the cost ($6.77 list)
-      and five times the wait time (161 min)</strong>.
-    </li>
-    <li>
-      <strong>A shared board acts as a regime switcher.</strong> When no peer discovers a breakthrough early,
-      chat reinforces convergence into the local optimum: across five additional VLIW board ablations (mixed
-      high/max effort, periodic fresh-context resets, code-only sharing, isolated exploration before synthesis, and
-      an explicit prompt hint that &ge;102 was achievable), every run stayed between 2,110 and 2,205 cycles — and
-      the hinted team even posted an unverified "disproved" claim rejecting the hint. When a peer <em>does</em>
-      post verified breakthrough code, the same board turns into collaborative refinement.
-    </li>
-    <li>
-      <strong>On additive multi-family tasks, structure matters.</strong> On circuit synthesis (three independent
-      circuit families), four peers on a shared board beat four independent copies on <strong>both</strong> models
-      (80.6 vs. 78.4 on DeepSeek at half the cost; 82.6 live vs. 81.1 on GLM-5.4). On lossless compression (four
-      distinct data streams), an orchestrator spawning two waves of isolated specialist subagents — one per stream,
-      verified by the harness before selective file merges — reached the overall best compression
-      (<strong>51.2% smaller than <code>lzma -6</code></strong>, $7.48 list), though that single run still needs
-      replication.
-    </li>
-  </ul>
-
-  <h2>3. What is still untested or running</h2>
-  <ul>
-    <li>
-      <strong>Lossless compression team replicates:</strong> The multi-wave subagent result (51.2% smaller than
-      <code>lzma -6</code>) and the 2-peer vs. 4-peer board comparison (49.4% vs. 49.0%) are each single runs so far;
-      second replicates are queued.
-    </li>
-    <li>
-      <strong>Deeper restarts and subagents across all tasks:</strong> Four fresh-context restarts (testing context
-      clearing vs. four same-thread continues) and orchestrator subagents on circuit synthesis and GLM-5.4 are
-      actively running.
-    </li>
-    <li>
-      <strong>Larger replicate counts and a third model family:</strong> Higher-N replicates (3–5 runs per method),
-      8-agent width scaling, and a third lab's model (Mistral Large 4) are queued next to separate real scaling
-      differences from tail variance.
-    </li>
-  </ul>
-
-  <h2 style="margin-top:2.4rem;">Appendix &amp; Full Data</h2>
-
-  <details>
-    <summary>How the four offline benchmarks work</summary>
-    <div class="det-body">
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Task</th><th>Structure</th><th>What Is Measured</th><th>Starter &rarr; Best Observed</th></tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>VLIW Kernel Compiler</strong></td>
-              <td>Single coupled loop</td>
-              <td>Simulated cycles on unseen 34&times;48 fused conv + max-pool + residual workload</td>
-              <td>85,087 cycles &rarr; 1,791 cycles (47.5&times; speedup)</td>
-            </tr>
-            <tr>
-              <td><strong>Lossless Compression</strong></td>
-              <td>4 distinct stream families</td>
-              <td>Total compressed size vs. <code>lzma -6</code> on unseen seeds</td>
-              <td>Baseline <code>lzma -6</code> &rarr; 51.2% smaller</td>
-            </tr>
-            <tr>
-              <td><strong>Circuit Synthesis</strong></td>
-              <td>3 circuit families</td>
-              <td>Composite gate-count &amp; depth score (0–100) on unseen GF(2), S-box, and arithmetic circuits</td>
-              <td>1.1 starter &rarr; 83.6</td>
-            </tr>
-            <tr>
-              <td><strong>SQL Engine (Control)</strong></td>
-              <td>4-module SQL engine</td>
-              <td>Correctness &amp; latency control with narrow algorithmic ceiling</td>
-              <td>All 7 strategies saturate at 107.0 (low effort takes 38m, $0.73 list)</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </details>
-
-  <details>
-    <summary>VLIW shared-board ablations (all 6 variants)</summary>
-    <div class="det-body">
-      <p>
-        To understand why coordinated teams stalled around 2,110–2,205 cycles when no peer hit the 16-bit packing
-        breakthrough, we tested six variations of 4-agent coordination on the VLIW compiler (all DeepSeek V4.1 Flash):
+  <!-- HEADLINE TWO-PANEL VECTOR DIAGRAM (inspired by /tmp/diagram.png) -->
+  <section class="fig-card">
+    <div class="fig-head">
+      <h2 class="fig-title" id="vec-title">Effort Flattens, Repeats Stretch Time, Parallelism Burns Spend to Save Time</h2>
+      <p class="fig-sub" id="vec-sub">
+        Relative movement from a single high-reasoning pass (1&times; spend, 1&times; wait time) on DeepSeek V4.1 Flash across the three open-ended tasks.
       </p>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Coordination Variant</th><th class="num">Best Hidden Score</th><th>Physical Result</th><th class="num">List Cost</th><th class="num">Wait Time</th></tr>
-          </thead>
-          <tbody id="ablation-tbody"></tbody>
-        </table>
-      </div>
     </div>
-  </details>
 
-  <details>
-    <summary>All completed runs (sortable)</summary>
-    <div class="det-body">
-      <div class="tbl-ctrl">
-        <select id="f-task" aria-label="Task">
-          <option value="all">All tasks</option>
-          <option value="vliw_kernel">VLIW Kernel Compiler</option>
-          <option value="spectral_compress">Lossless Compression</option>
-          <option value="circuit_synth">Circuit Synthesis</option>
-          <option value="mini_db">SQL Engine (Control)</option>
-        </select>
-        <select id="f-model" aria-label="Model">
-          <option value="all">All models</option>
-          <option value="ds/deepseek-flash">DeepSeek V4.1 Flash</option>
-          <option value="zai/glm-5.4">GLM-5.4</option>
-        </select>
-        <input id="f-q" type="search" placeholder="Filter strategy…" aria-label="Search strategy" />
-        <span id="f-count" style="font-size:0.85rem;color:var(--muted);margin-left:auto;"></span>
+    <svg id="vec-svg" viewBox="0 0 840 370" role="img" aria-label="Two-panel scaling vector diagram comparing relative spend and relative wait time"></svg>
+
+    <div class="fig-controls">
+      <div class="tabs" id="vec-tabs" role="tablist">
+        <button data-scope="global" class="active">Global (3 Open-Ended Tasks)</button>
+        <button data-scope="vliw_kernel">VLIW Compiler</button>
+        <button data-scope="spectral_compress">Lossless Compression</button>
+        <button data-scope="circuit_synth">Circuit Synthesis</button>
       </div>
-      <div class="table-wrap">
-        <table id="run-tbl">
-          <thead>
-            <tr>
-              <th class="sortable" data-k="task">Task</th>
-              <th class="sortable" data-k="model">Model</th>
-              <th class="sortable" data-k="method">Strategy</th>
-              <th class="sortable num" data-k="best_hidden">Held-Out</th>
-              <th>Physical Result</th>
-              <th class="sortable num" data-k="cost_list_usd">List $</th>
-              <th class="sortable num" data-k="cost_actual_usd">Act $</th>
-              <th class="sortable num" data-k="active_wall_min">Wait</th>
-            </tr>
-          </thead>
-          <tbody id="run-tbody"></tbody>
-        </table>
+      <div class="legend">
+        <span class="leg-item"><span class="leg-dash"></span>Effort (Low &rarr; High &rarr; Max)</span>
+        <span class="leg-item"><span class="leg-line" style="background:var(--repeat)"></span>Sequential repeats</span>
+        <span class="leg-item"><span class="leg-line" style="background:var(--parallel)"></span>4&times; Independent</span>
+        <span class="leg-item"><span class="leg-line" style="background:var(--subagent)"></span>Orchestrator + Subagents</span>
       </div>
     </div>
-  </details>
+  </section>
+
+  <div class="prose">
+    <h2>1. The Spend vs. Time Geometry</h2>
+    <p>
+      Every agent run here had <strong>no turn cap and no token budget</strong> — models stopped when they decided
+      they were done, and every multi-turn or multi-agent strategy started from <strong>high reasoning effort</strong>.
+      Comparing each move relative to a single high-effort baseline reveals three clean scaling behaviors:
+    </p>
+    <ul>
+      <li>
+        <strong>Reasoning effort bends sharply after High.</strong> Going from <em>Low</em> to <em>High</em> is the
+        steepest jump on the chart. Going from <em>High</em> to <em>Max</em> more than doubles spend and stretches
+        wait time by ~1.8&times; for modest average gain — and on Zhipu GLM-5.4, effort isn't even monotonic (on
+        circuit synthesis, <em>Low</em> beat both <em>High</em> and <em>Max</em>).
+      </li>
+      <li>
+        <strong>Short sequential repeats sit above the Spend frontier, at the cost of serial wait time.</strong>
+        Asking a high-effort agent to continue twice spends roughly the same tokens as <em>Max</em> reasoning while
+        delivering much larger, steadier gains across all three open-ended tasks. Fresh-context restarts cost a bit
+        more and take ~2.4&times; as long to finish, because each pass runs end-to-end sequentially — but they
+        reliably escape local traps (setting the overall circuit synthesis record on GLM-5.4 and breaking the VLIW
+        compiler's 2,200-cycle wall on 2 out of 2 runs).
+      </li>
+      <li>
+        <strong>Single-thread continuation eventually hits a wall.</strong> Extending lossless compression from two
+        to four same-thread continues spent two-thirds of its wait time (~2 extra hours) gaining almost nothing
+        (+0.15 percentage points), finishing behind the shorter two-continue run. Four fresh-context restarts are
+        running now to test whether clearing context breaks that plateau.
+      </li>
+      <li>
+        <strong>Parallel swarms flip the Time axis.</strong> Running four independent copies burns ~7&times; the
+        tokens of a single pass, so it sits far to the right on Spend — but finishes in roughly <strong>1.2&times;
+        wait time</strong>, faster than <em>Max</em> reasoning, faster than same-thread continues, and half the wait
+        of sequential restarts.
+      </li>
+    </ul>
+
+    <h2>2. Do Agents Help Each Other Talk?</h2>
+    <p>
+      Once you decide to spend parallel compute, the next question is whether agents should stay isolated, talk on a
+      shared board, or work under an orchestrator. Running replicates and targeted ablations turned our early
+      single-run intuition upside down:
+    </p>
+  </div>
+
+  <!-- SECTION 2 DEDICATED COORDINATION FIGURE -->
+  <section class="fig-card">
+    <div class="fig-head">
+      <h2 class="fig-title">Coordination Is a Regime Switcher, Not a Fixed Tax</h2>
+      <p class="fig-sub">
+        Individual 4-agent runs across all three open-ended tasks (lines connect replicates). On coupled search, rare
+        breakthrough variance swamps single-run topology comparisons.
+      </p>
+    </div>
+    <svg id="coord-svg" viewBox="0 0 840 315" role="img" aria-label="4-agent coordination comparisons across tasks with individual replicate dots"></svg>
+  </section>
+
+  <div class="prose">
+    <ul>
+      <li>
+        <strong>A shared board amplifies whatever happens first.</strong> On the VLIW compiler, cutting runtime below
+        2,000 cycles requires a rare trick (packing two 16-bit lanes into one 32-bit vector register — found by only
+        ~1 in 14 isolated high-effort attempts). Across six coordinating board variants where no peer discovered it
+        early (including mixed High/Max effort, periodic context resets, code-only sharing, isolated exploration before
+        synthesis, and an explicit prompt hint saying a breakthrough was possible), every team stalled around
+        2,110–2,205 cycles — and the hinted team even posted an unverified "disproved" claim rejecting the hint.
+        Yet on replicate 2 of the exact same shared board, one peer broke 2,000 cycles and <strong>all four peers
+        adopted the verified code and shaved it down together to 1,796 cycles</strong> — matching the best isolated
+        run, at about twice the spend and five times the wait time.
+      </li>
+      <li>
+        <strong>On additive multi-family work, structured collaboration pays off.</strong> On circuit synthesis
+        (three separate circuit families), four peers on a shared board outperformed four independent copies on
+        <strong>both</strong> DeepSeek and GLM-5.4. On lossless compression (four distinct binary streams), an
+        orchestrator spawning two waves of isolated specialist subagents — one per stream, verified by the harness
+        before selective file merges — produced the strongest compression overall (51.2% smaller than
+        <code>lzma -6</code>, though still awaiting its second replicate).
+      </li>
+      <li>
+        <strong>Ungrounded upfront planning is mixed.</strong> Running an Elo idea tournament before writing code
+        underperformed plain high-effort coding on the VLIW compiler and circuit synthesis (consistent with closed-loop
+        debate collapsing without code execution), while helping on multi-stream compression.
+      </li>
+    </ul>
+
+    <h2>3. Highlights From Each Task</h2>
+    <p>
+      Normalized scaling arrows hide the actual engineering the models came up with. Each benchmark surfaced a
+      distinct failure mode or breakthrough:
+    </p>
+  </div>
+
+  <div class="highlights">
+    <div class="hl">
+      <h3>VLIW SIMD Kernel Compiler</h3>
+      <div class="hl-stat">85,087 &rarr; 1,791 cycles (47.5&times; speedup)</div>
+      <p>
+        Four separate runs across both models hit the exact same 1-cycle-wide wall at 2,201–2,205 cycles using 32-bit
+        vector math. Breaking past it took either offloading work onto scalar ALUs (how fresh restarts reliably hit
+        ~2,018 cycles) or inventing borrow-free 16-bit SWAR packing inside 32-bit lanes (1,791–1,890 cycles).
+      </p>
+    </div>
+    <div class="hl">
+      <h3>Lossless Stream Compression</h3>
+      <div class="hl-stat">Up to 51.2% smaller than <code>lzma -6</code></div>
+      <p>
+        Without being told to use waves, the orchestrator spawned four isolated specialists for the four stream types
+        (Markov, telemetry, oscillators, PDE fields), merged their verified codecs, then launched a second wave of
+        four fresh specialists to optimize each codec further.
+      </p>
+    </div>
+    <div class="hl">
+      <h3>Boolean &amp; GF(2) Circuit Synthesis</h3>
+      <div class="hl-stat">GLM-5.4 restarts lead at 83.6 (vs. 80.6 DeepSeek)</div>
+      <p>
+        Our cleanest cross-model check: both models benefited from sequential iteration and shared boards over
+        isolated copies, while GLM-5.4's non-monotonic effort knob let <em>Low</em> reasoning beat both <em>High</em>
+        and <em>Max</em> for pennies.
+      </p>
+    </div>
+    <div class="hl">
+      <h3>SQL Database Engine (Control)</h3>
+      <div class="hl-stat">All 7 strategies tie at 107.0</div>
+      <p>
+        Included as a negative control with a narrow algorithmic ceiling: a single <em>Low</em>-effort pass reached
+        the exact same score as four fresh restarts in a quarter of the wait time.
+      </p>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h2>4. What Is Running Next</h2>
+    <ul>
+      <li><strong>Filling the full Effort &times; Repeats &times; Swarms grid:</strong> Testing repeats and swarms starting from <em>Low</em> and <em>Max</em> effort (not just <em>High</em>), plus 4&times; fresh restarts vs. 4&times; same-thread continues.</li>
+      <li><strong>Higher replicate counts &amp; third model family:</strong> Replicating lossless compression swarms, finishing orchestrator subagents on circuit synthesis, and extending to a third lab (Mistral Large 4) alongside 3–5&times; replicates to tighten tail-event variance.</li>
+    </ul>
+  </div>
+
+  <footer>
+    <span id="foot-meta">All plots computed live from benchmark data.</span>
+    <span>
+      <a href="data/benchmark_summary.json">Raw JSON (for machines)</a> &middot;
+      <a href="https://github.com/KTibow/testtimecompute-autoresearch" target="_blank" rel="noopener">GitHub</a> &middot;
+      <a href="data/literature_review_hydrogen.md">Literature Review</a>
+    </span>
+  </footer>
 </div>
 
 <script>
 (function() {
-  const STRATEGY_NAMES = {
-    reasoning_low: "Single agent (low reasoning)",
-    reasoning_high: "Single agent (high reasoning)",
-    reasoning_max: "Single agent (max reasoning)",
-    elo_upfront_medium: "Upfront Elo idea tournament",
-    continue_2: "Same-thread \"Continue\" (×2)",
-    continue_4: "Same-thread \"Continue\" (×4)",
-    restarts_2: "Fresh-context restarts (×2)",
-    restarts_4: "Fresh-context restarts (×4)",
-    swarm_notalk_2: "2 independent copies (no chat)",
-    swarm_rogue_board_2: "2 peers on a shared board",
-    swarm_notalk_4: "4 independent copies (no chat)",
-    swarm_rogue_board_4: "4 peers on a shared board",
-    swarm_artifacts_only_4: "4 peers sharing code only",
-    swarm_phase_barrier_4: "4 isolated peers → 1 synthesis",
-    subagents_4: "Orchestrator + subagents (×4)",
-    swarm_hetero_max_4: "Mixed-effort board (1 max + 3 high)",
-    swarm_rogue_board_witness_4_102: "Shared board + target hint (≥102)",
-    swarm_rogue_board_rebase_4: "Shared board + periodic resets",
-    swarm_elo_seeded_4: "Shared board seeded with Elo",
-    reasoning_witness_high_102: "Single agent + target hint (≥102)",
-  };
-  const CORE_ORDER = [
-    "reasoning_low",
-    "reasoning_high",
-    "reasoning_max",
-    "elo_upfront_medium",
-    "continue_2",
-    "continue_4",
-    "restarts_2",
-    "restarts_4",
-    "swarm_notalk_4",
-    "swarm_rogue_board_4",
-    "subagents_4",
-  ];
-  const TASK_NAMES = {
-    vliw_kernel: "VLIW Kernel Compiler",
-    spectral_compress: "Lossless Compression",
-    circuit_synth: "Circuit Synthesis",
-    mini_db: "SQL Engine (Control)",
-  };
-  const MODEL_NAMES = {
-    "ds/deepseek-flash": "DeepSeek V4.1 Flash",
-    "zai/glm-5.4": "GLM-5.4",
-  };
-
-  let DATA = null;
-  let curTask = "vliw_kernel";
-  let curAxis = "list_usd";
-  let sortSt = { k: "best_hidden", d: -1 };
   const tip = document.getElementById("tip");
+  let DATA = null;
+  let scope = "global";
 
-  function sName(m) { return STRATEGY_NAMES[m] || m; }
-  function mName(m) { return MODEL_NAMES[m] || m; }
-  function isNatural(r) { return r.stop_reason === "natural" || r.stop_reason === "natural_declined_continue"; }
-
-  // Extract interpretable physical value per task
-  function parseVliwCycles(r) {
-    const m = (r.physical || "").match(/([\d,]+)c/);
-    if (m) return parseInt(m[1].replace(/,/g, ""), 10);
-    // Fallback from score curve if physical string omitted
-    return Math.round(85087 / Math.pow(10, (r.best_hidden / 61.5)));
+  function isNat(r) {
+    return r.stop_reason === "natural" || r.stop_reason === "natural_declined_continue";
   }
-
-  function taskMetric(task, r) {
-    if (task === "vliw_kernel") {
-      const cyc = parseVliwCycles(r);
-      const spd = (85087 / cyc).toFixed(1);
-      return {
-        val: cyc,
-        invertX: true, // fewer cycles is better -> right side!
-        axisLabel: "Execution cycles on unseen 34×48 workload (fewer is faster →)",
-        yAxisLabel: "Speedup vs. starter (×)",
-        scatterVal: 85087 / cyc,
-        perfText: `${cyc.toLocaleString()} cycles (${spd}× speedup)`,
-        shortTag: `${cyc.toLocaleString()}c`,
-        cap: "Core strategies on the VLIW compiler (natural-stopping runs; starter baseline is 85,087 cycles). Right columns show median list cost and active wait time.",
-      };
-    }
-    if (task === "spectral_compress") {
-      const pct = r.best_hidden * 0.5;
-      return {
-        val: pct,
-        invertX: false,
-        axisLabel: "File size reduction vs. lzma -6 on unseen data (% smaller →)",
-        yAxisLabel: "% smaller than lzma -6",
-        scatterVal: pct,
-        perfText: `${pct.toFixed(1)}% smaller than lzma -6`,
-        shortTag: `${pct.toFixed(1)}%`,
-        cap: "Core strategies on lossless compression across 4 binary stream families (unseen seeds). Higher percentage means smaller compressed files.",
-      };
-    }
-    if (task === "circuit_synth") {
-      return {
-        val: r.best_hidden,
-        invertX: false,
-        axisLabel: "Composite gate-reduction score on unseen circuits (0–100, higher is better →)",
-        yAxisLabel: "Circuit score (0–100)",
-        scatterVal: r.best_hidden,
-        perfText: `Score ${r.best_hidden.toFixed(1)} (${r.physical || "3 families"})`,
-        shortTag: r.best_hidden.toFixed(1),
-        cap: "Core strategies on Boolean & GF(2) circuit synthesis across 3 unseen circuit families. Hover any dot for per-family breakdown.",
-      };
-    }
-    return {
-      val: r.best_hidden,
-      invertX: false,
-      axisLabel: "Held-out SQL correctness & throughput score (all strategies saturate at 107)",
-      yAxisLabel: "SQL score",
-      scatterVal: r.best_hidden,
-      perfText: `Score ${r.best_hidden.toFixed(1)}`,
-      shortTag: r.best_hidden.toFixed(1),
-      cap: "Control task with narrow algorithmic headroom: every strategy reaches the same 107 ceiling, differing only in cost and wait time.",
-    };
-  }
-
-  function familyColor(m) {
-    if (m.startsWith("reasoning_") || m.startsWith("elo_")) return "#64748b";
-    if (m.startsWith("continue_") || m.startsWith("restarts_")) return "#0284c7";
-    if (m.startsWith("swarm_notalk")) return "#111827";
-    return "#dc2626";
-  }
-
-  function fmtCost(v) { return "$" + (v >= 10 ? v.toFixed(0) : v.toFixed(2)); }
-  function fmtWall(m) { return m >= 100 ? (m / 60).toFixed(1) + "h" : Math.round(m) + "m"; }
-
-  function bindTooltips(svg) {
+  function bindTips(svg) {
     svg.querySelectorAll("[data-tip]").forEach(el => {
       el.style.cursor = "pointer";
       el.onmouseenter = e => {
         const d = JSON.parse(el.getAttribute("data-tip"));
-        tip.innerHTML = `<div class="t-title">${d.title}</div><div class="t-perf">${d.perf}</div><div class="t-meta">${d.meta}</div>`;
+        tip.innerHTML = `<strong>${d.title}</strong><div class="t-sub">${d.body}</div>`;
         tip.style.display = "block";
         moveTip(e);
       };
@@ -619,287 +438,292 @@
   function moveTip(e) {
     const x = e.clientX + 14, y = e.clientY - 12;
     tip.style.left = (x + 310 > window.innerWidth ? Math.max(8, e.clientX - 315) : x) + "px";
-    tip.style.top = Math.max(8, Math.min(window.innerHeight - 95, y)) + "px";
+    tip.style.top = Math.max(8, Math.min(window.innerHeight - 90, y)) + "px";
   }
 
-  function renderDotPlot() {
-    const svg = document.getElementById("dot-svg");
-    const runs = DATA.wave2_runs.filter(r => r.task === curTask && isNatural(r) && r.best_hidden > 10 && CORE_ORDER.includes(r.method));
-    const byM = {};
-    for (const r of runs) (byM[r.method] = byM[r.method] || []).push(r);
-    const rows = CORE_ORDER.filter(m => byM[m] && byM[m].length);
+  function computeVectors(scopeKey) {
+    const tasks = scopeKey === "global" ? ["vliw_kernel", "spectral_compress", "circuit_synth"] : [scopeKey];
+    const dsRuns = DATA.wave2_runs.filter(r => r.model === "ds/deepseek-flash" && r.best_hidden > 50);
 
-    const sampleMeta = taskMetric(curTask, runs[0]);
-    document.getElementById("dot-cap").textContent = sampleMeta.cap;
-
-    const rowH = 38;
-    const pad = { l: 230, r: 145, t: 30, b: 56 };
-    const W = 820;
-    const H = pad.t + rows.length * rowH + pad.b;
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-
-    const mVals = runs.map(r => taskMetric(curTask, r).val);
-    let xLeft, xRight;
-    if (sampleMeta.invertX) {
-      xLeft = Math.ceil((Math.max(...mVals) + 120) / 100) * 100;
-      xRight = Math.floor((Math.min(...mVals) - 100) / 100) * 100;
-    } else {
-      const span = Math.max(2, Math.max(...mVals) - Math.min(...mVals));
-      xLeft = Math.floor(Math.min(...mVals) - span * 0.12);
-      xRight = Math.ceil(Math.max(...mVals) + span * 0.1);
-    }
-    const pw = W - pad.l - pad.r;
-    const sx = v => pad.l + ((v - xLeft) / (xRight - xLeft)) * pw;
-
-    let out = [];
-    // X ticks
-    let ticks = [];
-    if (curTask === "vliw_kernel") {
-      for (let c = xLeft; c >= xRight; c -= 200) ticks.push(c);
-    } else {
-      const span = Math.abs(xRight - xLeft);
-      const step = span <= 4 ? 1 : span <= 12 ? 2 : 5;
-      for (let t = Math.ceil(xLeft / step) * step; t <= xRight + 1e-6; t += step) ticks.push(t);
-    }
-    for (const tv of ticks) {
-      const x = sx(tv);
-      out.push(`<line x1="${x}" y1="${pad.t - 6}" x2="${x}" y2="${H - pad.b}" stroke="#f3f4f6" stroke-width="1"/>`);
-      const lbl = curTask === "vliw_kernel" ? tv.toLocaleString() : curTask === "spectral_compress" ? tv + "%" : String(tv);
-      out.push(`<text x="${x}" y="${H - pad.b + 21}" text-anchor="middle" fill="#6b7280" font-size="14">${lbl}</text>`);
-    }
-    out.push(`<line x1="${pad.l}" y1="${H - pad.b}" x2="${W - pad.r}" y2="${H - pad.b}" stroke="#d1d5db" stroke-width="1.2"/>`);
-    out.push(`<text x="${pad.l + pw / 2}" y="${H - 12}" text-anchor="middle" fill="#374151" font-size="14.5" font-weight="600">${sampleMeta.axisLabel}</text>`);
-    out.push(`<text x="${W - 76}" y="${pad.t - 10}" text-anchor="end" fill="#6b7280" font-size="13.5" font-weight="600">List $</text>`);
-    out.push(`<text x="${W - 10}" y="${pad.t - 10}" text-anchor="end" fill="#6b7280" font-size="13.5" font-weight="600">Wait</text>`);
-
-    rows.forEach((m, i) => {
-      const cy = pad.t + i * rowH + rowH / 2;
-      const rs = byM[m];
-      if (i % 2 === 1) out.push(`<rect x="${pad.l}" y="${cy - rowH / 2}" width="${pw}" height="${rowH}" fill="#fafafa"/>`);
-      const bold = (m === "restarts_2" || m === "continue_2" || m === "swarm_notalk_4" || m === "swarm_rogue_board_4" || m === "subagents_4");
-      out.push(`<text x="${pad.l - 12}" y="${cy + 5}" text-anchor="end" fill="#1f2937" font-size="14.5" font-weight="${bold ? 600 : 400}">${sName(m)}</text>`);
-
-      for (const mod of ["ds/deepseek-flash", "zai/glm-5.4"]) {
-        const mrs = rs.filter(r => r.model === mod);
-        if (!mrs.length) continue;
-        const col = mod === "ds/deepseek-flash" ? "#1d4ed8" : "#15803d";
-        const xs = mrs.map(r => sx(taskMetric(curTask, r).val));
-        if (xs.length > 1) {
-          out.push(`<line x1="${Math.min(...xs)}" y1="${cy}" x2="${Math.max(...xs)}" y2="${cy}" stroke="${col}" stroke-width="3" opacity="0.4"/>`);
-        }
-        mrs.forEach((r, idx) => {
-          const dy = (mod === "zai/glm-5.4" && rs.some(x => x.model !== mod)) ? 6 : 0;
-          const tm = taskMetric(curTask, r);
-          const cx = sx(tm.val);
-          const tipObj = {
-            title: `${sName(r.method)} · ${mName(r.model)}${mrs.length > 1 ? ` (Run ${idx + 1} of ${mrs.length})` : ""}`,
-            perf: tm.perfText,
-            meta: `List ${fmtCost(r.cost_list_usd)} (actual $${r.cost_actual_usd.toFixed(2)}) · Wait ${Math.round(r.active_wall_min)} min`,
-          };
-          out.push(`<circle cx="${cx.toFixed(1)}" cy="${(cy + dy).toFixed(1)}" r="7" fill="${col}" stroke="#ffffff" stroke-width="1.6" data-tip='${JSON.stringify(tipObj).replace(/'/g, "&#39;")}'/>`);
-        });
-      }
-
-      const costs = rs.map(r => r.cost_list_usd).sort((a, b) => a - b);
-      const walls = rs.map(r => r.active_wall_min).sort((a, b) => a - b);
-      const medC = costs[Math.floor(costs.length / 2)];
-      const medW = walls[Math.floor(walls.length / 2)];
-      out.push(`<text x="${W - 76}" y="${cy + 5}" text-anchor="end" fill="#4b5563" font-size="14" font-variant-numeric="tabular-nums">${fmtCost(medC)}</text>`);
-      out.push(`<text x="${W - 10}" y="${cy + 5}" text-anchor="end" fill="#6b7280" font-size="14" font-variant-numeric="tabular-nums">${fmtWall(medW)}</text>`);
-    });
-
-    svg.innerHTML = out.join("");
-    bindTooltips(svg);
-  }
-
-  function renderScatter() {
-    const svg = document.getElementById("scatter-svg");
-    const runs = DATA.wave2_runs.filter(r => r.task === curTask && isNatural(r) && r.best_hidden > 10 && CORE_ORDER.includes(r.method));
-    const W = 820, H = 365;
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    const pad = { l: 74, r: 30, t: 24, b: 60 };
-    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
-
-    const sampleMeta = taskMetric(curTask, runs[0]);
-    const isLog = curAxis === "list_usd";
-    const xVals = runs.map(r => isLog ? r.cost_list_usd : r.active_wall_min);
-    const yVals = runs.map(r => taskMetric(curTask, r).scatterVal);
-    const xMin = isLog ? Math.max(0.2, Math.min(...xVals) * 0.78) : 0;
-    const xMax = Math.max(...xVals) * (isLog ? 1.25 : 1.08);
-    const rawMin = Math.min(...yVals), rawMax = Math.max(...yVals);
-    const span = Math.max(1.5, rawMax - rawMin);
-    const yMin = Math.floor(rawMin - span * 0.14);
-    const yMax = Math.ceil(rawMax + span * 0.18);
-
-    const sx = v => pad.l + (isLog
-      ? (Math.log(Math.max(v, xMin)) - Math.log(xMin)) / (Math.log(xMax) - Math.log(xMin))
-      : (v - xMin) / (xMax - xMin)) * pw;
-    const sy = v => pad.t + (1 - (v - yMin) / (yMax - yMin)) * ph;
-
-    let out = [];
-    const yStep = span <= 4 ? 1 : span <= 12 ? 2 : 5;
-    for (let yv = Math.ceil(yMin / yStep) * yStep; yv <= yMax; yv += yStep) {
-      const y = sy(yv);
-      out.push(`<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="#f3f4f6" stroke-width="1"/>`);
-      const yLbl = curTask === "vliw_kernel" ? yv + "×" : curTask === "spectral_compress" ? yv + "%" : String(yv);
-      out.push(`<text x="${pad.l - 10}" y="${y + 5}" text-anchor="end" fill="#6b7280" font-size="14">${yLbl}</text>`);
-    }
-    const xTicks = isLog
-      ? [0.25, 0.5, 1, 2, 5, 10, 20].filter(t => t >= xMin * 0.9 && t <= xMax * 1.05)
-      : [0, 30, 60, 90, 120, 150, 180, 210].filter(t => t <= xMax * 1.02);
-    for (const xt of xTicks) {
-      const x = sx(xt);
-      out.push(`<line x1="${x}" y1="${pad.t}" x2="${x}" y2="${H - pad.b}" stroke="#f3f4f6" stroke-width="1"/>`);
-      const lbl = isLog ? "$" + (xt >= 1 ? xt : xt.toFixed(2)) : xt + "m";
-      out.push(`<text x="${x}" y="${H - pad.b + 21}" text-anchor="middle" fill="#6b7280" font-size="14">${lbl}</text>`);
-    }
-    out.push(`<line x1="${pad.l}" y1="${H - pad.b}" x2="${W - pad.r}" y2="${H - pad.b}" stroke="#d1d5db" stroke-width="1.2"/>`);
-    out.push(`<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H - pad.b}" stroke="#d1d5db" stroke-width="1.2"/>`);
-    out.push(`<text x="${pad.l + pw / 2}" y="${H - 14}" text-anchor="middle" fill="#374151" font-size="14.5" font-weight="600">${isLog ? "Official list cost (USD, log scale)" : "Active wait time (minutes, excluding grading)"}</text>`);
-    out.push(`<text transform="translate(18, ${pad.t + ph / 2}) rotate(-90)" text-anchor="middle" fill="#374151" font-size="14.5" font-weight="600">${sampleMeta.yAxisLabel}</text>`);
-
-    // Label top 2-3 Pareto frontier points clearly
-    const frontier = [];
-    let bestY = -1e9;
-    for (const r of [...runs].sort((a, b) => (isLog ? a.cost_list_usd - b.cost_list_usd : a.active_wall_min - b.active_wall_min))) {
-      const yv = taskMetric(curTask, r).scatterVal;
-      if (yv > bestY + 0.15) { frontier.push(r); bestY = yv; }
-    }
-    if (frontier.length >= 2) {
-      const d = frontier.map((r, i) => `${i === 0 ? "M" : "L"}${sx(isLog ? r.cost_list_usd : r.active_wall_min).toFixed(1)},${sy(taskMetric(curTask, r).scatterVal).toFixed(1)}`).join(" ");
-      out.push(`<path d="${d}" fill="none" stroke="#cbd5e1" stroke-width="1.6" stroke-dasharray="5,4"/>`);
-    }
-    const labelIds = new Set(frontier.slice(-3).map(r => r.run_id));
-    const placed = [];
-
-    for (const r of runs) {
-      const tm = taskMetric(curTask, r);
-      const xv = isLog ? r.cost_list_usd : r.active_wall_min;
-      const cx = sx(xv), cy = sy(tm.scatterVal);
-      const col = familyColor(r.method);
-      const isGlm = r.model === "zai/glm-5.4";
-      const tipObj = {
-        title: `${sName(r.method)} · ${mName(r.model)}`,
-        perf: tm.perfText,
-        meta: `List ${fmtCost(r.cost_list_usd)} (actual $${r.cost_actual_usd.toFixed(2)}) · Wait ${Math.round(r.active_wall_min)} min`,
+    const base = {};
+    for (const t of tasks) {
+      const hs = dsRuns.filter(r => r.task === t && r.method === "reasoning_high");
+      base[t] = {
+        score: hs.reduce((a, r) => a + r.best_hidden, 0) / hs.length,
+        spend: hs.reduce((a, r) => a + r.cost_list_usd, 0) / hs.length,
+        wall: hs.reduce((a, r) => a + r.active_wall_min, 0) / hs.length,
       };
-      out.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7" fill="${isGlm ? '#ffffff' : col}" stroke="${col}" stroke-width="${isGlm ? 2.8 : 1.5}" data-tip='${JSON.stringify(tipObj).replace(/'/g, "&#39;")}'/>`);
-      if (labelIds.has(r.run_id)) {
-        const shortMap = {
-          reasoning_low: "Low",
-          reasoning_high: "High",
-          reasoning_max: "Max",
-          continue_2: "Continue ×2",
-          restarts_2: "Restarts ×2",
-          swarm_notalk_4: "4 independent",
-          swarm_rogue_board_4: "4 on board",
-          subagents_4: "Subagents",
+    }
+
+    const keys = [
+      ["reasoning_low", "Low", "effort"],
+      ["reasoning_high", "High", "effort"],
+      ["reasoning_max", "Max", "effort"],
+      ["continue_2", "Continue ×2", "repeat"],
+      ["restarts_2", "Restarts ×2", "repeat"],
+      ["swarm_notalk_4", "4× Indep.", "parallel"],
+      ["subagents_4", "Subagents", "subagent"],
+    ];
+
+    const out = {};
+    for (const [m, label, group] of keys) {
+      const sps = [], tms = [], dls = [];
+      let nTot = 0;
+      for (const t of tasks) {
+        const rs = dsRuns.filter(r => r.task === t && r.method === m && (m === "reasoning_high" || isNat(r)));
+        if (!rs.length) continue;
+        nTot += rs.length;
+        const b = base[t];
+        sps.push(rs.reduce((a, r) => a + r.cost_list_usd / b.spend, 0) / rs.length);
+        tms.push(rs.reduce((a, r) => a + r.active_wall_min / b.wall, 0) / rs.length);
+        dls.push(rs.reduce((a, r) => a + (r.best_hidden - b.score), 0) / rs.length);
+      }
+      if (dls.length) {
+        out[m] = {
+          method: m, label, group, n: nTot, nTasks: dls.length,
+          spend: sps.reduce((a, b) => a + b, 0) / sps.length,
+          time: tms.reduce((a, b) => a + b, 0) / tms.length,
+          gain: dls.reduce((a, b) => a + b, 0) / dls.length,
         };
-        const tag = `${isGlm ? "GLM " : ""}${shortMap[r.method] || sName(r.method)} (${tm.shortTag})`;
-        const anchor = cx > W - 320 ? "end" : "start";
-        let lx = anchor === "end" ? cx - 10 : cx + 10;
-        let ly = cy + 5;
-        for (const p of placed) {
-          if (Math.abs(p.y - ly) < 19 && Math.abs(p.x - lx) < 175) ly = p.y + (cy >= p.y ? 20 : -20);
-        }
-        ly = Math.max(pad.t + 14, Math.min(H - pad.b - 8, ly));
-        placed.push({ x: lx, y: ly });
-        out.push(`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" fill="${col}" font-size="13.5" font-weight="600">${tag}</text>`);
       }
     }
-    svg.innerHTML = out.join("");
-    bindTooltips(svg);
+    return out;
   }
 
-  function renderAblations() {
-    const abMethods = [
-      "swarm_rogue_board_4",
-      "swarm_artifacts_only_4",
-      "swarm_phase_barrier_4",
-      "swarm_hetero_max_4",
-      "swarm_rogue_board_witness_4_102",
-      "swarm_rogue_board_rebase_4",
-      "swarm_elo_seeded_4",
-      "subagents_4",
+  function renderVectorDiagram() {
+    const svg = document.getElementById("vec-svg");
+    const vecs = computeVectors(scope);
+    const scopeNames = {
+      global: "across all three open-ended tasks",
+      vliw_kernel: "on the VLIW SIMD kernel compiler",
+      spectral_compress: "on lossless stream compression",
+      circuit_synth: "on Boolean & GF(2) circuit synthesis",
+    };
+    document.getElementById("vec-sub").textContent =
+      `Relative movement from a single high-reasoning pass (1× spend, 1× wait time) on DeepSeek V4.1 Flash ${scopeNames[scope]}. Hover any node for details.`;
+
+    const W = 840, H = 370;
+    const panelW = 355, panelH = 270;
+    const panels = [
+      { key: "spend", x0: 56, y0: 36, title: "Relative Spend (log)", ticks: [0.5, 1, 2, 4, 8], xMin: 0.45, xMax: 15.0 },
+      { key: "time", x0: 462, y0: 36, title: "Relative Wait Time (log)", ticks: [0.5, 1, 2, 4], xMin: 0.5, xMax: 4.4 },
     ];
-    const rows = DATA.wave2_runs
-      .filter(r => r.task === "vliw_kernel" && r.model === "ds/deepseek-flash" && isNatural(r) && abMethods.includes(r.method))
-      .sort((a, b) => b.best_hidden - a.best_hidden);
-    document.getElementById("ablation-tbody").innerHTML = rows.map(r => `<tr>
-      <td>${sName(r.method)}</td>
-      <td class="num"><strong>${r.best_hidden.toFixed(1)}</strong></td>
-      <td>${taskMetric("vliw_kernel", r).perfText}</td>
-      <td class="num">${fmtCost(r.cost_list_usd)}</td>
-      <td class="num">${fmtWall(r.active_wall_min)}</td>
-    </tr>`).join("");
+
+    const allG = Object.values(vecs).map(v => v.gain);
+    const yMin = Math.min(-8.5, Math.floor(Math.min(...allG) - 1.0));
+    const yMax = Math.max(6.8, Math.ceil(Math.max(...allG) + 1.4));
+
+    const COLORS = {
+      effort: "#475569",
+      repeat: "#2563eb",
+      parallel: "#059669",
+      board: "#dc2626",
+      subagent: "#0d9488",
+    };
+
+    let parts = [];
+    parts.push(`<defs>
+      <marker id="arr-repeat" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="#2563eb"/></marker>
+      <marker id="arr-parallel" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="#059669"/></marker>
+      <marker id="arr-board" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="#dc2626"/></marker>
+      <marker id="arr-subagent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="#0d9488"/></marker>
+    </defs>`);
+
+    for (const p of panels) {
+      const sx = v => p.x0 + ((Math.log(Math.max(p.xMin, Math.min(p.xMax, v))) - Math.log(p.xMin)) / (Math.log(p.xMax) - Math.log(p.xMin))) * panelW;
+      const sy = v => p.y0 + (1 - (v - yMin) / (yMax - yMin)) * panelH;
+
+      // Panel title
+      parts.push(`<text x="${p.x0 + panelW / 2}" y="20" text-anchor="middle" fill="#111827" font-size="15.5" font-weight="700">${p.title}</text>`);
+
+      // Subtle grid + y=0 baseline
+      const y0Px = sy(0);
+      parts.push(`<line x1="${p.x0}" y1="${y0Px}" x2="${p.x0 + panelW}" y2="${y0Px}" stroke="#e5e7eb" stroke-width="1.2" stroke-dasharray="4,4"/>`);
+      const x1Px = sx(1);
+      parts.push(`<line x1="${x1Px}" y1="${p.y0}" x2="${x1Px}" y2="${p.y0 + panelH}" stroke="#f1f5f9" stroke-width="1.2"/>`);
+
+      // Clean axes (L-shaped like the sketch!)
+      parts.push(`<line x1="${p.x0}" y1="${p.y0 + panelH}" x2="${p.x0 + panelW}" y2="${p.y0 + panelH}" stroke="#374151" stroke-width="1.6"/>`);
+      parts.push(`<line x1="${p.x0}" y1="${p.y0}" x2="${p.x0}" y2="${p.y0 + panelH}" stroke="#374151" stroke-width="1.6"/>`);
+
+      // X ticks
+      for (const tv of p.ticks) {
+        const tx = sx(tv);
+        parts.push(`<line x1="${tx}" y1="${p.y0 + panelH}" x2="${tx}" y2="${p.y0 + panelH + 5}" stroke="#374151" stroke-width="1.2"/>`);
+        parts.push(`<text x="${tx}" y="${p.y0 + panelH + 22}" text-anchor="middle" fill="#4b5563" font-size="14">${tv}×</text>`);
+      }
+      // Y ticks on left panel only (shared Y!)
+      if (p.key === "spend") {
+        const yTicks = [yMin, 0, Math.round(yMax / 2), yMax].filter((v, i, a) => a.indexOf(v) === i);
+        for (const yt of yTicks) {
+          const ty = sy(yt);
+          const lbl = yt > 0 ? `+${yt}` : String(yt);
+          parts.push(`<text x="${p.x0 - 10}" y="${ty + 5}" text-anchor="end" fill="#6b7280" font-size="14">${lbl}</text>`);
+        }
+        parts.push(`<text transform="translate(18, ${p.y0 + panelH / 2}) rotate(-90)" text-anchor="middle" fill="#374151" font-size="14.5" font-weight="600">Performance vs. High</text>`);
+      } else {
+        parts.push(`<text x="${p.x0 - 10}" y="${y0Px + 5}" text-anchor="end" fill="#9ca3af" font-size="13.5">0</text>`);
+      }
+
+      // Dashed Effort Spine: Low -> High -> Max
+      const spine = ["reasoning_low", "reasoning_high", "reasoning_max"].map(k => vecs[k]).filter(Boolean);
+      if (spine.length >= 2) {
+        const d = spine.map((v, i) => `${i === 0 ? "M" : "L"}${sx(v[p.key]).toFixed(1)},${sy(v.gain).toFixed(1)}`).join(" ");
+        parts.push(`<path d="${d}" fill="none" stroke="#64748b" stroke-width="2.6" stroke-dasharray="6,5" stroke-linecap="round"/>`);
+      }
+
+      // Arrows from High to each scaling method!
+      const origin = vecs["reasoning_high"];
+      const ox = sx(origin[p.key]), oy = sy(origin.gain);
+      const arrowMethods = ["continue_2", "restarts_2", "swarm_notalk_4", "subagents_4"];
+      for (const mk of arrowMethods) {
+        const v = vecs[mk];
+        if (!v) continue;
+        const tx = sx(v[p.key]), ty = sy(v.gain);
+        const dx = tx - ox, dy = ty - oy;
+        const len = Math.hypot(dx, dy);
+        if (len > 10) {
+          const shrink = 8;
+          const x2 = ox + dx * ((len - shrink) / len);
+          const y2 = oy + dy * ((len - shrink) / len);
+          const col = COLORS[v.group];
+          parts.push(`<line x1="${ox.toFixed(1)}" y1="${oy.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="2.6" marker-end="url(#arr-${v.group})" opacity="0.88"/>`);
+        }
+      }
+
+      // Plot nodes + clean non-overlapping >=14px labels
+      const placed = [];
+      const orderNodes = ["reasoning_low", "reasoning_high", "reasoning_max", "continue_2", "restarts_2", "swarm_notalk_4", "subagents_4"];
+      for (const mk of orderNodes) {
+        const v = vecs[mk];
+        if (!v) continue;
+        const cx = sx(v[p.key]), cy = sy(v.gain);
+        const col = COLORS[v.group];
+        const tipObj = {
+          title: `${v.label}${scope === "global" ? ` (${v.nTasks}/3 tasks, n=${v.n})` : ` (n=${v.n})`}`,
+          body: `Spend: ${v.spend.toFixed(1)}× High · Wait: ${v.time.toFixed(1)}× High · Gain: ${v.gain >= 0 ? "+" : ""}${v.gain.toFixed(1)} pts`,
+        };
+        parts.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${mk === 'reasoning_high' ? 6.5 : 5.5}" fill="${mk === 'reasoning_high' ? '#111827' : col}" stroke="#ffffff" stroke-width="1.8" data-tip='${JSON.stringify(tipObj).replace(/'/g, "&#39;")}'/>`);
+
+        // Clean panel-aware offsets with zero line/label collisions
+        let dx = 10, dy = 5, anchor = "start";
+        if (mk === "reasoning_low") { dx = 10; dy = 4; }
+        else if (mk === "reasoning_high") { dx = -10; dy = -8; anchor = "end"; }
+        else if (mk === "reasoning_max") { dx = 9; dy = 16; }
+        else if (mk === "continue_2") { dx = (p.key === "spend" ? -10 : 10); dy = (p.key === "spend" ? -10 : -8); anchor = (p.key === "spend" ? "end" : "start"); }
+        else if (mk === "restarts_2") { dx = 8; dy = 17; }
+        else if (mk === "swarm_notalk_4") { dx = (p.key === "spend" ? 10 : -10); dy = (p.key === "spend" ? 5 : -8); anchor = (p.key === "spend" ? "start" : "end"); }
+        else if (mk === "subagents_4") { dx = -10; dy = -11; anchor = "end"; }
+
+        let lx = cx + dx, ly = cy + dy;
+        if (anchor === "start" && lx > p.x0 + panelW - 35) { anchor = "end"; lx = cx - 10; }
+        if (anchor === "end" && lx < p.x0 + 68) { anchor = "start"; lx = cx + 10; }
+        for (const q of placed) {
+          if (Math.abs(q.y - ly) < 18 && Math.abs(q.x - lx) < 92) {
+            ly = q.y + (ly >= q.y ? 19 : -19);
+          }
+        }
+        ly = Math.max(p.y0 + 13, Math.min(p.y0 + panelH - 8, ly));
+        placed.push({ x: lx, y: ly });
+        parts.push(`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" fill="${mk === 'reasoning_high' ? '#111827' : col}" font-size="14" font-weight="600">${v.label}</text>`);
+      }
+
+      parts.push(`<text x="${p.x0 + panelW / 2}" y="${H - 12}" text-anchor="middle" fill="#6b7280" font-size="13.5">${p.key === "spend" ? "1× = single high-reasoning pass" : "parallel runs finish faster than serial repeats"}</text>`);
+    }
+
+    svg.innerHTML = parts.join("");
+    bindTips(svg);
   }
 
-  function renderTable() {
-    const tf = document.getElementById("f-task").value;
-    const mf = document.getElementById("f-model").value;
-    const q = document.getElementById("f-q").value.trim().toLowerCase();
-    let rows = DATA.wave2_runs.filter(r =>
-      isNatural(r) &&
-      (tf === "all" || r.task === tf) &&
-      (mf === "all" || r.model === mf) &&
-      (!q || sName(r.method).toLowerCase().includes(q) || (r.physical || "").toLowerCase().includes(q))
-    );
-    rows.sort((a, b) => {
-      const av = a[sortSt.k], bv = b[sortSt.k];
-      if (typeof av === "number" && typeof bv === "number") return (av - bv) * sortSt.d;
-      return String(av).localeCompare(String(bv)) * sortSt.d;
+  function renderCoordinationPlot() {
+    const svg = document.getElementById("coord-svg");
+    const W = 840, H = 315;
+    const tasks = [
+      { id: "vliw_kernel", title: "VLIW Compiler", sub: "score (103 = 1,791c)", min: 96, max: 104, ticks: [97, 99, 101, 103] },
+      { id: "spectral_compress", title: "Lossless Compression", sub: "% smaller than lzma -6", min: 47.5, max: 52.0, ticks: [48, 49, 50, 51, 52], scale: 0.5 },
+      { id: "circuit_synth", title: "Circuit Synthesis", sub: "gate-reduction score", min: 74, max: 84, ticks: [75, 78, 81, 84] },
+    ];
+    const methods = [
+      ["swarm_notalk_4", "4× Independent", "#111827"],
+      ["swarm_rogue_board_4", "4× Shared board", "#dc2626"],
+      ["swarm_artifacts_only_4", "Code-only board", "#9333ea"],
+      ["swarm_phase_barrier_4", "Isolated → Synth", "#15803d"],
+      ["subagents_4", "Subagents (×4)", "#0d9488"],
+    ];
+
+    const labelW = 148, gap = 28;
+    const pw = (W - labelW - 24 - gap * 2) / 3;
+    const y0 = 46, rowH = 44;
+    let parts = [];
+
+    // Row labels on left
+    methods.forEach(([m, lbl, col], ri) => {
+      const cy = y0 + ri * rowH + rowH / 2;
+      parts.push(`<text x="${labelW - 12}" y="${cy + 5}" text-anchor="end" fill="#1f2937" font-size="14" font-weight="600">${lbl}</text>`);
     });
-    document.getElementById("f-count").textContent = `${rows.length} natural-stopping runs`;
-    document.getElementById("run-tbody").innerHTML = rows.map(r => `<tr>
-      <td>${TASK_NAMES[r.task] || r.task}</td>
-      <td>${mName(r.model)}</td>
-      <td>${sName(r.method)}</td>
-      <td class="num"><strong>${r.best_hidden.toFixed(1)}</strong></td>
-      <td style="font-size:0.84rem;color:var(--muted)">${taskMetric(r.task, r).perfText}</td>
-      <td class="num">${fmtCost(r.cost_list_usd)}</td>
-      <td class="num">$${r.cost_actual_usd.toFixed(2)}</td>
-      <td class="num">${fmtWall(r.active_wall_min)}</td>
-    </tr>`).join("");
+
+    tasks.forEach((t, ti) => {
+      const x0 = labelW + ti * (pw + gap);
+      const sx = v => x0 + ((v - t.min) / (t.max - t.min)) * pw;
+      const sc = t.scale || 1.0;
+
+      parts.push(`<text x="${x0 + pw / 2}" y="20" text-anchor="middle" fill="#111827" font-size="14.5" font-weight="700">${t.title}</text>`);
+      parts.push(`<text x="${x0 + pw / 2}" y="37" text-anchor="middle" fill="#6b7280" font-size="13">${t.sub}</text>`);
+
+      for (const tv of t.ticks) {
+        const tx = sx(tv);
+        parts.push(`<line x1="${tx}" y1="${y0}" x2="${tx}" y2="${y0 + methods.length * rowH}" stroke="#f3f4f6" stroke-width="1"/>`);
+        parts.push(`<text x="${tx}" y="${y0 + methods.length * rowH + 20}" text-anchor="middle" fill="#6b7280" font-size="13.5">${t.scale ? tv + "%" : tv}</text>`);
+      }
+      parts.push(`<line x1="${x0}" y1="${y0 + methods.length * rowH}" x2="${x0 + pw}" y2="${y0 + methods.length * rowH}" stroke="#d1d5db" stroke-width="1.2"/>`);
+
+      methods.forEach(([m, lbl, col], ri) => {
+        const cy = y0 + ri * rowH + rowH / 2;
+        if (ri % 2 === 1) parts.push(`<rect x="${x0}" y="${cy - rowH / 2}" width="${pw}" height="${rowH}" fill="#fafafa"/>`);
+
+        for (const mod of ["ds/deepseek-flash", "zai/glm-5.4"]) {
+          const rs = DATA.wave2_runs.filter(r => r.task === t.id && r.method === m && r.model === mod && isNat(r) && r.best_hidden > 10);
+          if (!rs.length) continue;
+          const isGlm = mod === "zai/glm-5.4";
+          const xs = rs.map(r => sx(r.best_hidden * sc));
+          if (xs.length > 1) {
+            parts.push(`<line x1="${Math.min(...xs)}" y1="${cy}" x2="${Math.max(...xs)}" y2="${cy}" stroke="${col}" stroke-width="3" opacity="0.38"/>`);
+          }
+          rs.forEach((r, idx) => {
+            const val = r.best_hidden * sc;
+            const dy = isGlm ? 7 : 0;
+            const tipObj = {
+              title: `${lbl} · ${isGlm ? "GLM-5.4" : "DeepSeek"}${rs.length > 1 ? ` (Run ${idx + 1}/${rs.length})` : ""}`,
+              body: `${t.scale ? val.toFixed(1) + "% smaller than lzma -6" : "Held-out " + val.toFixed(1)} · List $${r.cost_list_usd.toFixed(2)} · Wait ${Math.round(r.active_wall_min)}m`,
+            };
+            parts.push(`<circle cx="${sx(val).toFixed(1)}" cy="${(cy + dy).toFixed(1)}" r="6.5" fill="${isGlm ? '#ffffff' : col}" stroke="${col}" stroke-width="${isGlm ? 2.6 : 1.5}" data-tip='${JSON.stringify(tipObj).replace(/'/g, "&#39;")}'/>`);
+          });
+        }
+      });
+    });
+
+    parts.push(`<text x="${W - 10}" y="${H - 6}" text-anchor="end" fill="#6b7280" font-size="13">Solid dots = DeepSeek V4.1 Flash · Outlined dots = GLM-5.4</text>`);
+    svg.innerHTML = parts.join("");
+    bindTips(svg);
   }
 
   fetch("data/benchmark_summary.json")
     .then(r => r.json())
     .then(d => {
       DATA = d;
-      const natCount = d.wave2_runs.filter(isNatural).length;
-      document.getElementById("meta-line").textContent =
-        `${natCount} natural runs (+ ${d.n_wave1_runs} pilot) · $${d.total_list_equivalent_usd.toFixed(0)} list ($${d.total_actual_spend_usd.toFixed(2)} discounted)`;
-      document.querySelectorAll("#task-tabs button").forEach(b => {
+      const natCount = d.wave2_runs.filter(isNat).length;
+      document.getElementById("meta-summary").textContent = `${natCount} uncapped runs · 4 offline tasks · 2 models`;
+      document.getElementById("foot-meta").textContent = `Live snapshot: ${natCount} completed runs (+ ${d.n_wave1_runs} pilot).`;
+      document.querySelectorAll("#vec-tabs button").forEach(b => {
         b.onclick = () => {
-          document.querySelectorAll("#task-tabs button").forEach(x => x.classList.remove("active"));
+          document.querySelectorAll("#vec-tabs button").forEach(x => x.classList.remove("active"));
           b.classList.add("active");
-          curTask = b.dataset.task;
-          renderDotPlot();
-          renderScatter();
+          scope = b.dataset.scope;
+          renderVectorDiagram();
         };
       });
-      document.querySelectorAll("#axis-tabs button").forEach(b => {
-        b.onclick = () => {
-          document.querySelectorAll("#axis-tabs button").forEach(x => x.classList.remove("active"));
-          b.classList.add("active");
-          curAxis = b.dataset.axis;
-          renderScatter();
-        };
-      });
-      ["f-task", "f-model"].forEach(id => document.getElementById(id).onchange = renderTable);
-      document.getElementById("f-q").oninput = renderTable;
-      document.querySelectorAll("#run-tbl th.sortable").forEach(th => {
-        th.onclick = () => {
-          const k = th.dataset.k;
-          if (sortSt.k === k) sortSt.d *= -1;
-          else { sortSt.k = k; sortSt.d = (k === "task" || k === "model" || k === "method") ? 1 : -1; }
-          renderTable();
-        };
-      });
-      renderDotPlot();
-      renderScatter();
-      renderAblations();
-      renderTable();
+      renderVectorDiagram();
+      renderCoordinationPlot();
     });
 })();
 </script>
