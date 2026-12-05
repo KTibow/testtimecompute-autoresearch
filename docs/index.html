@@ -314,7 +314,7 @@
       </p>
     </div>
     <aside class="margin-note">
-      <strong>Reading the map.</strong> Zero turn caps — runs stop naturally. Spend uses official list prices; crosshairs show moderated <code>&plusmn;1 SE</code> (shrunk toward each task's pooled within-cell variance so <code>n = 2</code> cells don't fake zero error); hollow circles mark <code>n = 1</code> prototypes. A fourth SQL engine control saturated at <code>107.0/107.0</code> and is held out.
+      <strong>Reading the map.</strong> Zero turn caps — runs stop naturally. Spend uses official list prices; crosshairs show the <code>5th&ndash;95th</code> empirical posterior of each cell mean (Dirichlet-Process residual model learned from all runs on that task); hollow circles mark <code>n = 1</code> prototypes. A fourth SQL engine control saturated at <code>107.0/107.0</code> and is held out.
     </aside>
   </div>
 
@@ -556,50 +556,100 @@ function physVal(t, r) {
   return r.best_hidden;
 }
 
+// Seeded nonparametric Dirichlet-Process residual posterior (exact empirical shape, zero Gaussian assumption, zero location bias)
+function mkRng(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return (s + 0.5) / 4294967296; };
+}
+function rgamma(shape, rng) {
+  if (shape < 1) return rgamma(shape + 1, rng) * (rng() ** (1 / shape));
+  const d = shape - 1 / 3, c = 1 / Math.sqrt(9 * d);
+  while (true) {
+    const u1 = rng(), u2 = rng();
+    const x = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    const v = (1 + c * x) ** 3;
+    if (v <= 0) continue;
+    const u = rng();
+    if (u < 1 - 0.0331 * x * x * x * x || Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v;
+  }
+}
+function dpDraws(vals, resids, seed, alpha = 2.0, nDraws = 400) {
+  const n = vals.length, mu = mean(vals);
+  if (!n) return new Float64Array(nDraws).fill(0);
+  const M = resids.length;
+  if (!M) return new Float64Array(nDraws).fill(mu);
+  const rng = mkRng(seed);
+  const z = new Float64Array(M + n), a = new Float64Array(M + n);
+  const scale = n / (alpha + n);
+  for (let i = 0; i < M; i++) { z[i] = mu + resids[i]; a[i] = (alpha / M) * scale; }
+  for (let i = 0; i < n; i++) { z[M + i] = vals[i]; a[M + i] = scale; }
+  const out = new Float64Array(nDraws);
+  for (let k = 0; k < nDraws; k++) {
+    let ws = 0, acc = 0;
+    for (let j = 0; j < M + n; j++) {
+      const g = rgamma(a[j], rng);
+      ws += g; acc += g * z[j];
+    }
+    out[k] = ws > 0 ? acc / ws : mu;
+  }
+  return out;
+}
+function q5_50_95(arr) {
+  const s = Array.from(arr).sort((a, b) => a - b);
+  const at = q => s[Math.max(0, Math.min(s.length - 1, Math.floor(q * s.length)))];
+  return [at(0.05), at(0.50), at(0.95)];
+}
+
+const _geoCache = new Map();
 function buildGeo(labKey, taskKey) {
+  const ck = `${labKey}:${taskKey}`;
+  if (_geoCache.has(ck)) return _geoCache.get(ck);
   const runs = W2.filter(r => LABS[labKey].test(r) && nat(r) && r.best_hidden > 40 && !r.method.includes('witness'));
   const tasks = taskKey === 'all' ? CORE : [taskKey];
-  // Empirical-Bayes pooled within-cell variance per task (d0 = 3 pseudo-df) so n=2 cells never collapse to fake SE=0
-  const d0 = 3;
-  const pooledVar = (t, fn, fallback) => {
+  // Collect empirical within-cell residuals across all n>=2 cells on each task (falls back to DeepSeek task residuals for n=1 labs)
+  const poolRuns = labKey === 'deepseek' ? runs : W2.filter(r => LABS.deepseek.test(r) && nat(r) && r.best_hidden > 40 && !r.method.includes('witness'));
+  const buildResids = (t, fn) => {
     const byM = {};
-    runs.filter(r => r.task === t).forEach(r => { (byM[r.method] ||= []).push(fn(r)); });
-    let ss = 0, df = 0;
+    poolRuns.filter(r => r.task === t).forEach(r => { (byM[r.method] ||= []).push(fn(r)); });
+    const out = [];
     Object.values(byM).forEach(vs => {
-      if (vs.length >= 2) { const mu = mean(vs); ss += vs.reduce((s, v) => s + (v - mu) ** 2, 0); df += vs.length - 1; }
+      if (vs.length >= 2) {
+        const mu = mean(vs), sc = Math.sqrt(vs.length / (vs.length - 1));
+        vs.forEach(v => out.push((v - mu) * sc));
+      }
     });
-    return df >= 3 ? ss / df : fallback;
+    return out;
   };
-  const prior = {};
+  const resids = {};
   tasks.forEach(t => {
-    prior[t] = {
-      hVar: pooledVar(t, r => r.best_hidden, 6.0),
-      pVar: pooledVar(t, r => physVal(t, r), t === 'vliw_kernel' ? 12.0 : 4.0),
-      cVar: pooledVar(t, r => Math.log(Math.max(1e-4, r.cost_list_usd)), 0.16),
-      wVar: pooledVar(t, r => Math.log(Math.max(0.1, r.active_wall_min)), 0.16),
+    resids[t] = {
+      h: buildResids(t, r => r.best_hidden),
+      p: buildResids(t, r => physVal(t, r)),
+      c: buildResids(t, r => Math.log(Math.max(1e-4, r.cost_list_usd))),
+      w: buildResids(t, r => Math.log(Math.max(0.1, r.active_wall_min))),
     };
   });
-  const modSe = (arr, pVar) => {
-    const n = arr.length;
-    if (n < 2) return 0; // keep n=1 cleanly marked by hollow ring instead of giant whiskers
-    const mu = mean(arr);
-    const s2 = arr.reduce((s, v) => s + (v - mu) ** 2, 0) / (n - 1);
-    const s2Mod = (d0 * pVar + (n - 1) * s2) / (d0 + n - 1);
-    return Math.sqrt(s2Mod / n);
-  };
+  let seedCtr = 101;
   const cell = (t, m) => {
     const rs = runs.filter(r => r.task === t && r.method === m);
     if (!rs.length) return null;
     const hs = rs.map(r => r.best_hidden);
     const ps = rs.map(r => physVal(t, r));
-    const cs = rs.map(r => Math.max(1e-4, r.cost_list_usd));
-    const ws = rs.map(r => Math.max(0.1, r.active_wall_min));
-    const pr = prior[t];
+    const lcs = rs.map(r => Math.log(Math.max(1e-4, r.cost_list_usd)));
+    const lws = rs.map(r => Math.log(Math.max(0.1, r.active_wall_min)));
+    const R = resids[t];
+    const hDr = dpDraws(hs, R.h, seedCtr += 13);
+    const pDr = dpDraws(ps, R.p, seedCtr += 13);
+    const cDr = dpDraws(lcs, R.c, seedCtr += 13);
+    const wDr = dpDraws(lws, R.w, seedCtr += 13);
+    const [pLo, p50, pHi] = q5_50_95(pDr);
+    const [cLo, c50, cHi] = q5_50_95(cDr);
+    const [wLo, w50, wHi] = q5_50_95(wDr);
     return {
-      h: mean(hs), hSe: modSe(hs, pr.hVar),
-      phys: mean(ps), physSe: modSe(ps, pr.pVar), physVals: [...ps].sort((a, b) => a - b),
-      c: gmean(cs), cLogSe: modSe(cs.map(Math.log), pr.cVar),
-      w: gmean(ws), wLogSe: modSe(ws.map(Math.log), pr.wVar),
+      h: mean(hs), hDr,
+      phys: mean(ps), physLo: pLo, phys50: p50, physHi: pHi, physVals: [...ps].sort((a, b) => a - b),
+      c: Math.exp(mean(lcs)), cDr, cLo: Math.exp(cLo), cHi: Math.exp(cHi),
+      w: Math.exp(mean(lws)), wDr, wLo: Math.exp(wLo), wHi: Math.exp(wHi),
       n: rs.length,
     };
   };
@@ -612,23 +662,40 @@ function buildGeo(labKey, taskKey) {
     if (!per.length) return null;
     if (!isSingle && per.length < used.length && (nd.id === 'I8' || nd.id === 'B8' || nd.id === 'S2')) return null;
     const one = isSingle ? per[0].c : null;
-    const pool = fn => Math.sqrt(per.reduce((s, x) => s + fn(x.c) ** 2, 0)) / per.length;
+    const K = per[0].c.hDr.length, P = per.length;
+    const dhDr = new Float64Array(K), lcDr = new Float64Array(K), lwDr = new Float64Array(K);
+    for (let k = 0; k < K; k++) {
+      let sh = 0, sc = 0, sw = 0;
+      for (let i = 0; i < P; i++) {
+        const x = per[i], b = base[x.t];
+        sh += x.c.hDr[k] - b.h;
+        sc += x.c.cDr[k] - Math.log(b.c);
+        sw += x.c.wDr[k] - Math.log(b.w);
+      }
+      dhDr[k] = sh / P; lcDr[k] = sc / P; lwDr[k] = sw / P;
+    }
+    const [dhLo, , dhHi] = q5_50_95(dhDr);
+    const [crLo, , crHi] = q5_50_95(lcDr);
+    const [wrLo, , wrHi] = q5_50_95(lwDr);
     return {
       ...nd, per,
       dh: mean(per.map(x => x.c.h - base[x.t].h)),
-      dhSe: pool(c => c.hSe),
+      dhLo, dhHi,
       cr: gmean(per.map(x => x.c.c / base[x.t].c)),
+      crLo: Math.exp(crLo), crHi: Math.exp(crHi),
       wr: gmean(per.map(x => x.c.w / base[x.t].w)),
-      cLogSe: pool(c => c.cLogSe),
-      wLogSe: pool(c => c.wLogSe),
-      absC: one ? one.c : null, absW: one ? one.w : null,
-      absY: one ? one.phys : null, absYSe: one ? one.physSe : 0,
+      wrLo: Math.exp(wrLo), wrHi: Math.exp(wrHi),
+      absC: one ? one.c : null, absCLo: one ? one.cLo : null, absCHi: one ? one.cHi : null,
+      absW: one ? one.w : null, absWLo: one ? one.wLo : null, absWHi: one ? one.wHi : null,
+      absY: one ? one.phys : null, absYLo: one ? one.physLo : null, absYHi: one ? one.physHi : null,
       n: per.reduce((s, x) => s + x.c.n, 0),
       proto: per.every(x => x.c.n === 1),
       partial: per.length < used.length,
     };
   }).filter(Boolean);
-  return { nodes, base, used, isSingle };
+  const res = { nodes, base, used, isSingle };
+  _geoCache.set(ck, res);
+  return res;
 }
 
 const QS = new URLSearchParams(location.search);
@@ -651,13 +718,15 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': panelTitle }, host);
   const abs = g.isSingle;
   const xKey = abs ? (mode === 'cost' ? 'absC' : 'absW') : (mode === 'cost' ? 'cr' : 'wr');
-  const xErr = n => mode === 'cost' ? n.cLogSe : n.wLogSe;
+  const xLo = n => abs ? (mode === 'cost' ? n.absCLo : n.absWLo) : (mode === 'cost' ? n.crLo : n.wrLo);
+  const xHi = n => abs ? (mode === 'cost' ? n.absCHi : n.absWHi) : (mode === 'cost' ? n.crHi : n.wrHi);
   const yVal = n => abs ? n.absY : n.dh;
-  const yErr = n => abs ? n.absYSe : n.dhSe;
-  const xsLo = g.nodes.filter(n => n[xKey] > 0).map(n => n[xKey] * Math.exp(-xErr(n)));
-  const xsHi = g.nodes.filter(n => n[xKey] > 0).map(n => n[xKey] * Math.exp(xErr(n)));
-  const lo = abs ? Math.min(...xsLo) / 1.35 : Math.min(0.65, Math.min(...xsLo) / 1.2);
-  const hi = abs ? Math.max(...xsHi) * 1.4 : Math.max(4.5, Math.max(...xsHi) * 1.32);
+  const yLo = n => abs ? n.absYLo : n.dhLo;
+  const yHi = n => abs ? n.absYHi : n.dhHi;
+  const xsLo = g.nodes.filter(n => n[xKey] > 0).map(n => n.proto ? n[xKey] : Math.min(n[xKey], xLo(n)));
+  const xsHi = g.nodes.filter(n => n[xKey] > 0).map(n => n.proto ? n[xKey] : Math.max(n[xKey], xHi(n)));
+  const lo = abs ? Math.min(...xsLo) / 1.3 : Math.min(0.65, Math.min(...xsLo) / 1.18);
+  const hi = abs ? Math.max(...xsHi) * 1.35 : Math.max(4.5, Math.max(...xsHi) * 1.28);
   const x0 = Math.log2(lo), x1 = Math.log2(hi);
   const X = v => m.l + (Math.log2(v) - x0) / (x1 - x0) * (W - m.l - m.r);
   const Y = v => m.t + (yDom[1] - v) / (yDom[1] - yDom[0]) * (H - m.t - m.b);
@@ -765,17 +834,17 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
   g.nodes.forEach(n => {
     const [cx, cy] = P(n), fv = FAM[n.fam];
     const itemCls = n.id === 'H' ? 'geo-item geo-anchor' : 'geo-item';
-    const yerr = yErr(n), xerr = xErr(n);
-    if (yerr > 0.05) {
-      const y1 = Math.max(m.t, Y(yVal(n) + yerr)), y2 = Math.min(H - m.b, Y(yVal(n) - yerr));
-      el('line', { x1: cx, x2: cx, y1, y2, style: `stroke:${fv.col}`, 'stroke-width': 1.4, opacity: 0.4, class: itemCls, 'data-fam': n.fam }, svg);
-      segs.push({ x1: cx, y1, x2: cx, y2, w: 12 });
-    }
-    if (xerr > 0.02) {
-      const xv = n[xKey];
-      const x1p = Math.max(m.l, X(xv * Math.exp(-xerr))), x2p = Math.min(W - m.r, X(xv * Math.exp(xerr)));
-      el('line', { x1: x1p, x2: x2p, y1: cy, y2: cy, style: `stroke:${fv.col}`, 'stroke-width': 1.4, opacity: 0.4, class: itemCls, 'data-fam': n.fam }, svg);
-      segs.push({ x1: x1p, y1: cy, x2: x2p, y2: cy, w: 12 });
+    if (!n.proto) {
+      const y1 = Math.max(m.t, Y(yHi(n))), y2 = Math.min(H - m.b, Y(yLo(n)));
+      if (y2 - y1 > 2) {
+        el('line', { x1: cx, x2: cx, y1, y2, style: `stroke:${fv.col}`, 'stroke-width': 1.4, opacity: 0.42, class: itemCls, 'data-fam': n.fam }, svg);
+        segs.push({ x1: cx, y1, x2: cx, y2, w: 12 });
+      }
+      const x1p = Math.max(m.l, X(Math.max(lo, xLo(n)))), x2p = Math.min(W - m.r, X(Math.min(hi, xHi(n))));
+      if (x2p - x1p > 2) {
+        el('line', { x1: x1p, x2: x2p, y1: cy, y2: cy, style: `stroke:${fv.col}`, 'stroke-width': 1.4, opacity: 0.42, class: itemCls, 'data-fam': n.fam }, svg);
+        segs.push({ x1: x1p, y1: cy, x2: x2p, y2: cy, w: 12 });
+      }
     }
     const grp = el('g', { class: itemCls, 'data-fam': n.fam }, svg);
     el('circle', { cx, cy, r: 12, fill: 'transparent' }, grp);
@@ -790,10 +859,10 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
     bindTip(grp, () => {
       const rows = n.per.map(x => `<tr><td>${TSHORT[x.t]}</td><td>${x.c.h.toFixed(1)}</td><td>${usd(x.c.c)}</td><td>${mins(x.c.w)}</td><td>n=${x.c.n}</td></tr>`).join('');
       const slC = n.cr > 1.05 ? ` · ${sgn(n.dh / Math.log2(n.cr))}/2× spend` : '';
-      const rawLine = abs && n.per[0]?.c.physVals?.length >= 2
-        ? `<div style="margin-top:4px;font:10.5px var(--mono);color:#94a3b8">runs: ${n.per[0].c.physVals.map(v => v.toFixed(1)).join(', ')}</div>`
-        : '';
-      return `<div class="t">${n.name}</div><div class="s">${sgn(n.dh)} pts · ${fx(n.cr)} spend · ${fx(n.wr)} wait${slC}</div><table>${rows}</table>${rawLine}`;
+      const rangeLine = abs
+        ? `<div style="margin-top:3px;font:10.5px var(--mono);color:#94a3b8">5–95% posterior: ${n.absYLo.toFixed(1)}–${n.absYHi.toFixed(1)}${n.per[0]?.c.physVals?.length >= 2 ? ` · runs: ${n.per[0].c.physVals.map(v => v.toFixed(1)).join(', ')}` : ''}</div>`
+        : `<div style="margin-top:3px;font:10.5px var(--mono);color:#94a3b8">5–95% posterior: ${sgn(n.dhLo)} to ${sgn(n.dhHi)} pts</div>`;
+      return `<div class="t">${n.name}</div><div class="s">${sgn(n.dh)} pts · ${fx(n.cr)} spend · ${fx(n.wr)} wait${slC}</div><table>${rows}</table>${rangeLine}`;
     });
     if (n.id !== 'H') {
       grp.addEventListener('mouseenter', () => setFocus(n.fam));
@@ -896,7 +965,7 @@ function drawRates(g) {
 }
 
 function drawGeo() {
-  const g = buildGeo(state.lab, state.task);
+  const g = { ...buildGeo(state.lab, state.task) };
   g.nodes = g.nodes.filter(n => state.variants || !n.variant);
   if (!g.nodes.length) {
     $('#geo-cost').innerHTML = '<p style="padding:40px 8px;color:var(--muted)">No natural high-effort baseline for this model &amp; task yet.</p>';
@@ -905,10 +974,8 @@ function drawGeo() {
     return;
   }
   const abs = g.isSingle, t = state.task;
-  const ys = g.nodes.map(n => abs ? n.absY : n.dh);
-  const errs = g.nodes.map(n => abs ? n.absYSe : n.dhSe);
-  const yMinRaw = Math.min(...ys.map((y, i) => y - errs[i]));
-  const yMaxRaw = Math.max(...ys.map((y, i) => y + errs[i]));
+  const yMinRaw = Math.min(...g.nodes.map(n => n.proto ? (abs ? n.absY : n.dh) : (abs ? n.absYLo : n.dhLo)));
+  const yMaxRaw = Math.max(...g.nodes.map(n => n.proto ? (abs ? n.absY : n.dh) : (abs ? n.absYHi : n.dhHi)));
   const span = Math.max(2, yMaxRaw - yMinRaw);
   const yDom = abs
     ? [Math.floor(yMinRaw - span * 0.14), Math.ceil(yMaxRaw + span * 0.18)]
