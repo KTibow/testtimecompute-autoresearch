@@ -99,10 +99,14 @@ def main() -> None:
                 groups[group].append(("done", s["best_hidden_score"], s["wall_time_s"] / 60))
             else:
                 all_done = False
-                idle = (now - ev_path.stat().st_mtime) / 60
+                # Stall = no transcript activity (LLM or tool calls). Long turns legitimately go many minutes
+                # between checkpoints, so checkpoint gaps are not alerts.
+                tr = d / "transcript.jsonl"
+                act = tr.stat().st_mtime if tr.exists() else ev_path.stat().st_mtime
+                idle = (now - act) / 60
                 if idle > args.stall_min:
                     alert(f"stall:{d.name}:{int(idle // args.stall_min)}",
-                          f"{short} no new checkpoint for {idle:.0f} min (last {e['wall_time_s']/60:.0f}min, hid={e['best_hidden_so_far']:.1f})")
+                          f"{short} no LLM/tool activity for {idle:.0f} min (hid so far {e['best_hidden_so_far']:.1f})")
                 groups[group].append(("run", e["best_hidden_so_far"], e["wall_time_s"] / 60))
 
         for lp in args.logs:
