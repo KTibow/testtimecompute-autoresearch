@@ -146,3 +146,15 @@ class ReverseEngineerV2Task(ReverseEngineerTask):
     items = ITEMS2
     public_seed = 4321
     hidden_seed = 56789
+
+
+class ReverseEngineerV2CompleteTask(ReverseEngineerV2Task):
+    """Prompt A/B for v2: identical files, plus one sentence asking for a real attempt on every function."""
+
+    name = "reverse_engineer_v2c"
+
+    def prompt(self) -> str:
+        return super().prompt() + (
+            f"\nAll {len(self.items)} functions count equally. Before you stop, every function should have a real "
+            "implementation attempt: revisit any you skipped or left as stubs, including ones that looked hard at first."
+        )
