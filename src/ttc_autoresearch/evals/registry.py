@@ -42,6 +42,10 @@ OPTIONAL_TASKS: dict[str, tuple[str, str]] = {
     "scheme_interp": ("ttc_autoresearch.evals.scheme_interp", "SchemeInterpTask"),
     "data_analysis": ("ttc_autoresearch.evals.data_analysis", "DataAnalysisTask"),
     "jq_full": ("ttc_autoresearch.evals.jq_full", "JqFullTask"),
+    "spec_impl_blind": ("ttc_autoresearch.evals.blind_variants", "SpecImplBlindTask"),
+    "riscv_emu_blind": ("ttc_autoresearch.evals.blind_variants", "RiscvEmuBlindTask"),
+    "scheme_interp_blind": ("ttc_autoresearch.evals.blind_variants", "SchemeInterpBlindTask"),
+    "jq_full_blind": ("ttc_autoresearch.evals.blind_variants", "JqFullBlindTask"),
 }
 
 
