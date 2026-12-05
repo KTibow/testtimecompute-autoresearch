@@ -214,6 +214,10 @@ class RunTracker:
             self.curve.append(pt)
             with self.events_path.open("a") as f:
                 f.write(json.dumps(pt.to_dict()) + "\n")
+            # Per-item grade details (portfolio tasks need them for item-level variance analysis)
+            with (self.run_dir / "grades.jsonl").open("a") as f:
+                f.write(json.dumps({"seq": pt.seq, "agent_id": agent_id, "commit_sha": sha,
+                                    "hidden_score": ev.hidden_score, "details": ev.details}, default=str) + "\n")
             return pt
 
     def save_summary(self, stop_reason: str, extra: dict[str, Any] | None = None) -> dict[str, Any]:
