@@ -13,6 +13,7 @@ from typing import Any
 
 from ttc_autoresearch.evals.registry import TASKS, get_task
 from ttc_autoresearch.harness.methods import (
+    run_cascade,
     run_continue_nudge,
     run_elo_tool,
     run_elo_upfront,
@@ -83,6 +84,11 @@ def dispatch_method(
             fork_context=(kind == "subagents_fork"),
             reactive_control=(kind == "subagents_race"),
         )
+    if kind in ("cascade", "cascade_race"):
+        w_str, n_str = param.lower().split("x", 1)
+        nw, wd = int(w_str), int(n_str)
+        rk = max(1, (wd + 1) // 2) if kind == "cascade_race" else None
+        return run_cascade(client, task, model, run_dir, run_id, effort=effort, n_waves=nw, width=wd, race_k=rk)
     if kind.startswith("swarm_"):
         arch = kind[len("swarm_"):]
         if arch.endswith("_witness"):

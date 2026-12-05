@@ -1152,3 +1152,127 @@ def run_swarm(
         extra["n_claims"] = len(rogue_board.claims)
         extra["n_memos"] = len(rogue_board.memos)
     return tracker.save_summary(agg_stop, extra)
+
+
+# ---------------------------------------------------------------------------
+# 7. Fresh-Context Parallel-Restart Cascade (W waves x N parallel fresh clones)
+#    Combines: (a) context resets between waves, (b) parallel width per wave,
+#    and (c) optional causal Race-to-k straggler cancellation inside each wave.
+# ---------------------------------------------------------------------------
+def run_cascade(
+    client: InferHubClient,
+    task: ResearchTask,
+    model: str,
+    run_dir: Path,
+    run_id: str,
+    *,
+    effort: str = "high",
+    n_waves: int = 2,
+    width: int = 2,
+    race_k: int | None = None,
+) -> dict[str, Any]:
+    config: dict[str, Any] = {
+        "effort": effort,
+        "n_waves": n_waves,
+        "width": width,
+        "race_k": race_k,
+    }
+    method_name = f"cascade_race_{n_waves}x{width}" if race_k else f"cascade_{n_waves}x{width}"
+    tracker = RunTracker(run_id, task, model, method_name, config, run_dir)
+    root_jail = _init_workspace(run_dir, task, "workspace")
+    init_pt = tracker.checkpoint_and_grade("init", root_jail, "init", force=True)
+    best_pub = init_pt.public_score if init_pt else 0.0
+
+    wave_logs: list[dict[str, Any]] = []
+    agg_stop = "natural"
+
+    for w in range(1, n_waves + 1):
+        root_jail.snapshot_commit(f"cascade-wave-{w}-start")
+        wave_dir = run_dir / f"wave_{w}"
+        wave_dir.mkdir(exist_ok=True)
+        stop_evs = [threading.Event() for _ in range(width)]
+        jails: dict[str, GitJail] = {}
+
+        def _run_peer(idx: int) -> tuple[str, dict[str, Any], float]:
+            aid = f"w{w}_a{idx + 1}"
+            pj = root_jail.clone_to(wave_dir / aid, branch=aid)
+            jails[aid] = pj
+            if w == 1:
+                prompt = task.prompt()
+            else:
+                prompt = (
+                    f"{task.prompt()}\n\n"
+                    f"NOTE: You are fresh agent #{idx + 1} in Wave {w} of {n_waves}. Previous wave(s) already built "
+                    f"and verified code in `/workspace` (inspect `git log --oneline` and run `python3 eval_public.py` "
+                    f"first). Diagnose what still holds the score back, explore a structurally better algorithm or "
+                    f"representation, and verify every improvement cleanly."
+                )
+            res = run_agent_session(
+                client=client,
+                tracker=tracker,
+                jail=pj,
+                model=model,
+                reasoning_effort=effort,
+                user_prompt=prompt,
+                agent_id=aid,
+                stop_event=stop_evs[idx],
+            )
+            # Score strictly on PUBLIC metric (never leaking hidden!)
+            cur_pub = -1.0
+            ev_pub = pj.exec("python3 eval_public.py", timeout_s=45.0)
+            if ev_pub.returncode == 0:
+                try:
+                    cur_pub = float(json.loads(ev_pub.stdout).get("public_score", -1.0))
+                except Exception:
+                    pass
+            if cur_pub < 0:
+                try:
+                    g_pub = task.grade(pj, include_hidden=False)
+                    if g_pub.valid:
+                        cur_pub = float(g_pub.public_score)
+                except Exception:
+                    pass
+            return aid, res, cur_pub
+
+        peer_outcomes: list[tuple[str, dict[str, Any], float]] = []
+        with concurrent.futures.ThreadPoolExecutor(max_workers=width) as pool:
+            futs = [pool.submit(_run_peer, i) for i in range(width)]
+            completed = 0
+            for fut in concurrent.futures.as_completed(futs):
+                peer_outcomes.append(fut.result())
+                completed += 1
+                if race_k and completed >= race_k:
+                    for ev in stop_evs:
+                        ev.set()
+
+        # Select best verified clone on PUBLIC score and adopt into root_jail
+        best_wave_aid = None
+        best_wave_pub = best_pub
+        for aid, res, cur_pub in peer_outcomes:
+            sr = res.get("stop_reason", "")
+            if "spend_limit" in sr or "api_error" in sr:
+                agg_stop = sr
+            if cur_pub > best_wave_pub:
+                best_wave_pub = cur_pub
+                best_wave_aid = aid
+
+        if best_wave_aid is not None:
+            win_jail = jails[best_wave_aid]
+            for rel in win_jail.list_files():
+                src = win_jail.resolve_workspace_path(rel)
+                dst = root_jail.resolve_workspace_path(rel)
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+            root_jail.snapshot_commit(f"cascade-wave-{w}: adopt {best_wave_aid} (pub={best_wave_pub:.2f})")
+            best_pub = best_wave_pub
+
+        wave_logs.append({
+            "wave": w,
+            "adopted": best_wave_aid,
+            "best_pub": best_pub,
+            "peers": [{"aid": a, "pub": p, "turns": r["turns"], "stop": r["stop_reason"]} for a, r, p in peer_outcomes],
+        })
+        if "spend_limit" in agg_stop:
+            break
+
+    return tracker.save_summary(agg_stop, {"waves": wave_logs})
