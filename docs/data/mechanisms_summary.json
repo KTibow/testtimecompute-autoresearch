@@ -1,5 +1,5 @@
 {
-  "n_runs": 249,
+  "n_runs": 251,
   "swar_baseline": {
     "found_swar": 6,
     "n": 57
@@ -15,11 +15,11 @@
     },
     {
       "method": "restarts_4",
-      "found_swar": 2,
-      "n": 2,
+      "found_swar": 3,
+      "n": 3,
       "rate": 1.0,
-      "fisher_p_vs_single": 0.0164,
-      "mean_hid": 100.15
+      "fisher_p_vs_single": 0.0025,
+      "mean_hid": 99.63
     },
     {
       "method": "subagents_het_4_emax",
@@ -299,7 +299,7 @@
     },
     {
       "label": "Restarts vs Continue",
-      "a": "3/6",
+      "a": "4/7",
       "b": "2/7",
       "fisher_p": 0.5921
     }
@@ -4864,6 +4864,41 @@
       }
     },
     {
+      "run_id": "spectral_compress__mv__deepseek-v4-1-flash-1017__restarts_handoff_2__r2",
+      "task": "spectral_compress",
+      "model": "mv/deepseek-v4-1-flash-1017",
+      "lab": "DeepSeek-V4.1-Flash",
+      "method": "restarts_handoff_2",
+      "family": "restarts",
+      "effort": "high",
+      "hid": 100.2611,
+      "pub": 102.3388,
+      "wtok": 1651687.75,
+      "cost_list": 2.3226909,
+      "wall_m": 152.14225,
+      "found_swar": null,
+      "traj": {
+        "n_events": 203,
+        "n_post_valid_jumps": 12,
+        "t_first_valid_s": 1397.388,
+        "t_last_meaningful_s": 7692.696,
+        "t_peak_s": 9063.439,
+        "tail_wall_frac": 0.1573,
+        "tail_wtok_frac": 0.2092,
+        "total_post_valid_gain": 7.173,
+        "max_jump": 3.278,
+        "max_jump_share": 0.457,
+        "max_jump_t_frac": 0.64,
+        "best_hid": 100.261
+      },
+      "artifact": {
+        "regime": "AR/LPC+PPM/context+lzma_backend",
+        "has_rans": false,
+        "has_lpc_ar": true,
+        "has_grammar_ppm": true
+      }
+    },
+    {
       "run_id": "spectral_compress__mv__deepseek-v4-1-flash-1017__restarts_handoff_4__r1",
       "task": "spectral_compress",
       "model": "mv/deepseek-v4-1-flash-1017",
@@ -7803,6 +7838,40 @@
         "max_jump_share": 0.9841,
         "max_jump_t_frac": 0.084,
         "best_hid": 98.762
+      },
+      "artifact": {
+        "regime": "16bit_SWAR",
+        "has_swar": true,
+        "has_scalar_offload": false
+      }
+    },
+    {
+      "run_id": "vliw_kernel__mv__deepseek-v4-1-flash-1017__restarts_4__r2",
+      "task": "vliw_kernel",
+      "model": "mv/deepseek-v4-1-flash-1017",
+      "lab": "DeepSeek-V4.1-Flash",
+      "method": "restarts_4",
+      "family": "restarts",
+      "effort": "high",
+      "hid": 98.592,
+      "pub": 99.3213,
+      "wtok": 1519100.33,
+      "cost_list": 2.01197742,
+      "wall_m": 114.7413,
+      "found_swar": true,
+      "traj": {
+        "n_events": 52,
+        "n_post_valid_jumps": 4,
+        "t_first_valid_s": 0.116,
+        "t_last_meaningful_s": 5179.315,
+        "t_peak_s": 5363.231,
+        "tail_wall_frac": 0.2477,
+        "tail_wtok_frac": 0.1567,
+        "total_post_valid_gain": 98.524,
+        "max_jump": 97.373,
+        "max_jump_share": 0.9883,
+        "max_jump_t_frac": 0.191,
+        "best_hid": 98.592
       },
       "artifact": {
         "regime": "16bit_SWAR",
