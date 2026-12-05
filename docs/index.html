@@ -916,9 +916,9 @@ function drawField() {
 /* ============ SECTION 2A: VLIW SWAR DOT STRIP ============ */
 function drawSwar() {
   const host = $('#swar-chart'); host.innerHTML = '';
-  const runs = M.runs.filter(r => r.task === 'vliw_kernel' && r.lab === 'DeepSeek-V4.1-Flash' && r.hid > 85);
+  const runs = M.runs.filter(r => r.task === 'vliw_kernel' && r.lab === 'DeepSeek-V4.1-Flash' && r.hid > 85 && r.family !== 'witness' && !r.method.includes('witness'));
   const groups = [
-    ['Single agent', r => ['effort', 'elo', 'witness'].includes(r.family)],
+    ['Single agent', r => ['effort', 'elo'].includes(r.family)],
     ['Sequential repeats', r => ['continue', 'restarts'].includes(r.family)],
     ['Isolated swarms', r => r.family === 'swarm_indep'],
     ['Talking / board swarms', r => r.family === 'swarm_comm'],
@@ -970,7 +970,7 @@ function drawTailAndStop() {
     ['Single effort', 'effort'], ['Fresh restarts', 'restarts'], ['Same-context continue', 'continue'],
     ['Subagents', 'subagents'], ['Shared board', 'swarm_comm'], ['Independent swarm', 'swarm_indep'],
   ].map(([lbl, fk]) => {
-    const rs = M.runs.filter(r => r.task !== 'mini_db' && r.family === fk && r.traj);
+    const rs = M.runs.filter(r => r.task !== 'mini_db' && r.family === fk && !r.method.includes('witness') && r.traj);
     return { lbl, tok: med(rs.map(r => r.traj.tail_wtok_frac * 100)), wall: med(rs.map(r => r.traj.tail_wall_frac * 100)), n: rs.length };
   });
   const W = 420, H = 240, m = { l: 142, r: 22, t: 26, b: 32 };

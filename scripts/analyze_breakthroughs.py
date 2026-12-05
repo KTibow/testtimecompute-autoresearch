@@ -58,7 +58,7 @@ def model_family(model: str) -> str:
 
 
 def method_family(m: str) -> str:
-    if m.startswith("reasoning_witness"):
+    if "witness" in m:
         return "witness"
     if m.startswith("reasoning_"):
         return "effort"
