@@ -13,6 +13,25 @@ from typing import Iterable
 
 VENV_DIR = Path(sys.prefix).resolve()
 
+# Host binaries/libraries that would let an agent wrap a reference implementation instead of doing a port task
+# (e.g. shelling out to jq, or ctypes into libjq/libcmark). Each match is overlaid with /dev/null inside the jail.
+MASKED_GLOBS = (
+    "/usr/bin/jq", "/usr/bin/gojq", "/usr/bin/cmark", "/usr/bin/cmark-gfm", "/usr/bin/pandoc",
+    "/usr/lib/x86_64-linux-gnu/libjq.so*", "/usr/lib/x86_64-linux-gnu/libcmark*.so*",
+    "/usr/lib/aarch64-linux-gnu/libjq.so*", "/usr/lib/aarch64-linux-gnu/libcmark*.so*",
+)
+
+
+def _masked_paths() -> list[str]:
+    import glob as _glob
+
+    out: list[str] = []
+    for pat in MASKED_GLOBS:
+        for p in _glob.glob(pat):
+            if not os.path.islink(p) and os.path.isfile(p):  # bwrap cannot mount onto symlinks; mask their targets
+                out.append(p)
+    return sorted(set(out))
+
 
 @dataclass
 class ExecResult:
@@ -142,7 +161,7 @@ class GitJail:
         self._host_git("commit", "-m", message, check=False)
         return self.head_commit()
 
-    def _build_bwrap_cmd(self, shell_cmd: str) -> list[str]:
+    def _build_bwrap_cmd(self, shell_cmd: str, readonly_workspace: bool = False) -> list[str]:
         cmd = [
             "bwrap",
             "--unshare-net",
@@ -185,6 +204,13 @@ class GitJail:
         if VENV_DIR.exists():
             cmd.extend(["--ro-bind", str(VENV_DIR), "/opt/venv"])
 
+        for masked in _masked_paths():
+            cmd.extend(["--ro-bind", "/dev/null", masked])
+            # usr-merged hosts: /bin, /lib, /sbin are bound separately above, so mask the alias path too
+            for alias_root in ("/bin", "/lib", "/sbin", "/lib64"):
+                if masked.startswith("/usr" + alias_root + "/") and Path(alias_root).exists():
+                    cmd.extend(["--ro-bind", "/dev/null", masked[len("/usr"):]])
+
         for src, dst in self.extra_ro_binds:
             if src.exists():
                 cmd.extend(["--ro-bind", str(src), dst])
@@ -193,7 +219,7 @@ class GitJail:
             cmd.extend(["--bind", str(src), dst])
 
         # Writable workspace mounted at /workspace
-        cmd.extend(["--bind", str(self.workspace_dir), "/workspace"])
+        cmd.extend(["--ro-bind" if readonly_workspace else "--bind", str(self.workspace_dir), "/workspace"])
         cmd.extend(["--chdir", "/workspace"])
 
         # Clean environment
@@ -232,9 +258,14 @@ class GitJail:
         cmd.extend(["--", "/bin/bash", "-c", wrapped])
         return cmd
 
-    def exec(self, command: str, timeout_s: float = 60.0, max_output_chars: int = 16000) -> ExecResult:
-        """Execute a bash command strictly inside the offline bwrap jail."""
-        bwrap_cmd = self._build_bwrap_cmd(command)
+    def exec(
+        self, command: str, timeout_s: float = 60.0, max_output_chars: int = 16000, readonly_workspace: bool = False
+    ) -> ExecResult:
+        """Execute a bash command strictly inside the offline bwrap jail.
+
+        readonly_workspace=True is for graders that feed hidden tests to agent code: the code cannot persist them.
+        """
+        bwrap_cmd = self._build_bwrap_cmd(command, readonly_workspace=readonly_workspace)
         t0 = time.monotonic()
         try:
             proc = subprocess.run(
