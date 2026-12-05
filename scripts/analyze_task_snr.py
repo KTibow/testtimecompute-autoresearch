@@ -138,12 +138,15 @@ def main() -> None:
                     resid_item.extend(d - run_eff for d in dev)
                 k = len(names)
             if resid_run and resid_item:
-                v_run = st.pvariance(resid_run)
+                # Observed variance of a run's mean deviation = true run-level variance + item noise / K.
+                v_obs = st.pvariance(resid_run)
                 v_item = st.pvariance(resid_item)
-                share = v_run / (v_run + v_item / k) if (v_run + v_item / k) > 0 else float("nan")
-                print(f"{'':18s}   items K={k}: run-level SD {100*v_run**0.5:.2f} pts, item-level SD/item {100*v_item**0.5:.1f} pts "
-                      f"-> {share:.0%} of score variance is run-level (does not average away with more items)")
-                row["portfolio"] = {"k": k, "run_level_sd_pts": 100 * v_run ** 0.5,
+                v_true = max(0.0, v_obs - v_item / k)
+                share = v_true / v_obs if v_obs > 0 else float("nan")
+                print(f"{'':18s}   items K={k}: score SD {100*v_obs**0.5:.2f} pts = run-level {100*v_true**0.5:.2f} (+) item noise "
+                      f"{100*(v_item/k)**0.5:.2f}; item SD/item {100*v_item**0.5:.1f} pts -> {share:.0%} run-level (won't average away)")
+                row["portfolio"] = {"k": k, "run_level_sd_pts": 100 * v_true ** 0.5,
+                                    "item_noise_sd_pts": 100 * (v_item / k) ** 0.5,
                                     "item_level_sd_pts": 100 * v_item ** 0.5, "run_level_share": share}
         report[task] = row
     if args.json:
