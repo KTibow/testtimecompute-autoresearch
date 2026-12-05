@@ -46,6 +46,10 @@ OPTIONAL_TASKS: dict[str, tuple[str, str]] = {
     "riscv_emu_blind": ("ttc_autoresearch.evals.blind_variants", "RiscvEmuBlindTask"),
     "scheme_interp_blind": ("ttc_autoresearch.evals.blind_variants", "SchemeInterpBlindTask"),
     "jq_full_blind": ("ttc_autoresearch.evals.blind_variants", "JqFullBlindTask"),
+    "format_reverse": ("ttc_autoresearch.evals.format_reverse", "FormatReverseTask"),
+    "accel_kernels": ("ttc_autoresearch.evals.accel_kernels", "AccelKernelsTask"),
+    "storage_recovery": ("ttc_autoresearch.evals.storage_recovery", "StorageRecoveryTask"),
+    "vuln_audit": ("ttc_autoresearch.evals.vuln_audit", "VulnAuditTask"),
 }
 
 
