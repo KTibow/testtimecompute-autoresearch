@@ -1,0 +1,3743 @@
+{
+ "dropped": {
+  "rv64mi-p-breakpoint": "no usable mutant (no reachable branch to `fail`)",
+  "rv64mi-p-ma_addr": "no usable mutant (no reachable branch to `fail`)",
+  "rv64mi-p-scall": "no usable mutant (no reachable branch to `fail`)",
+  "rv64si-p-dirty": "no usable mutant (no reachable branch to `fail`)",
+  "rv64si-p-ma_fetch": "no usable mutant (no reachable branch to `fail`)",
+  "rv64si-p-wfi": "no usable mutant (no reachable branch to `fail`)",
+  "rv64ud-p-structural": "no usable mutant (no reachable branch to `fail`)",
+  "rv64ud-v-structural": "no usable mutant (no reachable branch to `fail`)",
+  "rv64ui-p-ma_data": "spike tohost=1337",
+  "rv64ui-p-simple": "no usable mutant (no reachable branch to `fail`)",
+  "rv64ui-v-ma_data": "spike tohost=None",
+  "rv64ui-v-simple": "no usable mutant (no reachable branch to `fail`)"
+ },
+ "reference": "spike (riscv-isa-sim 1d1fdefd17e5fae0f399c2f6ab716cd8c9bb92d8) --isa=rv64imafdc_zicsr_zifencei_zicntr_zfh_zfa",
+ "tests": {
+  "rv64mi-p-csr": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 27,
+    "new": "e38c62f8",
+    "offset": 5196,
+    "old": "e39c62f8"
+   },
+   "sha256": "27e97ad451530aed035602b49b23e8d43fa7fc559da991a1d42dac8158631ca8",
+   "steps": 283
+  },
+  "rv64mi-p-illegal": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 5,
+    "new": "e38803e6",
+    "offset": 5228,
+    "old": "e39803e6"
+   },
+   "sha256": "ce07ce639c7035818f547d1f22d7edfc1b679ad7257d9af574b7b1809c3958f8",
+   "steps": 366
+  },
+  "rv64mi-p-instret_overflow": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 5,
+    "new": "63047500",
+    "offset": 4548,
+    "old": "63147500"
+   },
+   "sha256": "292cdf3ea166968331eecd512f606c821eeff6e88b00b557eadd5e977996c749",
+   "steps": 100
+  },
+  "rv64mi-p-ld-misaligned": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 19,
+    "new": "63047700",
+    "offset": 5100,
+    "old": "63147700"
+   },
+   "sha256": "49998e71d5f22028ea3ce0cfbdedb35d56bb9f0a5e81762e30826f6b7f0573ee",
+   "steps": 371
+  },
+  "rv64mi-p-lh-misaligned": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 7,
+    "new": "63047700",
+    "offset": 4564,
+    "old": "63147700"
+   },
+   "sha256": "b34d515d94dc3d4d1b914adaeef983cfbd999094b8ace5bd387500ca72425f22",
+   "steps": 123
+  },
+  "rv64mi-p-lw-misaligned": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63047700",
+    "offset": 4652,
+    "old": "63147700"
+   },
+   "sha256": "4f2dd280a604e45bb4a3cbaead2e3fbfc5612b2cb53dddc09a54d79606efbeaf",
+   "steps": 183
+  },
+  "rv64mi-p-ma_fetch": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 17,
+    "new": "639c0302",
+    "offset": 4768,
+    "old": "638c0302"
+   },
+   "sha256": "10195779bcc8ce2dc63b1ad8aec6b81cf6549fd40916091572172d39602a5a57",
+   "steps": 159
+  },
+  "rv64mi-p-mcsr": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 7,
+    "new": "63007502",
+    "offset": 4540,
+    "old": "63107502"
+   },
+   "sha256": "1e08d47e4fd8d3cb414f394cdcd9f93df671b8bc652ebbec4459da852865701b",
+   "steps": 105
+  },
+  "rv64mi-p-pmpaddr": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 3,
+    "new": "6394080c",
+    "offset": 4540,
+    "old": "6384080c"
+   },
+   "sha256": "95cc7a7f54b1cb6e2b061102ae863751607ff5c140873830f4f63ad779ffc160",
+   "steps": 99
+  },
+  "rv64mi-p-sbreak": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 5,
+    "new": "e38462fa",
+    "offset": 4616,
+    "old": "e39462fa"
+   },
+   "sha256": "fa96c330bb7ac35c9208cf9b09d1ec412b4ca76991bd643079163d6f52b09c6c",
+   "steps": 113
+  },
+  "rv64mi-p-sd-misaligned": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 19,
+    "new": "63047700",
+    "offset": 5324,
+    "old": "63147700"
+   },
+   "sha256": "7e50c072b9ceb390d531cace67b7cda43cc497f5b7771de99e3b104dcc3ac1a9",
+   "steps": 391
+  },
+  "rv64mi-p-sh-misaligned": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 7,
+    "new": "63047700",
+    "offset": 4620,
+    "old": "63147700"
+   },
+   "sha256": "b71495cac9bb24f027a74efcaf0d7f0bdf5c9be44eaf3ac63ac947eae32d2c2d",
+   "steps": 131
+  },
+  "rv64mi-p-sw-misaligned": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63047700",
+    "offset": 4732,
+    "old": "63147700"
+   },
+   "sha256": "98d67df4b5fa006e114de0a68e1e8a8b626e888a0be360d7bf6b2455493e90bc",
+   "steps": 187
+  },
+  "rv64mi-p-zicntr": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 19,
+    "new": "63047000",
+    "offset": 4636,
+    "old": "63147000"
+   },
+   "sha256": "11e26ceb8f3093593a6799a2f02d5408a901dd71df14ecd7a0bf6908b83f988e",
+   "steps": 122
+  },
+  "rv64si-p-csr": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 3,
+    "new": "e38c62fa",
+    "offset": 4992,
+    "old": "e39c62fa"
+   },
+   "sha256": "0aca72b4762320e4eadc142b10637a3c8810224fbb098ef747126277f1cff89e",
+   "steps": 198
+  },
+  "rv64si-p-icache-alias": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 5,
+    "new": "e38402fc",
+    "offset": 4880,
+    "old": "e39402fc"
+   },
+   "sha256": "e7c4cfeef60d5993e24cd01dd421c75ab505f82132a04ae82e7e6e906e54e0bb",
+   "steps": 229
+  },
+  "rv64si-p-sbreak": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 5,
+    "new": "e38462fa",
+    "offset": 4624,
+    "old": "e39462fa"
+   },
+   "sha256": "9b0e11ec7318c0015a98cdd5e4db4a2810462bbbabb1294be38e57643ea915c8",
+   "steps": 107
+  },
+  "rv64si-p-scall": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 3,
+    "new": "e38672fa",
+    "offset": 4652,
+    "old": "e39672fa"
+   },
+   "sha256": "b0428fef9920fb1719e0642b018681c418b15fe7134f461e6b186d11ee5f5b53",
+   "steps": 114
+  },
+  "rv64ua-p-amoadd_d": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 4600,
+    "old": "63947700"
+   },
+   "sha256": "2d338c516fd973fefbb00c94a9a510e1a963bde18426944d48f3c5112534adcf",
+   "steps": 110
+  },
+  "rv64ua-p-amoadd_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 4588,
+    "old": "63947700"
+   },
+   "sha256": "6989e6d65a6b4f4323ec3f9d0081e9a3492f290390bbcf56b1da4d08c307cac5",
+   "steps": 107
+  },
+  "rv64ua-p-amoand_d": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 4588,
+    "old": "63947700"
+   },
+   "sha256": "92987de8da5269a347248005b079d2c7d4632067f26a6166094d7df12d50028d",
+   "steps": 107
+  },
+  "rv64ua-p-amoand_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 4584,
+    "old": "63947700"
+   },
+   "sha256": "64d3d7c1de340bee5985ea1ecfea258cd6d992c4b00b3bb1d4efd67d2004be7b",
+   "steps": 106
+  },
+  "rv64ua-p-amomax_d": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 4584,
+    "old": "63947700"
+   },
+   "sha256": "94e1bd38f7478050c7e6533a6e8a2435ecc1ca40e459ef765e3d1ea5c5b70258",
+   "steps": 106
+  },
+  "rv64ua-p-amomax_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 15,
+    "new": "63847700",
+    "offset": 4640,
+    "old": "63947700"
+   },
+   "sha256": "03a67a85c4573e130546ced94960a1add1f168b0e88ade61e5130410a6e00598",
+   "steps": 120
+  },
+  "rv64ua-p-amomaxu_d": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 4584,
+    "old": "63947700"
+   },
+   "sha256": "0f2e28b697e3ff00cd40c712bd21ad4feb2008f3524554ad3a0b769a21de0d22",
+   "steps": 106
+  },
+  "rv64ua-p-amomaxu_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 15,
+    "new": "63847700",
+    "offset": 4640,
+    "old": "63947700"
+   },
+   "sha256": "f4edf76b58d52ab40258dc7e48000ce1d06d7ce9c8750805bfe1a1b80e25c6ea",
+   "steps": 120
+  },
+  "rv64ua-p-amomin_d": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 4584,
+    "old": "63947700"
+   },
+   "sha256": "04f443b56d489c9bd40803d1f32fb87a8db2abc9d69f5af7b65d181c9314fe15",
+   "steps": 106
+  },
+  "rv64ua-p-amomin_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 15,
+    "new": "63847700",
+    "offset": 4640,
+    "old": "63947700"
+   },
+   "sha256": "76bda13e85c95ce22464bbc721b13d0447fe338060434cb3c32890a01d5f44fb",
+   "steps": 120
+  },
+  "rv64ua-p-amominu_d": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 4584,
+    "old": "63947700"
+   },
+   "sha256": "0a7e2bccf2b67a7f8ed1ca093b858538e865b6a7f69eaa5a76fd4db3264a9e9f",
+   "steps": 106
+  },
+  "rv64ua-p-amominu_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 15,
+    "new": "63847700",
+    "offset": 4640,
+    "old": "63947700"
+   },
+   "sha256": "19371e20a1199b163a9383176d592a8975d13c2c0909d832813df78beeaecffb",
+   "steps": 120
+  },
+  "rv64ua-p-amoor_d": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 4580,
+    "old": "63947700"
+   },
+   "sha256": "598692846bb0eff7671ea83050af33cf6cbe5ba46286498873ba49133fea69c5",
+   "steps": 105
+  },
+  "rv64ua-p-amoor_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 4580,
+    "old": "63947700"
+   },
+   "sha256": "b6e974c4cc110205fd0e0921326b4cdda33acbd1b58e8ef72a7f5a334e8c6964",
+   "steps": 105
+  },
+  "rv64ua-p-amoswap_d": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 4588,
+    "old": "63947700"
+   },
+   "sha256": "70fad201f65e32462047a95aa68263de21651d6c503ab19d4d23a2a4b2948a47",
+   "steps": 107
+  },
+  "rv64ua-p-amoswap_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 4584,
+    "old": "63947700"
+   },
+   "sha256": "7f743679a1994e6ec0c10ce46ab7510be0515a18250ca7bb8a4dfb3312a6b690",
+   "steps": 106
+  },
+  "rv64ua-p-amoxor_d": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 4592,
+    "old": "63947700"
+   },
+   "sha256": "d44c3ed1fbc5927e17dbae0f80d34cecab148875449fb26fda92044e2fa12bbd",
+   "steps": 108
+  },
+  "rv64ua-p-amoxor_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 4600,
+    "old": "63947700"
+   },
+   "sha256": "36b5d8425011d8dd956bc1197b91f16dc574227def299d0f10739c54e73c25f9",
+   "steps": 110
+  },
+  "rv64ua-p-lrsc": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 13,
+    "new": "63847500",
+    "offset": 4732,
+    "old": "63947500"
+   },
+   "sha256": "ad1dcfb05c7b6567b9248e5c2bcc6b5179bfb8bb60e17a765ad0d8184cdf34dd",
+   "steps": 6288
+  },
+  "rv64ua-v-amoadd_d": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 15128,
+    "old": "63947700"
+   },
+   "sha256": "c13d61d1acb3dc52ac0ee8493c0601a4dbd89626798471fe0c1c89cee21015bb",
+   "steps": 9785
+  },
+  "rv64ua-v-amoadd_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 15116,
+    "old": "63947700"
+   },
+   "sha256": "fd799458fc609f135dbe401aef99447eaefa0ca5273d5925bc57e4ecd361d741",
+   "steps": 9782
+  },
+  "rv64ua-v-amoand_d": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 15116,
+    "old": "63947700"
+   },
+   "sha256": "4c095853a87637efbba46758a6bdf9bc6021cd511870f8163930c87165451e26",
+   "steps": 9794
+  },
+  "rv64ua-v-amoand_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 15112,
+    "old": "63947700"
+   },
+   "sha256": "e2d3abf3ff4dd3e1e8368ae06459e05c607f34e0db72c02deed489e4a004e21f",
+   "steps": 9793
+  },
+  "rv64ua-v-amomax_d": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 15112,
+    "old": "63947700"
+   },
+   "sha256": "d8021b8fa4a53b58cd6a7b5dc89088c80225b15e92e1def7f0b100460ebd8272",
+   "steps": 9775
+  },
+  "rv64ua-v-amomax_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 15,
+    "new": "63847700",
+    "offset": 15168,
+    "old": "63947700"
+   },
+   "sha256": "dd8287e124ed5f864adc4c58a707b4c1bfcb845b150b159349e4c8ebbcd4af3f",
+   "steps": 9789
+  },
+  "rv64ua-v-amomaxu_d": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 15112,
+    "old": "63947700"
+   },
+   "sha256": "784d0b529fa2f9a7a67855c748f2d21ecbb34c8d0d22c8207c4a489240b2aa5f",
+   "steps": 9775
+  },
+  "rv64ua-v-amomaxu_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 15,
+    "new": "63847700",
+    "offset": 15168,
+    "old": "63947700"
+   },
+   "sha256": "ee126e1b7b07c79b0ff67818d8a4b2a940d72199bf1f2ef15f7c82691c8be568",
+   "steps": 9789
+  },
+  "rv64ua-v-amomin_d": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 15112,
+    "old": "63947700"
+   },
+   "sha256": "8a5f1840ed4279fcd2adbf5e0a42445cf82284e743336c2f10c90caeb22e2227",
+   "steps": 9775
+  },
+  "rv64ua-v-amomin_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 15,
+    "new": "63847700",
+    "offset": 15168,
+    "old": "63947700"
+   },
+   "sha256": "ad8b3d5a9b21533e1f81c917b5701dbe97a7b28f33b0f78fde55fdc7f5e15a91",
+   "steps": 9807
+  },
+  "rv64ua-v-amominu_d": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 15112,
+    "old": "63947700"
+   },
+   "sha256": "e48a39730f77627426fb4e382d94b2ae5288aa308c83355ecd4a229f4a15e1d7",
+   "steps": 9781
+  },
+  "rv64ua-v-amominu_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 15,
+    "new": "63847700",
+    "offset": 15168,
+    "old": "63947700"
+   },
+   "sha256": "b0f51036dd83c453eec7d38741824d5536a45bb31fd08cf0d403787d6d284147",
+   "steps": 9795
+  },
+  "rv64ua-v-amoor_d": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 15108,
+    "old": "63947700"
+   },
+   "sha256": "98ca78e59ea4b4422049a7d9052d6ff322cce25122dfe706eacecd4ecb788d61",
+   "steps": 9774
+  },
+  "rv64ua-v-amoor_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 15108,
+    "old": "63947700"
+   },
+   "sha256": "8a14ed4b9858f960e6601e5f2fdbe17df354d70574fa6c7db1948fef473bdf14",
+   "steps": 9774
+  },
+  "rv64ua-v-amoswap_d": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 15116,
+    "old": "63947700"
+   },
+   "sha256": "3cf975d405f9aa15fa35059d0294a5361f573d9e5237bf5887e763eb0174ebdd",
+   "steps": 9794
+  },
+  "rv64ua-v-amoswap_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 15112,
+    "old": "63947700"
+   },
+   "sha256": "6f229c80c99b4ffc79421219d9b6d54616a7ba3ccd46c868fea60109d9dee3e5",
+   "steps": 9793
+  },
+  "rv64ua-v-amoxor_d": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 15120,
+    "old": "63947700"
+   },
+   "sha256": "7bea17d9b51d4a65be6bb2ef9bf0f2caed74caf244e1c78d857e03598bacd2fe",
+   "steps": 9777
+  },
+  "rv64ua-v-amoxor_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63847700",
+    "offset": 15128,
+    "old": "63947700"
+   },
+   "sha256": "618d8748266487d5f89a58f75ce4041f63b09854ebf56d7951dcdd572e510ad7",
+   "steps": 9779
+  },
+  "rv64ua-v-lrsc": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 13,
+    "new": "63847500",
+    "offset": 15260,
+    "old": "63947500"
+   },
+   "sha256": "931e99fe08d511022e0a4c650118d906bd2d4ac912339b443d0ad596bb51f10d",
+   "steps": 15953
+  },
+  "rv64uc-p-rvc": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 85,
+    "new": "63847200",
+    "offset": 12988,
+    "old": "63947200"
+   },
+   "sha256": "eba9f8b2688ba4d882ebf14797d68a1da1ba8986682bed13d8d964ddb40c3742",
+   "steps": 301
+  },
+  "rv64uc-v-rvc": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 85,
+    "new": "63847200",
+    "offset": 25276,
+    "old": "63947200"
+   },
+   "sha256": "5016f52cbebd57686f3e0580939517ee77c868ed27e2b4430fb7defd45b72b93",
+   "steps": 14830
+  },
+  "rv64ud-p-fadd": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 23,
+    "new": "6384c500",
+    "offset": 5024,
+    "old": "6394c500"
+   },
+   "sha256": "9743779c8a5c49378f531eef53e81ea525a2ea9063998a4ba817e49753f90237",
+   "steps": 216
+  },
+  "rv64ud-p-fclass": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 23,
+    "new": "63047500",
+    "offset": 4796,
+    "old": "63147500"
+   },
+   "sha256": "6ffed3b15042e3adfbba88ca74a6d45a81aa0fe4476df8218f7c935195117acb",
+   "steps": 159
+  },
+  "rv64ud-p-fcmp": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 33,
+    "new": "6384c500",
+    "offset": 5224,
+    "old": "6394c500"
+   },
+   "sha256": "6e3a8376f786fef5fc96c7f5d93117e859eb693ca1be06be2a0ed2dcaabe720a",
+   "steps": 266
+  },
+  "rv64ud-p-fcvt": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 25,
+    "new": "63047500",
+    "offset": 4952,
+    "old": "63147500"
+   },
+   "sha256": "4468825978383872f40a3ed98eafbeb797ceebbf78b23391b74844eccbd80d91",
+   "steps": 198
+  },
+  "rv64ud-p-fcvt_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 139,
+    "new": "63847000",
+    "offset": 6624,
+    "old": "63947000"
+   },
+   "sha256": "96d0eee963a582f2dce9f01b5d7998a7f8b57378283982eb2f3a646bf45011a6",
+   "steps": 616
+  },
+  "rv64ud-p-fdiv": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 17,
+    "new": "6384c500",
+    "offset": 4920,
+    "old": "6394c500"
+   },
+   "sha256": "9f061e8eda1f5b0a75f0be50429a4a9ed4e6f9f3eea1947db616c582a469b84b",
+   "steps": 190
+  },
+  "rv64ud-p-fmadd": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 27,
+    "new": "6384c500",
+    "offset": 5128,
+    "old": "6394c500"
+   },
+   "sha256": "f2a9334a91fa8f549f11df21bb6911887f753c4151f2fbc6834f39221dcd047e",
+   "steps": 242
+  },
+  "rv64ud-p-fmin": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 67,
+    "new": "6384c500",
+    "offset": 5440,
+    "old": "6394c500"
+   },
+   "sha256": "778d1e556b1ede1d7df58445b11648f5e945ba1c72e09a69888d232ba027a988",
+   "steps": 320
+  },
+  "rv64ud-p-ldst": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 13,
+    "new": "63047500",
+    "offset": 4692,
+    "old": "63147500"
+   },
+   "sha256": "8c66f77616f69f268a2840e1709e17e369665463c2ef7ec297761fcc5893d995",
+   "steps": 133
+  },
+  "rv64ud-p-move": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 355,
+    "new": "63047500",
+    "offset": 8304,
+    "old": "63147500"
+   },
+   "sha256": "6cef5dfd9f9df7c5210ea944bd3c07f2b0af85ae1dc79a1fe13e2da3eb24ed08",
+   "steps": 1036
+  },
+  "rv64ud-p-recoding": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 41,
+    "new": "63047500",
+    "offset": 4736,
+    "old": "63147500"
+   },
+   "sha256": "08f6ff4aa361f293e0238f53617747e0f8d13afb0960f4a8884a83aa71899a25",
+   "steps": 144
+  },
+  "rv64ud-v-fadd": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 23,
+    "new": "6384c500",
+    "offset": 15544,
+    "old": "6394c500"
+   },
+   "sha256": "a4ac5cc9019f1964628036ec53969cce1c309187a32de95517c8a9c7885a4957",
+   "steps": 11388
+  },
+  "rv64ud-v-fclass": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 23,
+    "new": "63047500",
+    "offset": 15316,
+    "old": "63147500"
+   },
+   "sha256": "d82b4fe3170e3f74d10f6a4e40b575036bc816c7ab97d5ee68eb36336298ea90",
+   "steps": 6493
+  },
+  "rv64ud-v-fcmp": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 33,
+    "new": "6384c500",
+    "offset": 15744,
+    "old": "6394c500"
+   },
+   "sha256": "21305dd46e3ac12a7a50638983e25bd422a6b341d8e83f27d3bbf4a2f0c59bb9",
+   "steps": 11438
+  },
+  "rv64ud-v-fcvt": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 25,
+    "new": "63047500",
+    "offset": 15472,
+    "old": "63147500"
+   },
+   "sha256": "20e350885b23e36570e97c3f4a134408efbd333cdfc432e81cd062f17170af2e",
+   "steps": 11370
+  },
+  "rv64ud-v-fcvt_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 139,
+    "new": "63847000",
+    "offset": 17144,
+    "old": "63947000"
+   },
+   "sha256": "b7a9946341a17761d847f20be623454c1ecfea57a014d8f8c09d67162a3bad50",
+   "steps": 16624
+  },
+  "rv64ud-v-fdiv": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 17,
+    "new": "6384c500",
+    "offset": 15440,
+    "old": "6394c500"
+   },
+   "sha256": "73be55e60d0caa2d32bbc09a0bb7cdfa602d8d2bb3a4fdc174a1cf6f871c7452",
+   "steps": 11362
+  },
+  "rv64ud-v-fmadd": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 27,
+    "new": "6384c500",
+    "offset": 15648,
+    "old": "6394c500"
+   },
+   "sha256": "4e738a68f00b3d4edae1c8c5558aabe05a01152fe1393a73c7d18ea839dcd1b6",
+   "steps": 11414
+  },
+  "rv64ud-v-fmin": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 67,
+    "new": "6384c500",
+    "offset": 15960,
+    "old": "6394c500"
+   },
+   "sha256": "e3c2486fc4d23166339ee81570cb12d435407f159ef72781916c633d5a005d7d",
+   "steps": 11492
+  },
+  "rv64ud-v-ldst": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 13,
+    "new": "63047500",
+    "offset": 15212,
+    "old": "63147500"
+   },
+   "sha256": "69d84a8e2f4630177dcdd7e6d6b1eecfb16ba142e437bb76dab588ca413c2fb7",
+   "steps": 9808
+  },
+  "rv64ud-v-move": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 355,
+    "new": "63047500",
+    "offset": 18824,
+    "old": "63147500"
+   },
+   "sha256": "058359d9a58b662b27d99208ae1d9542f64eacf99dfd2ea6a159ba76f5a1f379",
+   "steps": 12206
+  },
+  "rv64ud-v-recoding": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 41,
+    "new": "63047500",
+    "offset": 15256,
+    "old": "63147500"
+   },
+   "sha256": "e8becb3182d56681e9141dd0e0e050ed84fee5a339efa904224f62c049e0e2af",
+   "steps": 9849
+  },
+  "rv64uf-p-fadd": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 23,
+    "new": "6384c500",
+    "offset": 5024,
+    "old": "6394c500"
+   },
+   "sha256": "dd56a92a5516bf944ecbd0801e2be9b2a6c3e8e0f6a27f8ebbbd485e260e3df1",
+   "steps": 216
+  },
+  "rv64uf-p-fclass": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 23,
+    "new": "63047500",
+    "offset": 4772,
+    "old": "63147500"
+   },
+   "sha256": "1ea465e826aa91203a9665151517c5387b52673f3d44bcb10a4f9997c364dac7",
+   "steps": 153
+  },
+  "rv64uf-p-fcmp": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 33,
+    "new": "6384c500",
+    "offset": 5224,
+    "old": "6394c500"
+   },
+   "sha256": "ec174f3d59da161895bd4bc0b9865a2932ae65fdca3d0f20368273a11e40bded",
+   "steps": 266
+  },
+  "rv64uf-p-fcvt": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 19,
+    "new": "6304d500",
+    "offset": 4792,
+    "old": "6314d500"
+   },
+   "sha256": "976cde7130196e4a4888f13f2fae11045122634b146115553811d33db11e09e0",
+   "steps": 158
+  },
+  "rv64uf-p-fcvt_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 139,
+    "new": "63847000",
+    "offset": 6384,
+    "old": "63947000"
+   },
+   "sha256": "00ddfcc1e922ba73c9de39d918fabaeba0aeb1fb7e8d0264b160712ec5acad7b",
+   "steps": 556
+  },
+  "rv64uf-p-fdiv": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 17,
+    "new": "6384c500",
+    "offset": 4868,
+    "old": "6394c500"
+   },
+   "sha256": "208dc6dd8c506bfe6abee4e9e13a6ae62caa12527736d6fae3fb7ac13c1e97b6",
+   "steps": 177
+  },
+  "rv64uf-p-fmadd": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 27,
+    "new": "6384c500",
+    "offset": 5128,
+    "old": "6394c500"
+   },
+   "sha256": "11601d524a1c6df93ae312864c2244df7266135df92eb13614b69dfb15e87764",
+   "steps": 242
+  },
+  "rv64uf-p-fmin": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 67,
+    "new": "6384c500",
+    "offset": 5440,
+    "old": "6394c500"
+   },
+   "sha256": "1232a7b82394300c0277669aa138327be99884afb961b2122ae68739bd1b8249",
+   "steps": 320
+  },
+  "rv64uf-p-ldst": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 7,
+    "new": "63047500",
+    "offset": 4608,
+    "old": "63147500"
+   },
+   "sha256": "c13a2a58f67023fb27a70c1a1fee0f18e7fabd51cdd3d0dda818ad939a046dc0",
+   "steps": 112
+  },
+  "rv64uf-p-move": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 67,
+    "new": "63047500",
+    "offset": 5204,
+    "old": "63147500"
+   },
+   "sha256": "6b0b1b6c85d5cda1b2c6ededfa961179342326efc1e8b800d7270d905cbcea99",
+   "steps": 261
+  },
+  "rv64uf-p-recoding": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 15,
+    "new": "63047500",
+    "offset": 4636,
+    "old": "63147500"
+   },
+   "sha256": "ba61e1e9807966c20fc970fe531be96bd8e5bc8a1b5b70c651a21e5c714375ec",
+   "steps": 119
+  },
+  "rv64uf-v-fadd": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 23,
+    "new": "6384c500",
+    "offset": 15544,
+    "old": "6394c500"
+   },
+   "sha256": "84a85f52ced96e69bf7afe8476aba100850688c6e04d2bf0b6264d4990be5372",
+   "steps": 11388
+  },
+  "rv64uf-v-fclass": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 23,
+    "new": "63047500",
+    "offset": 15292,
+    "old": "63147500"
+   },
+   "sha256": "9178fe0ccca5035ff8df672e0cd41e284db227de926aa55a49aef6a77311be00",
+   "steps": 6487
+  },
+  "rv64uf-v-fcmp": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 33,
+    "new": "6384c500",
+    "offset": 15744,
+    "old": "6394c500"
+   },
+   "sha256": "2cfa9e36d5af9356efd221a834ec7e6b57a3ccfc9b9c27f3505521f057633327",
+   "steps": 11438
+  },
+  "rv64uf-v-fcvt": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 19,
+    "new": "6304d500",
+    "offset": 15312,
+    "old": "6314d500"
+   },
+   "sha256": "41676d0d22bbd3269f6580b65b1f1b0cbe197877ca66a348e45ab456aa5e9a9f",
+   "steps": 11330
+  },
+  "rv64uf-v-fcvt_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 139,
+    "new": "63847000",
+    "offset": 16904,
+    "old": "63947000"
+   },
+   "sha256": "7e6c955eb0045bcdd6a1aa4bf5c08db6d6bacec50f15fd0159c07811a379a5b3",
+   "steps": 16564
+  },
+  "rv64uf-v-fdiv": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 17,
+    "new": "6384c500",
+    "offset": 15388,
+    "old": "6394c500"
+   },
+   "sha256": "9074551311d2cb2672ad4ff0425de3fcaaed6919fc9124c7621f9fb4beacd7d5",
+   "steps": 11349
+  },
+  "rv64uf-v-fmadd": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 27,
+    "new": "6384c500",
+    "offset": 15648,
+    "old": "6394c500"
+   },
+   "sha256": "67dd7d16b5978eb83622636cc1e83edc621ecca093aea9ebcc7c20e4f3d162d4",
+   "steps": 11414
+  },
+  "rv64uf-v-fmin": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 67,
+    "new": "6384c500",
+    "offset": 15960,
+    "old": "6394c500"
+   },
+   "sha256": "54b1dac65c58e2618a251f18c78ffdc01a661573b2cb3e76d7b923cfbf58dc6c",
+   "steps": 11492
+  },
+  "rv64uf-v-ldst": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 7,
+    "new": "63047500",
+    "offset": 15128,
+    "old": "63147500"
+   },
+   "sha256": "c14e4e42185505ffc4a26c27ed299f809a0571b2783a8c7a65e544819c51559f",
+   "steps": 9811
+  },
+  "rv64uf-v-move": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 67,
+    "new": "63047500",
+    "offset": 15724,
+    "old": "63147500"
+   },
+   "sha256": "24ec106f3425e1723c7087e7ef267ee6662a5b6545d014f4541317a7589c7f06",
+   "steps": 6595
+  },
+  "rv64uf-v-recoding": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 15,
+    "new": "63047500",
+    "offset": 15156,
+    "old": "63147500"
+   },
+   "sha256": "019497af743b8388eb8de253424bb17dc22702f5d9da9ff0a002ce842fd0bba1",
+   "steps": 11291
+  },
+  "rv64ui-p-add": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 77,
+    "new": "63047000",
+    "offset": 5756,
+    "old": "63147000"
+   },
+   "sha256": "4b20e9cead3246d27adb05413f6e08f3d33c78f67df2935f0f9b67a7f09e0307",
+   "steps": 511
+  },
+  "rv64ui-p-addi": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 51,
+    "new": "63047000",
+    "offset": 5148,
+    "old": "63147000"
+   },
+   "sha256": "6e9740ecc4a3dd0627dc98a85384f53345d8e4b2a2660feb4d71bb53588098ce",
+   "steps": 286
+  },
+  "rv64ui-p-addiw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 51,
+    "new": "63047000",
+    "offset": 5136,
+    "old": "63147000"
+   },
+   "sha256": "92b6f02586685befb8d88fc2066a3cda6ae4d62636d9bddd1c4af2024399a43e",
+   "steps": 283
+  },
+  "rv64ui-p-addw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 77,
+    "new": "63047000",
+    "offset": 5736,
+    "old": "63147000"
+   },
+   "sha256": "eb73be1f9a361a049cedbd088d33195ccd69234375c72ef8a0c2a48b6607f4d0",
+   "steps": 506
+  },
+  "rv64ui-p-and": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 55,
+    "new": "63047000",
+    "offset": 5856,
+    "old": "63147000"
+   },
+   "sha256": "cf78db3b0bf23150c4391b9d14cc01c9a55519a6b25306427a0b409350e5d7b4",
+   "steps": 586
+  },
+  "rv64ui-p-andi": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 29,
+    "new": "63047000",
+    "offset": 4992,
+    "old": "63147000"
+   },
+   "sha256": "434ba4695883a77793c83bfd851b96643dd0dbb0c6785b15c63bb49ce714a569",
+   "steps": 257
+  },
+  "rv64ui-p-auipc": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 7,
+    "new": "63047500",
+    "offset": 4560,
+    "old": "63147500"
+   },
+   "sha256": "9abeed40344801f9ac32898a8371f025b5670627a5430ae1048c02ee2e98ef84",
+   "steps": 100
+  },
+  "rv64ui-p-beq": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 43,
+    "new": "63847000",
+    "offset": 5192,
+    "old": "63947000"
+   },
+   "sha256": "9947428a8f2aba71d42a900909a9b6f41d790d1501619afa3670dfcfdced7234",
+   "steps": 332
+  },
+  "rv64ui-p-bge": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 49,
+    "new": "63847000",
+    "offset": 5288,
+    "old": "63947000"
+   },
+   "sha256": "3d659673e75abd658d32c96d0f354a142c7ae2b24ee280780a68c164e2b31030",
+   "steps": 350
+  },
+  "rv64ui-p-bgeu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 49,
+    "new": "63847000",
+    "offset": 5504,
+    "old": "63947000"
+   },
+   "sha256": "63c44907d64d835bc5b668d81fa77a303cd2d83ce27330fdd070adc71a42dbee",
+   "steps": 440
+  },
+  "rv64ui-p-blt": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 43,
+    "new": "63847000",
+    "offset": 5192,
+    "old": "63947000"
+   },
+   "sha256": "61aa06c0ece047a0ee69981604b07168e5624fbde392d193bcb7ac7da58c00a0",
+   "steps": 332
+  },
+  "rv64ui-p-bltu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 43,
+    "new": "63847000",
+    "offset": 5392,
+    "old": "63947000"
+   },
+   "sha256": "3ec9689403e1208f7cfcad356fa2cbaf02bfe9ef57f823b1ca5f795784aba39b",
+   "steps": 418
+  },
+  "rv64ui-p-bne": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 43,
+    "new": "63847000",
+    "offset": 5196,
+    "old": "63947000"
+   },
+   "sha256": "bbe83190ec57d93896ba80688e0e361a1620c11bfb8ecabe33e96e01109a7b30",
+   "steps": 332
+  },
+  "rv64ui-p-fence": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 19,
+    "new": "63047700",
+    "offset": 4728,
+    "old": "63147700"
+   },
+   "sha256": "f471668f35b84d8a27a8f8c91b0f1e8b97ba97116e86ac72de0bc314c502e1fd",
+   "steps": 142
+  },
+  "rv64ui-p-fence_i": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63047700",
+    "offset": 4716,
+    "old": "63147700"
+   },
+   "sha256": "fa4c0a79958ba6d337b98083b957a13bc186e1507e218b327c5bb50cd840033b",
+   "steps": 341
+  },
+  "rv64ui-p-jal": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 7,
+    "new": "63847000",
+    "offset": 4572,
+    "old": "63947000"
+   },
+   "sha256": "d27f155acbb6cc76d4f70d2ad7de1db4208effa12289f973775b98dba1c522bc",
+   "steps": 96
+  },
+  "rv64ui-p-jalr": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 15,
+    "new": "63847200",
+    "offset": 4732,
+    "old": "63947200"
+   },
+   "sha256": "416a39de796795dcb7075cbaf9440da6c6eee72fb11eded585631b99306bb6d7",
+   "steps": 156
+  },
+  "rv64ui-p-lb": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 39,
+    "new": "63047100",
+    "offset": 5108,
+    "old": "63147100"
+   },
+   "sha256": "7966f81e46819248cc49a87a22bdd3aefc305a7728ce8fedf3eeeaef82cd1371",
+   "steps": 294
+  },
+  "rv64ui-p-lbu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 39,
+    "new": "63047100",
+    "offset": 5108,
+    "old": "63147100"
+   },
+   "sha256": "ddeb0f42f981d08e0a748e1ff0c96324ca43f96d616210eb09bccdc4115a933d",
+   "steps": 294
+  },
+  "rv64ui-p-ld": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 39,
+    "new": "63047100",
+    "offset": 5684,
+    "old": "63147100"
+   },
+   "sha256": "210542184c85da41e62994f78a58a191538541880874cc09d83538ae7157e9cc",
+   "steps": 476
+  },
+  "rv64ui-p-ld_st": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 141,
+    "new": "630e7700",
+    "offset": 10192,
+    "old": "631e7700"
+   },
+   "sha256": "b39aade107cc33038bf36d1021c753b5b73ea858bdb1b94398474324c747e2b5",
+   "steps": 1456
+  },
+  "rv64ui-p-lh": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 39,
+    "new": "63047100",
+    "offset": 5156,
+    "old": "63147100"
+   },
+   "sha256": "e356979e092d2a39bc3f694ef8d483863f4cb754d98970cd5115542fa9b7e45d",
+   "steps": 310
+  },
+  "rv64ui-p-lhu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 39,
+    "new": "63047100",
+    "offset": 5184,
+    "old": "63147100"
+   },
+   "sha256": "c582ee31a6720a432549a93350ddb5dc0137ecf4849ee12ced2bba29b0407036",
+   "steps": 319
+  },
+  "rv64ui-p-lui": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 13,
+    "new": "63047000",
+    "offset": 4584,
+    "old": "63147000"
+   },
+   "sha256": "5df351e7f3f75f0f9f8c09f4175bd5acd311f510fc9f5bd0f5637ca45b3ad2bd",
+   "steps": 106
+  },
+  "rv64ui-p-lw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 39,
+    "new": "63047100",
+    "offset": 5204,
+    "old": "63147100"
+   },
+   "sha256": "0e828a3cd79c6b587a69c452cab3352a9fd193ee23b489b6c63576a470236870",
+   "steps": 324
+  },
+  "rv64ui-p-lwu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 39,
+    "new": "63047100",
+    "offset": 5308,
+    "old": "63147100"
+   },
+   "sha256": "e8af0eb1f328595c0de48f66596d838f78fa95e11e66148975181cd6d5ccf410",
+   "steps": 358
+  },
+  "rv64ui-p-or": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 55,
+    "new": "63047000",
+    "offset": 5988,
+    "old": "63147000"
+   },
+   "sha256": "79c92612c37f89dcd239079f2c6a4afd9e8efc65d9b8e7f0e9bc6deccc3d1566",
+   "steps": 619
+  },
+  "rv64ui-p-ori": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 29,
+    "new": "63047000",
+    "offset": 4980,
+    "old": "63147000"
+   },
+   "sha256": "e59ee9b4b7b42dbc8c53c3508b2f68e335f73aaebea3c4c1b163087597374acc",
+   "steps": 250
+  },
+  "rv64ui-p-sb": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 47,
+    "new": "63027702",
+    "offset": 5600,
+    "old": "63127702"
+   },
+   "sha256": "768c58e0a3e8d72cb494cb055cbae3c20ebb6611b57a69326826e08b4b6a8bea",
+   "steps": 495
+  },
+  "rv64ui-p-sd": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 47,
+    "new": "630a7700",
+    "offset": 6208,
+    "old": "631a7700"
+   },
+   "sha256": "67516fadbc11cad0504cc67db6124734c996cb52216c4021540e07d097ad3a9f",
+   "steps": 667
+  },
+  "rv64ui-p-sh": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 47,
+    "new": "63047702",
+    "offset": 5728,
+    "old": "63147702"
+   },
+   "sha256": "5d3f9a0d129c993f675f84d9ecbe749a74bc6fa41572215857f2574234ff42db",
+   "steps": 548
+  },
+  "rv64ui-p-sll": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 87,
+    "new": "63047000",
+    "offset": 6036,
+    "old": "63147000"
+   },
+   "sha256": "3e7ce611459d9c841adf6260d4d706399612a45ab0075695bf103de0507819bd",
+   "steps": 581
+  },
+  "rv64ui-p-slli": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 51,
+    "new": "63047000",
+    "offset": 5248,
+    "old": "63147000"
+   },
+   "sha256": "1abdb5cf2e0cfe102603f9556dfe75294c1b07b8d9645fbf1ed557c6bb88ba02",
+   "steps": 311
+  },
+  "rv64ui-p-slliw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 51,
+    "new": "63047000",
+    "offset": 5276,
+    "old": "63147000"
+   },
+   "sha256": "7fb84b641f54b46208321506bb85f2cc1990e0f40d928f7205d9f4a88843e813",
+   "steps": 318
+  },
+  "rv64ui-p-sllw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 87,
+    "new": "63047000",
+    "offset": 6036,
+    "old": "63147000"
+   },
+   "sha256": "a338c58094fb955449574c36f9ca5ac953ccef9e443eb0991c30235b507aa06a",
+   "steps": 581
+  },
+  "rv64ui-p-slt": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 77,
+    "new": "63047000",
+    "offset": 5712,
+    "old": "63147000"
+   },
+   "sha256": "4e2b59a18009d4e8ce9d1c5705fc7226a8cf530a9a79498a124ce8a11760f24f",
+   "steps": 500
+  },
+  "rv64ui-p-slti": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 51,
+    "new": "63047000",
+    "offset": 5116,
+    "old": "63147000"
+   },
+   "sha256": "01b0ee2c4cfaccf510008f15ef1ae9e086b7873a2acc49c93d7a9961cb327550",
+   "steps": 278
+  },
+  "rv64ui-p-sltiu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 51,
+    "new": "63047000",
+    "offset": 5116,
+    "old": "63147000"
+   },
+   "sha256": "6d490e32e1be478bc419da448c0bfe548bd95229cfb3027a6f19977ea8100636",
+   "steps": 278
+  },
+  "rv64ui-p-sltu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 77,
+    "new": "63047000",
+    "offset": 5780,
+    "old": "63147000"
+   },
+   "sha256": "bd229edee63c19600a8f83bd7eb068328927f7f0081911a005e2b6c996e0d89d",
+   "steps": 517
+  },
+  "rv64ui-p-sra": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 87,
+    "new": "63047000",
+    "offset": 5924,
+    "old": "63147000"
+   },
+   "sha256": "4fda86c941b9772588227a2cbc045bd279848168e8be40baf13065557c3189f0",
+   "steps": 553
+  },
+  "rv64ui-p-srai": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 51,
+    "new": "63047000",
+    "offset": 5192,
+    "old": "63147000"
+   },
+   "sha256": "2cc6bafcf487dc13d3cdbddd34d5f5e78736ea0f537c87b601169453c7652e07",
+   "steps": 299
+  },
+  "rv64ui-p-sraiw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 55,
+    "new": "63047700",
+    "offset": 5376,
+    "old": "63147700"
+   },
+   "sha256": "a7789b8efa7e5f7b23b850f9324568393a5041eb8c67de796c6343edb90d0dd0",
+   "steps": 345
+  },
+  "rv64ui-p-sraw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 87,
+    "new": "63047000",
+    "offset": 6084,
+    "old": "63147000"
+   },
+   "sha256": "161f6c787f7e811fc04a47da6f06b7d99b0c435bf2d16c1a801f3878a7ae656d",
+   "steps": 593
+  },
+  "rv64ui-p-srl": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 87,
+    "new": "63047000",
+    "offset": 6032,
+    "old": "63147000"
+   },
+   "sha256": "024d0bfc2a1c8dae166e70c573c64957e2228b06ab604b2ebca21a74170f82f1",
+   "steps": 595
+  },
+  "rv64ui-p-srli": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 51,
+    "new": "63047000",
+    "offset": 5252,
+    "old": "63147000"
+   },
+   "sha256": "c039e88d97ee1210d46be81262b6484842c8a6b302ef0c8924d04518b267a4f6",
+   "steps": 320
+  },
+  "rv64ui-p-srliw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 51,
+    "new": "63047000",
+    "offset": 5304,
+    "old": "63147000"
+   },
+   "sha256": "16af4cbe54d310c251da1b1ae996bb37fdfc6baebc0c37fc4e5797f80e045cbf",
+   "steps": 327
+  },
+  "rv64ui-p-srlw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 87,
+    "new": "63047000",
+    "offset": 6060,
+    "old": "63147000"
+   },
+   "sha256": "38760038704945e6c6f59a6092464fdc6c6a209d7ea79aaff1af0ec683521cf8",
+   "steps": 587
+  },
+  "rv64ui-p-st_ld": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 141,
+    "new": "630e7700",
+    "offset": 7204,
+    "old": "631e7700"
+   },
+   "sha256": "c54e0e6259c1b91df9c3a767cbfbb1d3733cb59eb94285c5346b98162bd447f2",
+   "steps": 766
+  },
+  "rv64ui-p-sub": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 75,
+    "new": "63047000",
+    "offset": 5720,
+    "old": "63147000"
+   },
+   "sha256": "8eb6ca9fcee137cbedbaeeb5ecc74141a46b371e9314b335230b6595bd4d3ba0",
+   "steps": 502
+  },
+  "rv64ui-p-subw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 75,
+    "new": "63047000",
+    "offset": 5704,
+    "old": "63147000"
+   },
+   "sha256": "e242639c7f77af7e6f91fc3b3946da387f568f1cf78b696da1aee3662177f793",
+   "steps": 498
+  },
+  "rv64ui-p-sw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 47,
+    "new": "630a7700",
+    "offset": 5760,
+    "old": "631a7700"
+   },
+   "sha256": "806a2eb3d1dd8d8f9331e197ef76b3e78999f7e1c183997b1ad14aba05ed02b8",
+   "steps": 555
+  },
+  "rv64ui-p-xor": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 55,
+    "new": "63047000",
+    "offset": 5968,
+    "old": "63147000"
+   },
+   "sha256": "926f5f7d2a388c6d0c03c78946df31414c55b043d7e30b7339c56afd09e7754d",
+   "steps": 614
+  },
+  "rv64ui-p-xori": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 29,
+    "new": "63047000",
+    "offset": 4972,
+    "old": "63147000"
+   },
+   "sha256": "4cd84164a331e335a8b3c6fd9006051c87609cc41389a8338fe5dd7f1630b415",
+   "steps": 248
+  },
+  "rv64ui-v-add": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 77,
+    "new": "63047000",
+    "offset": 16284,
+    "old": "63147000"
+   },
+   "sha256": "ba78227b6123eb7043060498fa8e10dc5853a5e1dbb24b15868366587680a008",
+   "steps": 6847
+  },
+  "rv64ui-v-addi": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 51,
+    "new": "63047000",
+    "offset": 15676,
+    "old": "63147000"
+   },
+   "sha256": "27584339da0b1d1cbb4743d1d98818a5376194ef6590feb3f8880f1c4510471f",
+   "steps": 6622
+  },
+  "rv64ui-v-addiw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 51,
+    "new": "63047000",
+    "offset": 15664,
+    "old": "63147000"
+   },
+   "sha256": "c50a2a05e53f916727c7796f565f10134fc780d2b7a4f4c2df9fd5d95acd0b11",
+   "steps": 6619
+  },
+  "rv64ui-v-addw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 77,
+    "new": "63047000",
+    "offset": 16264,
+    "old": "63147000"
+   },
+   "sha256": "1403886d50271fc711962355483728f62e0d8ed8bce0066bee39c400139c5553",
+   "steps": 6842
+  },
+  "rv64ui-v-and": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 55,
+    "new": "63047000",
+    "offset": 16384,
+    "old": "63147000"
+   },
+   "sha256": "5c375722333f43618c4c8f4113e4c6b8bb19f345f235229a80aec7526ea744c7",
+   "steps": 11758
+  },
+  "rv64ui-v-andi": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 29,
+    "new": "63047000",
+    "offset": 15520,
+    "old": "63147000"
+   },
+   "sha256": "8c856f9bd3716017f433c9e8875d8a9fe29e179f21372fcd0e4b44df334b8b06",
+   "steps": 6593
+  },
+  "rv64ui-v-auipc": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 7,
+    "new": "63047500",
+    "offset": 15088,
+    "old": "63147500"
+   },
+   "sha256": "375827cd4c919d14faef004f637bedacd15ca8e06e7c37d5b31f048dbbda0da7",
+   "steps": 6435
+  },
+  "rv64ui-v-beq": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 43,
+    "new": "63847000",
+    "offset": 15720,
+    "old": "63947000"
+   },
+   "sha256": "88d3cf9810f3f8a3d6a24805a4d0e1394212a4ba53b68240a0911adb23820530",
+   "steps": 6668
+  },
+  "rv64ui-v-bge": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 49,
+    "new": "63847000",
+    "offset": 15812,
+    "old": "63947000"
+   },
+   "sha256": "c515199a6cb595018f543d6fe546475a4495fb48e5336393b3d623b5798a61fa",
+   "steps": 6685
+  },
+  "rv64ui-v-bgeu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 49,
+    "new": "63847000",
+    "offset": 16032,
+    "old": "63947000"
+   },
+   "sha256": "3d6b7f7fce608c145487075c80643dfa95d405fc9d906eed553fbcbd520e04ef",
+   "steps": 6776
+  },
+  "rv64ui-v-blt": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 43,
+    "new": "63847000",
+    "offset": 15720,
+    "old": "63947000"
+   },
+   "sha256": "6a2371db1ddf9a2d59e2418528cba8b16befd50d2a98dbdf6732f01695832657",
+   "steps": 6668
+  },
+  "rv64ui-v-bltu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 43,
+    "new": "63847000",
+    "offset": 15920,
+    "old": "63947000"
+   },
+   "sha256": "709470304f11e49a8406ac386954a491fec14672f8d037ec278f2ac9163906f0",
+   "steps": 6754
+  },
+  "rv64ui-v-bne": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 43,
+    "new": "63847000",
+    "offset": 15724,
+    "old": "63947000"
+   },
+   "sha256": "4a0421e0f99ed2a17bf14ca75af05a3acb93629dfd7ff25ef7f5925c64b85888",
+   "steps": 6668
+  },
+  "rv64ui-v-fence": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 19,
+    "new": "63047700",
+    "offset": 15256,
+    "old": "63147700"
+   },
+   "sha256": "59c23e87e79dd9a81820d83b64dd5424cbf57ddc1e23ba52773c243db434526c",
+   "steps": 9811
+  },
+  "rv64ui-v-fence_i": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 11,
+    "new": "63047700",
+    "offset": 15276,
+    "old": "63147700"
+   },
+   "sha256": "6c26758c948f1a1f18553205117d09cdb09a7017bf5d9bc71358129856e9850b",
+   "steps": 10041
+  },
+  "rv64ui-v-jal": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 7,
+    "new": "63847000",
+    "offset": 15100,
+    "old": "63947000"
+   },
+   "sha256": "72f19965a26ec744c59f1d4540f571a1c677bca9bb08edb5ea7d0b79876f34aa",
+   "steps": 6432
+  },
+  "rv64ui-v-jalr": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 15,
+    "new": "63847200",
+    "offset": 15260,
+    "old": "63947200"
+   },
+   "sha256": "8f53faf5e03195cce1f1e1566a0ae2821b95ae8897dc2fa791556a335a008bad",
+   "steps": 6492
+  },
+  "rv64ui-v-lb": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 39,
+    "new": "63047100",
+    "offset": 15636,
+    "old": "63147100"
+   },
+   "sha256": "360d50fa927fb7c6c5270d907f1402e73cd8de28b26fa90da80b50520b82f66b",
+   "steps": 11468
+  },
+  "rv64ui-v-lbu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 39,
+    "new": "63047100",
+    "offset": 15636,
+    "old": "63147100"
+   },
+   "sha256": "059d300fcff2ecb816d8ff7a1566c3590fb3477cc6c6fcac4e05ac547e08c788",
+   "steps": 11468
+  },
+  "rv64ui-v-ld": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 39,
+    "new": "63047100",
+    "offset": 16212,
+    "old": "63147100"
+   },
+   "sha256": "2cdd5e44d98fe102fb91c85377ebb5d3406045402325d567721ce54b54c61ab7",
+   "steps": 11650
+  },
+  "rv64ui-v-ld_st": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 141,
+    "new": "630e7700",
+    "offset": 20720,
+    "old": "631e7700"
+   },
+   "sha256": "806b7a24f9a361699bf873bfcd0b1b2595088975c6976a4c00835084f8f2818e",
+   "steps": 20797
+  },
+  "rv64ui-v-lh": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 39,
+    "new": "63047100",
+    "offset": 15684,
+    "old": "63147100"
+   },
+   "sha256": "ce2a805ee94cbfdc580cc4e7b4eb80ffe571bd8e977d4a5cf1efe2dd5a3dad15",
+   "steps": 11484
+  },
+  "rv64ui-v-lhu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 39,
+    "new": "63047100",
+    "offset": 15712,
+    "old": "63147100"
+   },
+   "sha256": "b5a0e353709d6d82d1d3486e2fec65dbe38aec839299b97bfd5717e393948a1d",
+   "steps": 11493
+  },
+  "rv64ui-v-lui": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 13,
+    "new": "63047000",
+    "offset": 15112,
+    "old": "63147000"
+   },
+   "sha256": "dc591970a7ae5930bfb8a7b5f3e310994cb95c5ac6b48b4c1b3d3d0d5dba3b64",
+   "steps": 6442
+  },
+  "rv64ui-v-lw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 39,
+    "new": "63047100",
+    "offset": 15732,
+    "old": "63147100"
+   },
+   "sha256": "6bb6a3330e9d704357cd2853e37a45ea11f6069d4d03ea678f464021d9546b45",
+   "steps": 11498
+  },
+  "rv64ui-v-lwu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 39,
+    "new": "63047100",
+    "offset": 15836,
+    "old": "63147100"
+   },
+   "sha256": "8f69dbb22cb764c7b2ffa03f99a571e176d546fecc6c8387a124fcb957c6f167",
+   "steps": 11532
+  },
+  "rv64ui-v-or": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 55,
+    "new": "63047000",
+    "offset": 16516,
+    "old": "63147000"
+   },
+   "sha256": "c1822c54e5dac7394efff8db24913d6f6dec97d94ef09dce792ec4afc9054d24",
+   "steps": 11791
+  },
+  "rv64ui-v-ori": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 29,
+    "new": "63047000",
+    "offset": 15508,
+    "old": "63147000"
+   },
+   "sha256": "160671b96da3b95183630b00a0ee989a9f92fab27d0fc8f4d5e5d5b1b8282510",
+   "steps": 6586
+  },
+  "rv64ui-v-sb": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 47,
+    "new": "63027702",
+    "offset": 16128,
+    "old": "63127702"
+   },
+   "sha256": "7c32d02fa4aa9c36214f84261f1cefa804ca701adaf72ed1cb285c5f93da37af",
+   "steps": 10164
+  },
+  "rv64ui-v-sd": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 47,
+    "new": "630a7700",
+    "offset": 16736,
+    "old": "631a7700"
+   },
+   "sha256": "b7fbdfbcd9de728c3c1712b35826e6496201bdfd57b0327517a865ca7098a688",
+   "steps": 15172
+  },
+  "rv64ui-v-sh": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 47,
+    "new": "63047702",
+    "offset": 16256,
+    "old": "63147702"
+   },
+   "sha256": "e48385ff859be22465dee7097ba305843bb45514dbe4be396053c9d558bd9135",
+   "steps": 10217
+  },
+  "rv64ui-v-sll": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 87,
+    "new": "63047000",
+    "offset": 16564,
+    "old": "63147000"
+   },
+   "sha256": "92e56271eb42be41749946c00806f08ca01c09851af8d76fc77985450005a3c4",
+   "steps": 11753
+  },
+  "rv64ui-v-slli": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 51,
+    "new": "63047000",
+    "offset": 15776,
+    "old": "63147000"
+   },
+   "sha256": "999ced2f4f35895b91e1150fd5ac15324c3dd201ff0ced5a0c658390d5cf9c54",
+   "steps": 6647
+  },
+  "rv64ui-v-slliw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 51,
+    "new": "63047000",
+    "offset": 15804,
+    "old": "63147000"
+   },
+   "sha256": "d2980e154fda48ad9eef741aff15e44eadb004efb51683195cff0b94fd0e737b",
+   "steps": 6654
+  },
+  "rv64ui-v-sllw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 87,
+    "new": "63047000",
+    "offset": 16564,
+    "old": "63147000"
+   },
+   "sha256": "d8a8cb6020c0514504144b5e802971a7febd346241e43b66c087a266c99b85d9",
+   "steps": 11753
+  },
+  "rv64ui-v-slt": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 77,
+    "new": "63047000",
+    "offset": 16240,
+    "old": "63147000"
+   },
+   "sha256": "c147f0654984b351aee9a1302ec4dffcbbac7379c89072c314cc8af119b71070",
+   "steps": 6836
+  },
+  "rv64ui-v-slti": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 51,
+    "new": "63047000",
+    "offset": 15644,
+    "old": "63147000"
+   },
+   "sha256": "7d46936305f205a1411574a01451802c0e70d0bf1d1e4250c20fb2a49c7e28d7",
+   "steps": 6614
+  },
+  "rv64ui-v-sltiu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 51,
+    "new": "63047000",
+    "offset": 15644,
+    "old": "63147000"
+   },
+   "sha256": "5d7a62e26a741f4c07d1e6b848d6b1f9eb0f10607af0a34064d2a62f006b6f7e",
+   "steps": 6614
+  },
+  "rv64ui-v-sltu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 77,
+    "new": "63047000",
+    "offset": 16308,
+    "old": "63147000"
+   },
+   "sha256": "2b9abd9bfb58fc354de06f5673e9d4d3956bedba44e3cc82ce2fb72e30e2f81d",
+   "steps": 6853
+  },
+  "rv64ui-v-sra": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 87,
+    "new": "63047000",
+    "offset": 16452,
+    "old": "63147000"
+   },
+   "sha256": "861a3137646c095ff4b6993143c7d5cf10ac543cae9da13ef861b4a5afcf4c3e",
+   "steps": 11725
+  },
+  "rv64ui-v-srai": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 51,
+    "new": "63047000",
+    "offset": 15720,
+    "old": "63147000"
+   },
+   "sha256": "ba6eacd0bb1cdf1c20ae720d31cbdfad169ef45f958a5ddfc69465de71559bc8",
+   "steps": 6635
+  },
+  "rv64ui-v-sraiw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 55,
+    "new": "63047700",
+    "offset": 15904,
+    "old": "63147700"
+   },
+   "sha256": "90c49b037ba66595fcde037d57241638f678b70efce3bfd5f1683e81f611fe44",
+   "steps": 6681
+  },
+  "rv64ui-v-sraw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 87,
+    "new": "63047000",
+    "offset": 16612,
+    "old": "63147000"
+   },
+   "sha256": "63da6c63894e9c1912a906790e27d6f39a3db8102e097c32b024df38260b7ff9",
+   "steps": 11765
+  },
+  "rv64ui-v-srl": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 87,
+    "new": "63047000",
+    "offset": 16560,
+    "old": "63147000"
+   },
+   "sha256": "38e022c8f6b07bbf17a741bcf7e7c56fe0d66d2006f98a2d87609bdd2880c42f",
+   "steps": 11767
+  },
+  "rv64ui-v-srli": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 51,
+    "new": "63047000",
+    "offset": 15780,
+    "old": "63147000"
+   },
+   "sha256": "0d906406b1d759d63d051e0e768b1644b025c27d802658c225d4abb86b304b7c",
+   "steps": 6656
+  },
+  "rv64ui-v-srliw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 51,
+    "new": "63047000",
+    "offset": 15832,
+    "old": "63147000"
+   },
+   "sha256": "d0b8ebe98d8e8366ad18623f2003caa96e6cafa305e664ded97df12baad80ad4",
+   "steps": 6663
+  },
+  "rv64ui-v-srlw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 87,
+    "new": "63047000",
+    "offset": 16588,
+    "old": "63147000"
+   },
+   "sha256": "439ec4a3f52c07eaf73f4042d095724b077b3df6e5d1ce779bbff3689462935f",
+   "steps": 11759
+  },
+  "rv64ui-v-st_ld": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 141,
+    "new": "630e7700",
+    "offset": 17732,
+    "old": "631e7700"
+   },
+   "sha256": "c7a4dd52999a75d88eb05a8b7b89fcb98a71066fe096788c4002e404e212caf4",
+   "steps": 15271
+  },
+  "rv64ui-v-sub": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 75,
+    "new": "63047000",
+    "offset": 16248,
+    "old": "63147000"
+   },
+   "sha256": "abb9874edef378185036a1ed1b693ea235773a1d9e45cb7e259a5565b9012bba",
+   "steps": 6838
+  },
+  "rv64ui-v-subw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 75,
+    "new": "63047000",
+    "offset": 16232,
+    "old": "63147000"
+   },
+   "sha256": "115f1ae7ca69d3a16dceb12f3db9bcbc4a4649e3dd8daf854777ab63ade60c28",
+   "steps": 6834
+  },
+  "rv64ui-v-sw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 47,
+    "new": "630a7700",
+    "offset": 16288,
+    "old": "631a7700"
+   },
+   "sha256": "65c8f076d19bade9e5832dea903ec2ff4f2893b03f5da747e0db5713303125c3",
+   "steps": 10224
+  },
+  "rv64ui-v-xor": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 55,
+    "new": "63047000",
+    "offset": 16496,
+    "old": "63147000"
+   },
+   "sha256": "79d4cfd282824796ca7409ec42d8d67b4df119e46ed64f4c8f87f25929e48fb0",
+   "steps": 11786
+  },
+  "rv64ui-v-xori": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 29,
+    "new": "63047000",
+    "offset": 15500,
+    "old": "63147000"
+   },
+   "sha256": "4ed182b7624404845914ea7a4446200647d20a82859ef77a498c6ef389cc1d1d",
+   "steps": 6584
+  },
+  "rv64um-p-div": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 23,
+    "new": "63047700",
+    "offset": 4760,
+    "old": "63147700"
+   },
+   "sha256": "f285177e14c3b00cd62cf0890e4a170f1303bc8bdb38acade64928607d5775de",
+   "steps": 150
+  },
+  "rv64um-p-divu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 21,
+    "new": "63047700",
+    "offset": 4752,
+    "old": "63147700"
+   },
+   "sha256": "f768039bfcb36c030cf7c87584eed851d61cbdaa8baab106793dad4230f83d59",
+   "steps": 148
+  },
+  "rv64um-p-divuw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 21,
+    "new": "63047700",
+    "offset": 4720,
+    "old": "63147700"
+   },
+   "sha256": "e0b9890cf95ccaac101a830447f34ab30281dde973e7932a2a9d273e6df39724",
+   "steps": 140
+  },
+  "rv64um-p-divw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 23,
+    "new": "63047700",
+    "offset": 4732,
+    "old": "63147700"
+   },
+   "sha256": "ae5c43c23c41acffc379419cb267a67e13c748e42ca47990674239670ef9fea4",
+   "steps": 143
+  },
+  "rv64um-p-mul": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 59,
+    "new": "63047000",
+    "offset": 5716,
+    "old": "63147000"
+   },
+   "sha256": "d9bd6527acf9fb46463117f68f616f2f73d113061fb68eb7c8d2131f86f551e5",
+   "steps": 501
+  },
+  "rv64um-p-mulh": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 59,
+    "new": "63047000",
+    "offset": 5628,
+    "old": "63147000"
+   },
+   "sha256": "b087a3e79690f157305cedc3a766f3da972dd29d96baa00ea01a0d0968211587",
+   "steps": 509
+  },
+  "rv64um-p-mulhsu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 59,
+    "new": "63047000",
+    "offset": 5628,
+    "old": "63147000"
+   },
+   "sha256": "ee62c424ad61717f0ba8408fd34b473a3b99ffd41e9bfa2b095d46b5b69042ab",
+   "steps": 509
+  },
+  "rv64um-p-mulhu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 59,
+    "new": "63047000",
+    "offset": 5756,
+    "old": "63147000"
+   },
+   "sha256": "790b0fd9f00c36c0392cf47d7ba19677539d0036b770b054e6a7c0636f868daf",
+   "steps": 541
+  },
+  "rv64um-p-mulw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 59,
+    "new": "63047000",
+    "offset": 5472,
+    "old": "63147000"
+   },
+   "sha256": "63feb8321fafe0665fc999affa0d60de2453ef75d2ee58d4b650a2cdc46038d1",
+   "steps": 440
+  },
+  "rv64um-p-rem": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 21,
+    "new": "63047700",
+    "offset": 4724,
+    "old": "63147700"
+   },
+   "sha256": "8a6282f9952a48cff0f5e02814296bc76d5d40b6bd90608cb99eef2ce130cf8e",
+   "steps": 141
+  },
+  "rv64um-p-remu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 21,
+    "new": "63047700",
+    "offset": 4728,
+    "old": "63147700"
+   },
+   "sha256": "09e7d982d636bafaa99a69e938f40b6a4aa3ee5357f27af525a10c5ad6a4e6d8",
+   "steps": 142
+  },
+  "rv64um-p-remuw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 21,
+    "new": "63047700",
+    "offset": 4708,
+    "old": "63147700"
+   },
+   "sha256": "a468069d78a85805023e1af956c6cf8fb9ca0ca80f5d09713bbdb9039deee041",
+   "steps": 137
+  },
+  "rv64um-p-remw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 23,
+    "new": "63047700",
+    "offset": 4732,
+    "old": "63147700"
+   },
+   "sha256": "e44db818b37b5ed8960498f519afc668819e5ee3c5c4311099f16cfc38d64f80",
+   "steps": 143
+  },
+  "rv64um-v-div": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 23,
+    "new": "63047700",
+    "offset": 15288,
+    "old": "63147700"
+   },
+   "sha256": "1463dc8b4626311fc2ca79165ce37423c661c59c045f9a7a80695595838ded2d",
+   "steps": 6486
+  },
+  "rv64um-v-divu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 21,
+    "new": "63047700",
+    "offset": 15280,
+    "old": "63147700"
+   },
+   "sha256": "a8d2527f96e3449b1cd122880cc3313334397dedf596c024af72e298bcb21afb",
+   "steps": 6484
+  },
+  "rv64um-v-divuw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 21,
+    "new": "63047700",
+    "offset": 15248,
+    "old": "63147700"
+   },
+   "sha256": "b84d2fe7ca963216dea5ed158533c5e8dfefe203dca974c264c21ada545eb7f6",
+   "steps": 6476
+  },
+  "rv64um-v-divw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 23,
+    "new": "63047700",
+    "offset": 15260,
+    "old": "63147700"
+   },
+   "sha256": "58d73e954c596b537e4eb0716eeb2b3be975b7234602a34aea02db9529136da9",
+   "steps": 6479
+  },
+  "rv64um-v-mul": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 59,
+    "new": "63047000",
+    "offset": 16244,
+    "old": "63147000"
+   },
+   "sha256": "b43e788e8666077c8f6067dbbc4be02c9fb9eb4058061618e35abc554ad23d3b",
+   "steps": 6837
+  },
+  "rv64um-v-mulh": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 59,
+    "new": "63047000",
+    "offset": 16156,
+    "old": "63147000"
+   },
+   "sha256": "2607d0298eaaa9d1a0e516a71270a350118aa98b5953fa81f8a48ddf1ae62333",
+   "steps": 6845
+  },
+  "rv64um-v-mulhsu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 59,
+    "new": "63047000",
+    "offset": 16156,
+    "old": "63147000"
+   },
+   "sha256": "a2b84bf72c8b49c5b06d732804d1071cb71f1bd3af70d3e23aed2cce050abfc2",
+   "steps": 6845
+  },
+  "rv64um-v-mulhu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 59,
+    "new": "63047000",
+    "offset": 16284,
+    "old": "63147000"
+   },
+   "sha256": "e7c9328cd23f7ebd86bc78a14f8fa60161142c9cec45e71c7a892966f02513d6",
+   "steps": 6877
+  },
+  "rv64um-v-mulw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 59,
+    "new": "63047000",
+    "offset": 16000,
+    "old": "63147000"
+   },
+   "sha256": "accc7434e2c271181895d97346ac1e8bf28a27fa77793b800b640cf1040ace4a",
+   "steps": 6776
+  },
+  "rv64um-v-rem": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 21,
+    "new": "63047700",
+    "offset": 15252,
+    "old": "63147700"
+   },
+   "sha256": "f6441fd8210c47ee7a9aedf1647ee3b5bd02a548f31763671205a6e42a30d81b",
+   "steps": 6477
+  },
+  "rv64um-v-remu": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 21,
+    "new": "63047700",
+    "offset": 15256,
+    "old": "63147700"
+   },
+   "sha256": "224bc8d9e75739dada61bb4c78e8897ca8ea8491027256d2c6a7d48683789a24",
+   "steps": 6478
+  },
+  "rv64um-v-remuw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 21,
+    "new": "63047700",
+    "offset": 15236,
+    "old": "63147700"
+   },
+   "sha256": "2b5361fc1c098c6053fea225c59e069c0fe567fe3972a08debf1c9428fd0d13d",
+   "steps": 6473
+  },
+  "rv64um-v-remw": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 23,
+    "new": "63047700",
+    "offset": 15260,
+    "old": "63147700"
+   },
+   "sha256": "65b1b6df804d919138ee8d8264be0c94a64cab5fb418c0866aa50156e388226e",
+   "steps": 6479
+  },
+  "rv64uzfa-p-fcmp": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 67,
+    "new": "6384c500",
+    "offset": 5608,
+    "old": "6394c500"
+   },
+   "sha256": "38a38ea33a71c720b777c2a1fb42d7a27fd423aecedca86c340ed4d5bb3e417e",
+   "steps": 362
+  },
+  "rv64uzfa-p-fcvtmod": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 47,
+    "new": "6384c500",
+    "offset": 5560,
+    "old": "6394c500"
+   },
+   "sha256": "68ffcbdb7bc30eaf978b950a5fd362033fe298f02f29230bba37e272e55de8d8",
+   "steps": 350
+  },
+  "rv64uzfa-p-fli": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 143,
+    "new": "63047500",
+    "offset": 5948,
+    "old": "63147500"
+   },
+   "sha256": "c75965fa19f4df537962b3e946405631280f3a79d0bc0a8aa205c1dfaaa04a77",
+   "steps": 447
+  },
+  "rv64uzfa-p-fminm": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 107,
+    "new": "6384c500",
+    "offset": 5804,
+    "old": "6394c500"
+   },
+   "sha256": "e7effcaa04dfc5782088822c29d72a8d9b2c67b5aac1ab4ae5b306cce75a0dc0",
+   "steps": 411
+  },
+  "rv64uzfa-p-fround": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 87,
+    "new": "6384c500",
+    "offset": 6012,
+    "old": "6394c500"
+   },
+   "sha256": "744326eb34e2905871e824ec8a103c2bca8d91377b7bd99d6ac9cbed973c0e47",
+   "steps": 463
+  },
+  "rv64uzfa-v-fcmp": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 67,
+    "new": "6384c500",
+    "offset": 16128,
+    "old": "6394c500"
+   },
+   "sha256": "4009c51ba2e218d175828e8b65e8fdff39cec46ea1658b49a335e137f68635e9",
+   "steps": 11534
+  },
+  "rv64uzfa-v-fcvtmod": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 47,
+    "new": "6384c500",
+    "offset": 16080,
+    "old": "6394c500"
+   },
+   "sha256": "792ee02d9baa09bd9a5caddc5e47b4cf5153b7963aa995f6281a296a93943b22",
+   "steps": 11522
+  },
+  "rv64uzfa-v-fli": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 143,
+    "new": "63047500",
+    "offset": 16468,
+    "old": "63147500"
+   },
+   "sha256": "f6bf98f315fdbf94b38208a9f89aca5e943a236ce51256306528717ccd2619e5",
+   "steps": 11617
+  },
+  "rv64uzfa-v-fminm": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 107,
+    "new": "6384c500",
+    "offset": 16324,
+    "old": "6394c500"
+   },
+   "sha256": "4e3c55cdaacb813eb968be3b8dddde0d5fdccd903780282fc2b06661ba03d0c9",
+   "steps": 11583
+  },
+  "rv64uzfa-v-fround": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 87,
+    "new": "6384c500",
+    "offset": 16532,
+    "old": "6394c500"
+   },
+   "sha256": "49eb011108c496f9dd2697e2cb213e948e74b38205e20425e763a71ec1be3371",
+   "steps": 16471
+  },
+  "rv64uzfh-p-fadd": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 23,
+    "new": "6384c500",
+    "offset": 5024,
+    "old": "6394c500"
+   },
+   "sha256": "fb48d76bf8eaccf89420ae4c4241d3b77eb07e5b72034b7b28e85cdd4a23dfcf",
+   "steps": 216
+  },
+  "rv64uzfh-p-fclass": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 23,
+    "new": "63047500",
+    "offset": 4772,
+    "old": "63147500"
+   },
+   "sha256": "a0aa36f65cf07ff019ab3b01d18b9411fda6b024e554cdb663e2a5a16be89b5f",
+   "steps": 153
+  },
+  "rv64uzfh-p-fcmp": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 15,
+    "new": "6384c500",
+    "offset": 4792,
+    "old": "6394c500"
+   },
+   "sha256": "b0cd58ca8db57428756b42b6fa9a6aae851742b1c8adab1ac32b9ee01a17ec65",
+   "steps": 158
+  },
+  "rv64uzfh-p-fcvt": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 31,
+    "new": "63040500",
+    "offset": 5080,
+    "old": "63140500"
+   },
+   "sha256": "68f9c93dcee82f1c061020c410d365f2f006b93d2a514015a96d8dcf99a1c536",
+   "steps": 230
+  },
+  "rv64uzfh-p-fcvt_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 139,
+    "new": "63847000",
+    "offset": 6384,
+    "old": "63947000"
+   },
+   "sha256": "5a02fdbe4eff14b88ea9874bf200f9bf2f7b418233561e4cdf205b957ccc2a47",
+   "steps": 556
+  },
+  "rv64uzfh-p-fdiv": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 17,
+    "new": "6384c500",
+    "offset": 4868,
+    "old": "6394c500"
+   },
+   "sha256": "d3a804f853f956cbf42817b73502a4dc3c996cc9c923914659b931ee8df4fde7",
+   "steps": 177
+  },
+  "rv64uzfh-p-fmadd": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 27,
+    "new": "6384c500",
+    "offset": 5128,
+    "old": "6394c500"
+   },
+   "sha256": "1d428f4849337a3fb3161c805d055d83e419c9707914a5c5b19cfb205e3143be",
+   "steps": 242
+  },
+  "rv64uzfh-p-fmin": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 67,
+    "new": "6384c500",
+    "offset": 5440,
+    "old": "6394c500"
+   },
+   "sha256": "05d75fbdf5b6963879448c97d50be576ae74d4daa88a10d3325a01fd4d042252",
+   "steps": 320
+  },
+  "rv64uzfh-p-ldst": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 7,
+    "new": "63047500",
+    "offset": 4624,
+    "old": "63147500"
+   },
+   "sha256": "90540e34c1f6d5e1ee6345706ff83b8ed1515fa02322f9af2c68aca6335faef5",
+   "steps": 116
+  },
+  "rv64uzfh-p-move": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 67,
+    "new": "63047500",
+    "offset": 5156,
+    "old": "63147500"
+   },
+   "sha256": "f8ccb9e05bfdace669c13f51f5e164ca447c44b55f0023e1bd1f7028f5e32705",
+   "steps": 249
+  },
+  "rv64uzfh-p-recoding": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 15,
+    "new": "63047500",
+    "offset": 4636,
+    "old": "63147500"
+   },
+   "sha256": "b9395dedb4581a5cd8e7804ddd4e50cdf86fd33f339fd09cd7a519922ae8b120",
+   "steps": 119
+  },
+  "rv64uzfh-v-fadd": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 23,
+    "new": "6384c500",
+    "offset": 15544,
+    "old": "6394c500"
+   },
+   "sha256": "f227878da9ca1797e18d0a399963ee6a01ea46bc79859f67f497d7fefd03bdec",
+   "steps": 11388
+  },
+  "rv64uzfh-v-fclass": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 23,
+    "new": "63047500",
+    "offset": 15292,
+    "old": "63147500"
+   },
+   "sha256": "bdc47e3dd373466c344b604b7f803b1686a78a8f12ace9cbcaac965c424dc7d4",
+   "steps": 6487
+  },
+  "rv64uzfh-v-fcmp": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 15,
+    "new": "6384c500",
+    "offset": 15312,
+    "old": "6394c500"
+   },
+   "sha256": "c42f99c42c25e9a6bb24a129ffc5c091bd44b3a0a2164b7d770da1c914e36931",
+   "steps": 11330
+  },
+  "rv64uzfh-v-fcvt": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 31,
+    "new": "63040500",
+    "offset": 15600,
+    "old": "63140500"
+   },
+   "sha256": "a25f3f471bfa3289347c8955d9d64d16e98f68ace9c64345ebc541691b263a38",
+   "steps": 11402
+  },
+  "rv64uzfh-v-fcvt_w": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 139,
+    "new": "63847000",
+    "offset": 16904,
+    "old": "63947000"
+   },
+   "sha256": "7b1a5fabefda056a9c8557880d02f3659fbf02dd2c5817c79404721c56c3d315",
+   "steps": 16564
+  },
+  "rv64uzfh-v-fdiv": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 17,
+    "new": "6384c500",
+    "offset": 15388,
+    "old": "6394c500"
+   },
+   "sha256": "1a51452ed46de6e5797f92fdfcc71ddb8604e59217fc6bc0217088741905e860",
+   "steps": 11349
+  },
+  "rv64uzfh-v-fmadd": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 27,
+    "new": "6384c500",
+    "offset": 15648,
+    "old": "6394c500"
+   },
+   "sha256": "a63c7e9c17494be87c68183966b551dbc5a7c783613d23cc6e606043af5aa47f",
+   "steps": 11414
+  },
+  "rv64uzfh-v-fmin": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 67,
+    "new": "6384c500",
+    "offset": 15960,
+    "old": "6394c500"
+   },
+   "sha256": "40f1c840b05ad41ae74cf32093d3463786dd42ea97213059e4a8809df82aad8f",
+   "steps": 11492
+  },
+  "rv64uzfh-v-ldst": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 7,
+    "new": "63047500",
+    "offset": 15144,
+    "old": "63147500"
+   },
+   "sha256": "8538e4df04518086fc6943c5ed595e9508ff7057db71b65e963c2628ce373daa",
+   "steps": 9815
+  },
+  "rv64uzfh-v-move": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 67,
+    "new": "63047500",
+    "offset": 15676,
+    "old": "63147500"
+   },
+   "sha256": "bfaa9b20d4799ee5f5c48cfba3ca2bd3e4722ebf1511cd85b5b20ed420950145",
+   "steps": 6583
+  },
+  "rv64uzfh-v-recoding": {
+   "alt_configs_pass": {
+    "misaligned_hw": true,
+    "no_triggers": true
+   },
+   "mutant": {
+    "expect": 15,
+    "new": "63047500",
+    "offset": 15156,
+    "old": "63147500"
+   },
+   "sha256": "0e6c7b4859eaef9d5faa94966fda718d30a209c39ca8293244c16579f485e08a",
+   "steps": 11291
+  }
+ }
+}
