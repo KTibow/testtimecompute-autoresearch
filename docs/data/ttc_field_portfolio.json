@@ -1,5 +1,5 @@
 {
-  "n_core_deepseek": 0,
+  "n_core_deepseek": 1,
   "prior_sd": {
     "vliw_kernel": 2.5,
     "spectral_compress": 2.2,
@@ -472,18 +472,20 @@
         },
         "4": {
           "reverse_engineer_v3": {
-            "n": 0,
-            "mean": 0.0,
+            "n": 1,
+            "mean": 58.89,
             "sd": 0.0,
-            "p05": 0.0,
-            "p50": 0.0,
-            "p95": 0.0,
-            "ci_lo": 0.0,
-            "ci_hi": 0.0,
-            "vals": [],
-            "med_wtok_m": 0.0,
-            "med_list_usd": 0.0,
-            "med_wall_min": 0.0,
+            "p05": 58.89,
+            "p50": 58.89,
+            "p95": 58.89,
+            "ci_lo": 58.89,
+            "ci_hi": 58.89,
+            "vals": [
+              58.89
+            ],
+            "med_wtok_m": 2.329,
+            "med_list_usd": 3.23,
+            "med_wall_min": 39.4,
             "confidence": "prototype_n1"
           },
           "superopt_v3": {
@@ -1000,7 +1002,8 @@
     }
   },
   "coverage": {
-    "n=0 (missing)": 44
+    "n=0 (missing)": 43,
+    "n=1 (prototype)": 1
   },
   "tasks": [
     "reverse_engineer_v3",
