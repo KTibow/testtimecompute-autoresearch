@@ -1,5 +1,5 @@
 {
-  "n_runs": 188,
+  "n_runs": 191,
   "swar_baseline": {
     "found_swar": 6,
     "n": 55
@@ -20,6 +20,14 @@
       "rate": 1.0,
       "fisher_p_vs_single": 0.0175,
       "mean_hid": 100.15
+    },
+    {
+      "method": "subagents_het_4_emax",
+      "found_swar": 1,
+      "n": 1,
+      "rate": 1.0,
+      "fisher_p_vs_single": 0.125,
+      "mean_hid": 99.53
     },
     {
       "method": "swarm_rogue_board_8",
@@ -454,79 +462,79 @@
       }
     },
     "circuit_synth": {
-      "n_members": 12,
+      "n_members": 19,
       "n_swar": null,
       "best_of_n": {
         "1": {
-          "mean": 75.562,
-          "se": 1.113,
-          "ci90_lo": 73.731,
-          "ci90_hi": 77.394,
-          "exp_cost_list_usd": 1.029,
-          "exp_wall_min": 54.576,
+          "mean": 74.262,
+          "se": 0.972,
+          "ci90_lo": 72.664,
+          "ci90_hi": 75.86,
+          "exp_cost_list_usd": 0.909,
+          "exp_wall_min": 63.402,
           "exp_swar_rate": null
         },
         "2": {
-          "mean": 77.663,
-          "se": 0.651,
-          "ci90_lo": 76.592,
-          "ci90_hi": 78.734,
-          "exp_cost_list_usd": 2.058,
-          "exp_wall_min": 62.181,
+          "mean": 76.696,
+          "se": 0.771,
+          "ci90_lo": 75.428,
+          "ci90_hi": 77.963,
+          "exp_cost_list_usd": 1.817,
+          "exp_wall_min": 74.24,
           "exp_swar_rate": null
         },
         "3": {
-          "mean": 78.337,
-          "se": 0.478,
-          "ci90_lo": 77.55,
-          "ci90_hi": 79.123,
-          "exp_cost_list_usd": 3.087,
-          "exp_wall_min": 65.327,
+          "mean": 77.682,
+          "se": 0.596,
+          "ci90_lo": 76.702,
+          "ci90_hi": 78.662,
+          "exp_cost_list_usd": 2.726,
+          "exp_wall_min": 80.218,
           "exp_swar_rate": null
         },
         "4": {
-          "mean": 78.645,
-          "se": 0.407,
-          "ci90_lo": 77.977,
-          "ci90_hi": 79.314,
-          "exp_cost_list_usd": 4.115,
-          "exp_wall_min": 67.253,
+          "mean": 78.172,
+          "se": 0.49,
+          "ci90_lo": 77.366,
+          "ci90_hi": 78.977,
+          "exp_cost_list_usd": 3.634,
+          "exp_wall_min": 84.583,
           "exp_swar_rate": null
         },
         "5": {
-          "mean": 78.827,
-          "se": 0.363,
-          "ci90_lo": 78.23,
-          "ci90_hi": 79.424,
-          "exp_cost_list_usd": 5.144,
-          "exp_wall_min": 68.772,
+          "mean": 78.455,
+          "se": 0.422,
+          "ci90_lo": 77.761,
+          "ci90_hi": 79.149,
+          "exp_cost_list_usd": 4.543,
+          "exp_wall_min": 88.102,
           "exp_swar_rate": null
         },
         "6": {
-          "mean": 78.946,
-          "se": 0.342,
-          "ci90_lo": 78.384,
-          "ci90_hi": 79.508,
-          "exp_cost_list_usd": 6.173,
-          "exp_wall_min": 70.111,
+          "mean": 78.637,
+          "se": 0.377,
+          "ci90_lo": 78.017,
+          "ci90_hi": 79.257,
+          "exp_cost_list_usd": 5.451,
+          "exp_wall_min": 91.069,
           "exp_swar_rate": null
         },
         "7": {
-          "mean": 79.029,
-          "se": 0.339,
-          "ci90_lo": 78.471,
-          "ci90_hi": 79.586,
-          "exp_cost_list_usd": 7.202,
-          "exp_wall_min": 71.361,
+          "mean": 78.762,
+          "se": 0.349,
+          "ci90_lo": 78.189,
+          "ci90_hi": 79.336,
+          "exp_cost_list_usd": 6.36,
+          "exp_wall_min": 93.642,
           "exp_swar_rate": null
         },
         "8": {
-          "mean": 79.091,
-          "se": 0.349,
-          "ci90_lo": 78.517,
-          "ci90_hi": 79.665,
-          "exp_cost_list_usd": 8.231,
-          "exp_wall_min": 72.569,
+          "mean": 78.854,
+          "se": 0.333,
+          "ci90_lo": 78.305,
+          "ci90_hi": 79.402,
+          "exp_cost_list_usd": 7.269,
+          "exp_wall_min": 95.923,
           "exp_swar_rate": null
         }
       }
@@ -1234,6 +1242,41 @@
       }
     },
     {
+      "run_id": "circuit_synth__mv__deepseek-v4-1-flash-1017__reasoning_low__r2",
+      "task": "circuit_synth",
+      "model": "mv/deepseek-v4-1-flash-1017",
+      "lab": "DeepSeek-V4.1-Flash",
+      "method": "reasoning_low",
+      "family": "effort",
+      "effort": "low",
+      "hid": 70.608,
+      "pub": 70.6783,
+      "wtok": 207183.37,
+      "cost_list": 0.27438798,
+      "wall_m": 19.142083333333336,
+      "found_swar": null,
+      "traj": {
+        "n_events": 15,
+        "n_post_valid_jumps": 3,
+        "t_first_valid_s": 0.196,
+        "t_last_meaningful_s": 441.17,
+        "t_peak_s": 441.17,
+        "tail_wall_frac": 0.6159,
+        "tail_wtok_frac": 0.4267,
+        "total_post_valid_gain": 69.489,
+        "max_jump": 67.13,
+        "max_jump_share": 0.9661,
+        "max_jump_t_frac": 0.217,
+        "best_hid": 70.608
+      },
+      "artifact": {
+        "regime": "ESOP/ANF/Shannon+rewrite/SA",
+        "has_sat": false,
+        "has_esop_anf": true,
+        "has_sa_local": true
+      }
+    },
+    {
       "run_id": "circuit_synth__mv__deepseek-v4-1-flash-1017__reasoning_max__r1",
       "task": "circuit_synth",
       "model": "mv/deepseek-v4-1-flash-1017",
@@ -1720,6 +1763,41 @@
         "regime": "heuristic",
         "has_sat": false,
         "has_esop_anf": false,
+        "has_sa_local": false
+      }
+    },
+    {
+      "run_id": "circuit_synth__mv__deepseek-v4-1-flash-1017__swarm_notalk_8__r1",
+      "task": "circuit_synth",
+      "model": "mv/deepseek-v4-1-flash-1017",
+      "lab": "DeepSeek-V4.1-Flash",
+      "method": "swarm_notalk_8",
+      "family": "swarm_indep",
+      "effort": "high",
+      "hid": 78.3152,
+      "pub": 77.989,
+      "wtok": 4085623.08,
+      "cost_list": 5.61942072,
+      "wall_m": 113.30431666666667,
+      "found_swar": null,
+      "traj": {
+        "n_events": 290,
+        "n_post_valid_jumps": 12,
+        "t_first_valid_s": 0.821,
+        "t_last_meaningful_s": 5180.353,
+        "t_peak_s": 5180.353,
+        "tail_wall_frac": 0.238,
+        "tail_wtok_frac": 0.0912,
+        "total_post_valid_gain": 77.195,
+        "max_jump": 68.041,
+        "max_jump_share": 0.8814,
+        "max_jump_t_frac": 0.05,
+        "best_hid": 78.315
+      },
+      "artifact": {
+        "regime": "ESOP/ANF/Shannon",
+        "has_sat": false,
+        "has_esop_anf": true,
         "has_sa_local": false
       }
     },
@@ -5989,6 +6067,40 @@
       "artifact": {
         "regime": "int32_vector_only",
         "has_swar": false,
+        "has_scalar_offload": false
+      }
+    },
+    {
+      "run_id": "vliw_kernel__mv__deepseek-v4-1-flash-1017__subagents_4_emax_wm_mv_deepseek-v4-1-flash-1017+zai_glm-_wehigh__r1",
+      "task": "vliw_kernel",
+      "model": "mv/deepseek-v4-1-flash-1017",
+      "lab": "DeepSeek-V4.1-Flash",
+      "method": "subagents_het_4_emax",
+      "family": "subagents",
+      "effort": "max",
+      "hid": 99.5335,
+      "pub": 99.9057,
+      "wtok": 2535828.61,
+      "cost_list": 8.49201692,
+      "wall_m": 173.1164,
+      "found_swar": true,
+      "traj": {
+        "n_events": 45,
+        "n_post_valid_jumps": 9,
+        "t_first_valid_s": 0.173,
+        "t_last_meaningful_s": 7004.111,
+        "t_peak_s": 7004.111,
+        "tail_wall_frac": 0.3257,
+        "tail_wtok_frac": 0.1211,
+        "total_post_valid_gain": 99.467,
+        "max_jump": 95.663,
+        "max_jump_share": 0.9618,
+        "max_jump_t_frac": 0.058,
+        "best_hid": 99.534
+      },
+      "artifact": {
+        "regime": "16bit_SWAR",
+        "has_swar": true,
         "has_scalar_offload": false
       }
     },
