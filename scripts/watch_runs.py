@@ -45,6 +45,7 @@ def main() -> None:
     ap.add_argument("--stall-min", type=float, default=15.0)
     ap.add_argument("--budget-usd", type=float, default=2.0, help="alert when watched runs' actual spend exceeds this")
     ap.add_argument("--since-min", type=float, default=240.0, help="only watch run dirs modified in the last N minutes")
+    ap.add_argument("--state", default=None, help="JSON file remembering reported runs/alerts across re-arms")
     args = ap.parse_args()
 
     seen_start: set[str] = set()
@@ -53,6 +54,12 @@ def main() -> None:
     log_pos: dict[str, int] = {}
     last_beat = 0.0
     budget_alerted = False
+    state_path = Path(args.state) if args.state else None
+    if state_path and state_path.exists():
+        st = json.loads(state_path.read_text())
+        seen_start.update(st.get("start", []))
+        seen_done.update(st.get("done", []))
+        alerted.update(st.get("alerted", []))
 
     def emit(s: str) -> None:
         print(s, flush=True)
@@ -140,6 +147,10 @@ def main() -> None:
                 scores = " ".join(f"{r[1]:.0f}{'' if r[0] == 'done' else '*'}" for r in rows)
                 bits.append(f"{g}: {len(done)}/{len(rows)} done [{scores}] max {max(r[2] for r in rows):.0f}min")
             emit(f"[beat] ${total_cost:.2f} | " + " | ".join(bits) + "   (* = running, best so far)")
+
+        if state_path:
+            state_path.write_text(json.dumps({"start": sorted(seen_start), "done": sorted(seen_done),
+                                              "alerted": sorted(alerted)}))
 
         if all_done and seen_done and not sweep_alive():
             emit(f"[finished] all watched runs done, total actual ${total_cost:.2f}")
