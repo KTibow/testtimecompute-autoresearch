@@ -550,7 +550,7 @@ function niceStep(span) { const raw = span / 4.5, p = 10 ** Math.floor(Math.log1
 function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
   host.innerHTML = '';
   const W = Math.max(340, host.clientWidth || 420), H = 392;
-  const m = { l: 48, r: 18, t: 26, b: 42 };
+  const m = { l: 56, r: 18, t: 26, b: 42 };
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': panelTitle }, host);
   const abs = g.isSingle;
   const xKey = abs ? (mode === 'cost' ? 'absC' : 'absW') : (mode === 'cost' ? 'cr' : 'wr');
@@ -609,6 +609,7 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
   }
 
   // Effort dashed spine
+  const segs = [];
   const ladder = ['N', 'L', 'M', 'H', 'X'].map(id => byId[id]).filter(Boolean);
   if (ladder.length > 1) {
     el('polyline', {
@@ -616,6 +617,10 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
       fill: 'none', stroke: 'var(--effort)', 'stroke-width': 2.2, 'stroke-dasharray': '5,4', opacity: 0.9,
       class: 'geo-item', 'data-fam': 'effort',
     }, svg);
+    for (let i = 0; i < ladder.length - 1; i++) {
+      const [ax, ay] = P(ladder[i]), [bx, by] = P(ladder[i + 1]);
+      segs.push({ x1: ax, y1: ay, x2: bx, y2: by, w: 50 });
+    }
   }
 
   // Count how many non-variant nodes each family has on this panel
@@ -634,9 +639,10 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
     const fv = FAM[n.fam];
     const isOriginSpoke = !n.variant && src.id === 'H';
     const isSolo = isOriginSpoke && (famCount[n.fam] || 0) <= 1;
+    const x1 = ax + ux * 7, y1 = ay + uy * 7;
+    const x2 = bx - ux * (isOriginSpoke ? 6.5 : 8.5), y2 = by - uy * (isOriginSpoke ? 6.5 : 8.5);
     const attrs = {
-      x1: ax + ux * 7, y1: ay + uy * 7,
-      x2: bx - ux * (isOriginSpoke ? 6.5 : 8.5), y2: by - uy * (isOriginSpoke ? 6.5 : 8.5),
+      x1, y1, x2, y2,
       style: `stroke:${fv.col}`,
       'stroke-width': isOriginSpoke ? 1.2 : (n.variant ? 1.45 : 2.3),
       opacity: isSolo ? 0 : (isOriginSpoke ? 0.26 : (n.variant ? 0.52 : 0.92)),
@@ -646,12 +652,14 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
     if (!isOriginSpoke) attrs['marker-end'] = `url(#a-${n.fam}-${mode})`;
     if (fv.dash) attrs['stroke-dasharray'] = fv.dash;
     el('line', attrs, svg);
+    if (!isSolo) segs.push({ x1, y1, x2, y2, w: isOriginSpoke ? 14 : 42 });
   });
 
   // Subtle 2D ±1 SE crosshairs (score + log spend/time) + dots
   const hero = $('#fig-hero');
   const setFocus = fam => { if (fam) hero.dataset.focus = fam; else delete hero.dataset.focus; };
   const placed = [];
+  const dots = [];
   g.nodes.forEach(n => {
     const [cx, cy] = P(n);
     const fv = FAM[n.fam];
@@ -660,11 +668,13 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
     if (yerr > 0.05) {
       const y1 = Math.max(m.t, Y(yVal(n) + yerr)), y2 = Math.min(H - m.b, Y(yVal(n) - yerr));
       el('line', { x1: cx, x2: cx, y1, y2, style: `stroke:${fv.col}`, 'stroke-width': 1.45, 'stroke-linecap': 'round', opacity: 0.4, class: itemCls, 'data-fam': n.fam }, svg);
+      segs.push({ x1: cx, y1, x2: cx, y2, w: 12 });
     }
     if (xerr > 0.02) {
       const xv = n[xKey];
       const x1p = Math.max(m.l, X(xv * Math.exp(-xerr))), x2p = Math.min(W - m.r, X(xv * Math.exp(xerr)));
       el('line', { x1: x1p, x2: x2p, y1: cy, y2: cy, style: `stroke:${fv.col}`, 'stroke-width': 1.45, 'stroke-linecap': 'round', opacity: 0.4, class: itemCls, 'data-fam': n.fam }, svg);
+      segs.push({ x1: x1p, y1: cy, x2: x2p, y2: cy, w: 12 });
     }
     const grp = el('g', { class: itemCls, 'data-fam': n.fam }, svg);
     el('circle', { cx, cy, r: 12, fill: 'transparent' }, grp);
@@ -675,6 +685,7 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
       'stroke-width': 2,
     }, grp);
     placed.push({ x: cx - 7, y: cy - 7, w: 14, h: 14 });
+    dots.push({ x: cx, y: cy, id: n.id });
     bindTip(grp, () => {
       const rows = n.per.map(x => `<tr><td>${TSHORT[x.t]}</td><td>${x.c.h.toFixed(1)}</td><td>${usd(x.c.c)}</td><td>${mins(x.c.w)}</td><td>n=${x.c.n}</td></tr>`).join('');
       return `<div class="t">${n.name}</div><div class="s">${sgn(n.dh)} pts · ${fx(n.cr)} spend · ${fx(n.wr)} wait vs High</div><table>${rows}</table>`;
@@ -685,43 +696,93 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
     }
   });
 
-  // Non-overlapping labels with 2-ring collision search + contrast halo
-  const measure = el('text', { x: -999, y: -999, 'font-size': 11.2, 'font-weight': 600 }, svg);
-  const prio = id => ({ H: 0, R4: 1, S4: 2, B8: 3, I8: 3, B4: 4, I4: 5, C4: 6, L: 7, X: 8 }[id] ?? 12);
+  // Segment vs axis-aligned box intersection (Liang-Barsky)
+  function segHitsBox(x1, y1, x2, y2, b) {
+    let t0 = 0, t1 = 1;
+    const dx = x2 - x1, dy = y2 - y1;
+    for (const [p, q] of [[-dx, x1 - b.x], [dx, b.x + b.w - x1], [-dy, y1 - b.y], [dy, b.y + b.h - y1]]) {
+      if (Math.abs(p) < 1e-9) { if (q < 0) return false; }
+      else {
+        const t = q / p;
+        if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
+        else { if (t < t0) return false; if (t < t1) t1 = t; }
+      }
+    }
+    return t0 <= t1;
+  }
+
+  // Scored 3-ring label placement: zero overlaps, avoids lines/arrows/crosshairs, clean leaders
+  const measure = el('text', { x: -999, y: -999, 'font-size': 11, 'font-weight': 600 }, svg);
+  const prio = id => ({ H: 0, R4: 1, S4: 2, B8: 3, I8: 3, B4: 4, I4: 5, C4: 6, L: 7, M: 8, X: 9, R2: 10, B2: 11, I2: 12, C2: 13, S2: 14 }[id] ?? 18);
   const labelOrder = [...g.nodes].sort((a, b) => prio(a.id) - prio(b.id) || (a.variant ? 1 : 0) - (b.variant ? 1 : 0));
+  const cands = [
+    // Ring 1: direct neighbors (no leader needed)
+    [9, 4, 'start'], [-9, 4, 'end'], [0, -10, 'middle'], [0, 18, 'middle'],
+    [9, -9, 'start'], [-9, -9, 'end'], [9, 16, 'start'], [-9, 16, 'end'],
+    // Ring 2: medium offset
+    [0, -21, 'middle'], [0, 29, 'middle'], [16, -15, 'start'], [-16, -15, 'end'],
+    [16, 21, 'start'], [-16, 21, 'end'], [22, 4, 'start'], [-22, 4, 'end'],
+    [12, -26, 'start'], [-12, -26, 'end'], [12, 31, 'start'], [-12, 31, 'end'],
+    // Ring 3: wider callouts for dense clusters (with thin leader)
+    [0, -34, 'middle'], [0, 41, 'middle'], [28, -20, 'start'], [-28, -20, 'end'],
+    [28, 26, 'start'], [-28, 26, 'end'], [34, 4, 'start'], [-34, 4, 'end'],
+    [0, -46, 'middle'], [0, 52, 'middle'], [18, -38, 'start'], [-18, -38, 'end'],
+    [18, 44, 'start'], [-18, 44, 'end'], [42, -10, 'start'], [-42, -10, 'end'],
+    [42, 18, 'start'], [-42, 18, 'end'],
+  ];
+  const labelBoxes = [];
   labelOrder.forEach(n => {
     const [cx, cy] = P(n);
     const txt = n.short;
     measure.textContent = txt;
-    const tw = measure.getComputedTextLength(), th = 14;
-    const cands = [
-      [9, 4, 'start'], [-9, 4, 'end'], [0, -10, 'middle'], [0, 18, 'middle'],
-      [9, -10, 'start'], [-9, -10, 'end'], [9, 16, 'start'], [-9, 16, 'end'],
-      [0, -21, 'middle'], [0, 28, 'middle'], [15, -16, 'start'], [-15, -16, 'end'],
-      [15, 22, 'start'], [-15, 22, 'end'], [0, -32, 'middle'], [0, 38, 'middle'],
-      [-24, -4, 'end'], [24, -4, 'start'], [-24, 14, 'end'], [24, 14, 'start'],
-      [-14, -26, 'end'], [14, -26, 'start'], [-14, 30, 'end'], [14, 30, 'start'],
-      [0, -42, 'middle'], [0, 48, 'middle'],
-    ];
-    let pick = null;
+    const tw = measure.getComputedTextLength(), th = 13;
+    let best = null;
     for (const [dx, dy, anc] of cands) {
       const lx = anc === 'start' ? cx + dx : anc === 'end' ? cx + dx - tw : cx + dx - tw / 2;
-      const box = { x: lx - 3, y: cy + dy - th + 1, w: tw + 6, h: th + 3 };
-      if (box.x < m.l + 1 || box.x + box.w > W - m.r + 6 || box.y < m.t - 4 || box.y + box.h > H - m.b - 2) continue;
-      const hit = placed.some(p => !(box.x + box.w < p.x || p.x + p.w < box.x || box.y + box.h < p.y || p.y + p.h < box.y));
-      if (!hit) { pick = { dx, dy, anc, box, dist: Math.hypot(dx, dy) }; break; }
+      const box = { x: lx - 2.5, y: cy + dy - th + 1.5, w: tw + 5, h: th + 2.5 };
+      if (box.x < m.l + 2 || box.x + box.w > W - m.r + 4 || box.y < m.t - 3 || box.y + box.h > H - m.b - 2) continue;
+      if (placed.some(p => !(box.x + box.w < p.x || p.x + p.w < box.x || box.y + box.h < p.y || p.y + p.h < box.y))) continue;
+      const dist = Math.hypot(dx, dy);
+      let score = dist * 0.55;
+      for (const s of segs) {
+        if (segHitsBox(s.x1, s.y1, s.x2, s.y2, box)) score += s.w;
+      }
+      // Compute clean anchor point on nearest edge of label box for leader check
+      const ax = Math.max(box.x, Math.min(cx, box.x + box.w));
+      const ay = Math.max(box.y, Math.min(cy, box.y + box.h));
+      if (dist > 19) {
+        for (const lb of labelBoxes) if (segHitsBox(cx, cy, ax, ay, lb)) score += 28;
+        for (const dt of dots) {
+          if (dt.id === n.id) continue;
+          if (segHitsBox(cx, cy, ax, ay, { x: dt.x - 6, y: dt.y - 6, w: 12, h: 12 })) score += 22;
+        }
+      }
+      // Gentle directional preferences for anchor/endpoint aesthetics
+      if (n.id === 'H' && dx <= 0 && dy <= 0) score -= 5;
+      if ((n.id === 'L' || n.id === 'N') && dy >= 0) score -= 6;
+      if (!best || score < best.score) best = { dx, dy, anc, box, dist, ax, ay, score };
     }
-    if (!pick) return;
-    placed.push(pick.box);
-    if (pick.dist > 19) {
-      el('line', { x1: cx, y1: cy, x2: cx + pick.dx * 0.72, y2: cy + pick.dy * 0.72, style: `stroke:${FAM[n.fam].col}`, 'stroke-width': 0.9, opacity: 0.45, class: n.id === 'H' ? 'geo-item geo-anchor' : 'geo-item', 'data-fam': n.fam }, svg);
+    if (!best) return;
+    placed.push(best.box);
+    labelBoxes.push(best.box);
+    const cls = n.id === 'H' ? 'geo-item geo-anchor' : 'geo-item';
+    if (best.dist > 19) {
+      const ldx = best.ax - cx, ldy = best.ay - cy, ld = Math.hypot(ldx, ldy);
+      if (ld > 8) {
+        el('line', {
+          x1: cx + (ldx / ld) * 6, y1: cy + (ldy / ld) * 6,
+          x2: best.ax - (ldx / ld) * 2, y2: best.ay - (ldy / ld) * 2,
+          style: `stroke:${FAM[n.fam].col}`, 'stroke-width': 0.9, opacity: 0.45,
+          class: cls, 'data-fam': n.fam,
+        }, svg);
+      }
     }
     el('text', {
-      x: cx + pick.dx, y: cy + pick.dy, 'text-anchor': pick.anc,
+      x: cx + best.dx, y: cy + best.dy, 'text-anchor': best.anc,
       fill: n.id === 'H' ? 'var(--ink)' : FAM[n.fam].col,
-      'font-size': 11.2, 'font-weight': n.id === 'H' ? 700 : 600,
-      class: n.id === 'H' ? 'geo-item geo-anchor' : 'geo-item', 'data-fam': n.fam,
-      style: 'paint-order:stroke;stroke:var(--card);stroke-width:3.5px;stroke-linejoin:round',
+      'font-size': 11, 'font-weight': n.id === 'H' ? 700 : 600,
+      class: cls, 'data-fam': n.fam,
+      style: 'paint-order:stroke;stroke:var(--card);stroke-width:3.2px;stroke-linejoin:round',
     }, svg, txt);
   });
   measure.remove();
@@ -794,7 +855,7 @@ const SLICES = {
     S.effort_scaffolding_ES[k][e],
   ])) },
 };
-let sliceKey = 'DM';
+let sliceKey = SLICES[QS.get('slice')] ? QS.get('slice') : 'DM';
 seg('#ctl-slice', Object.entries(SLICES).map(([k, v]) => [k, v.label]), sliceKey, v => { sliceKey = v; drawField(); });
 
 const DOM = {
