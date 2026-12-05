@@ -191,7 +191,7 @@ def main() -> None:
                 print(f"{'':18s}   items K={k}: score SD {100*v_obs**0.5:.2f} pts = run-level {100*v_true**0.5:.2f} (+) item noise "
                       f"{100*(v_item/k)**0.5:.2f}; item SD/item {100*v_item**0.5:.1f} pts -> {share:.0%} run-level (won't average away)")
                 if task.startswith("reverse_engineer"):
-                    print(f"{'':18s}   coverage (items attempted) vs insight rate (exactly solved / attempted):")
+                    print(f"{'':18s}   kept (non-stub implementation at best commit; agents revert failed attempts to stubs, so this is NOT attempted) vs solved / kept:")
                     cov_by, ins_by = {}, {}
                     for m, rs in sorted(cells.items()):
                         covs, inss = [], []
@@ -206,9 +206,9 @@ def main() -> None:
                         if covs:
                             cov_by[m], ins_by[m] = covs, inss
                             sd = lambda v: f"{100*st.stdev(v):4.1f}" if len(v) > 1 else "   -"
-                            print(f"{'':22s}{m:28s} n={len(covs)} coverage {100*st.mean(covs):5.1f}% (SD {sd(covs)})   "
-                                  f"insight {100*st.mean(inss):5.1f}% (SD {sd(inss)})")
-                    for lab, by in (("coverage", cov_by), ("insight", ins_by)):
+                            print(f"{'':22s}{m:28s} n={len(covs)} kept {100*st.mean(covs):5.1f}% (SD {sd(covs)})   "
+                                  f"solved/kept {100*st.mean(inss):5.1f}% (SD {sd(inss)})")
+                    for lab, by in (("kept", cov_by), ("solved/kept", ins_by)):
                         a, b = by.get("reasoning_low", []), by.get("reasoning_high", [])
                         if len(a) > 1 and len(b) > 1:
                             psd = (((len(a) - 1) * st.variance(a) + (len(b) - 1) * st.variance(b)) / (len(a) + len(b) - 2)) ** 0.5
