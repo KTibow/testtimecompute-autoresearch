@@ -96,7 +96,7 @@ Even with an objective code simulator verifying every published artifact, `swarm
 
 ## Infrastructure & Route Audit Findings
 - **Offline Bubblewrap Git Jail (`src/ttc_autoresearch/jail.py`):** Every agent works in an isolated network-free, PID/IPC/UTS-namespaced git workspace with tamper-resistant host graders injected at `/tmp/grader_lib` and exact active wall-clock accounting (subtracting only idle-grading union intervals).
-- **Multi-turn Reasoning Round-Trip Audit (`docs/data/reasoning_roundtrip_audit.json`):** Auditing 19 InferHub routes revealed that `mv/` (Mistral Vibe) silently strips `reasoning_content` across multi-turn tool chains (`recall=False` on both `mv/deepseek-v4-1-flash-1017` and `mv/zai-glm-5-3`), while `ds/deepseek-flash`, `alicn/deepseek-v4.1-flash-1017`, `zai/glm-5.4`, `zai/glm-5.3-flash`, and `mm/MiniMax-M3.1-Flash` preserve interleaved reasoning cleanly.
+- **Multi-turn Reasoning Round-Trip Audit (`docs/data/reasoning_roundtrip_audit.json`):** The original 19-route audit (early Dec 2026) found `mv/` (Mistral Vibe) dropping `reasoning_content` across multi-turn tool chains (`recall=False` on `mv/deepseek-v4-1-flash-1017` and `mv/zai-glm-5-3`). **This is fixed upstream:** a re-audit on 2026-12-05 gave `recall=True` 3/3 on `mv/deepseek-v4-1-flash-1017` with reasoning tokens preserved. The exact fix date is unknown, so some early `mv/` runs may have run without interleaved reasoning. `ds/deepseek-flash`, `alicn/deepseek-v4.1-flash-1017`, `zai/glm-5.4`, `zai/glm-5.3-flash`, and `mm/MiniMax-M3.1-Flash` preserved it in both audits.
 
 ---
 
