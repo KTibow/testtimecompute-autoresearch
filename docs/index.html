@@ -421,11 +421,11 @@
         <div class="seg" id="ctl-slice" role="group" aria-label="Coordinate slice"></div>
         <div class="legend" style="margin:0">
           <span class="leg"><i class="sw-hollow"></i>n = 1</span>
-          <span class="leg"><i class="sw-dot" style="background:var(--ink)"></i>n &ge; 2 (95% CI)</span>
+          <span class="leg"><i class="sw-dot" style="background:var(--ink)"></i>5th–50th–95th posterior</span>
         </div>
       </div>
       <div id="field-chart"></div>
-      <figcaption>Dashed vertical line marks a single high-effort pass on each task. Faint dots show individual runs behind each mean + Empirical-Bayes moderated 95% t-interval (shrunk toward pooled within-task variance so small-<code>n</code> cells don't fake narrow bounds).</figcaption>
+      <figcaption>Dashed vertical line marks a single high-effort pass on each task. Faint dots show individual runs; bars show the 5th–95th percentile of the cell mean from a nonparametric Dirichlet-Process posterior blending each cell's runs with the task's empirical residual distribution (zero Gaussian assumption, zero location bias).</figcaption>
     </figure>
   </section>
 
@@ -1181,8 +1181,9 @@ function drawField() {
       if (ri % 2 === 1) el('rect', { x: x0, y: cy - rowH / 2, width: colW, height: rowH, fill: 'var(--subtle)', opacity: 0.55 }, svg);
       const cell = data[t];
       if (!cell || cell.n === 0) { el('text', { x: x0 + colW / 2, y: cy + 4, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 11, opacity: 0.55 }, svg, '—'); return; }
-      const cx = X(cell.mean);
-      if (cell.n >= 2 && cell.ci_hi > cell.ci_lo) el('line', { x1: X(cell.ci_lo), x2: X(cell.ci_hi), y1: cy, y2: cy, stroke: 'var(--restart)', 'stroke-width': 2.2, opacity: 0.5 }, svg);
+      const cx = X(cell.p50 ?? cell.mean);
+      const loB = cell.p05 ?? cell.ci_lo, hiB = cell.p95 ?? cell.ci_hi;
+      if (hiB > loB) el('line', { x1: X(loB), x2: X(hiB), y1: cy, y2: cy, stroke: 'var(--restart)', 'stroke-width': cell.n === 1 ? 1.5 : 2.3, opacity: cell.n === 1 ? 0.3 : 0.55 }, svg);
       if (cell.vals && cell.vals.length >= 2) {
         cell.vals.forEach((v, vi) => {
           const jit = ((vi % 3) - 1) * 2.8;
@@ -1192,7 +1193,7 @@ function drawField() {
       const g = el('g', {}, svg);
       el('circle', { cx, cy, r: 10, fill: 'transparent' }, g);
       el('circle', { cx, cy, r: cell.n >= 4 ? 5.2 : 4.4, fill: cell.n === 1 ? 'var(--card)' : 'var(--ink)', stroke: 'var(--ink)', 'stroke-width': cell.n === 1 ? 1.8 : 1.2 }, g);
-      bindTip(g, () => `<div class="t">${lbl} · ${TSHORT[t]}</div><div class="s">Mean ${cell.mean.toFixed(1)}${cell.n >= 2 ? ` (95% CI ${cell.ci_lo.toFixed(1)}–${cell.ci_hi.toFixed(1)})` : ''} · n=${cell.n} · ${usd(cell.med_list_usd)} · ${mins(cell.med_wall_min)}</div>`);
+      bindTip(g, () => `<div class="t">${lbl} · ${TSHORT[t]}</div><div class="s">50th ${ (cell.p50 ?? cell.mean).toFixed(1) } (5–95%: ${loB.toFixed(1)}–${hiB.toFixed(1)}) · n=${cell.n} · ${usd(cell.med_list_usd)} · ${mins(cell.med_wall_min)}</div>`);
     });
   });
 }

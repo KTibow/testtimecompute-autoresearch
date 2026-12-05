@@ -88,37 +88,51 @@ def parse_coords(r: dict[str, Any]) -> dict[str, Any] | None:
     return {"E": E, "D": D, "M": M, "W": W, "C": C}
 
 
-_T95 = {1: 12.71, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228, 11: 2.201, 12: 2.179}
+def residual_dp_ci(
+    vals: list[float],
+    resids: np.ndarray,
+    alpha: float = 2.0,
+    n_draws: int = 4000,
+    seed: int = 42,
+) -> dict[str, float]:
+    """Nonparametric Empirical-Bayes (Dirichlet-Process residual) posterior for the cell mean.
 
-
-def _t95(df: float) -> float:
-    k = max(1, int(round(df)))
-    return _T95[k] if k in _T95 else (1.96 + 2.4 / max(1.0, df))
-
-
-def moderated_ci(vals: list[float], prior_sd: float, d0: int = 3) -> dict[str, float]:
-    """Empirical-Bayes moderated 95% Student-t CI (limma-style variance shrinkage for small n)."""
+    Blends the cell's n observed runs with the task's empirical within-cell residual distribution
+    (zero Gaussian assumption, zero location bias, honest ~1/sqrt(n) uncertainty).
+    Returns 5th/50th/95th (90% CrI) and 2.5th/97.5th (95% CrI) percentiles of the mean.
+    """
     n = len(vals)
     if n == 0:
-        return {"n": 0, "mean": 0.0, "sd": 0.0, "mod_se": 0.0, "ci_lo": 0.0, "ci_hi": 0.0}
-    mu = float(np.mean(vals))
-    s2 = float(np.var(vals, ddof=1)) if n > 1 else 0.0
-    sd = math.sqrt(s2)
-    df_eff = d0 + max(0, n - 1)
-    s2_mod = (d0 * (prior_sd ** 2) + max(0, n - 1) * s2) / df_eff
-    se_mod = math.sqrt(s2_mod / n)
-    hw = _t95(df_eff) * se_mod
+        return {"n": 0, "mean": 0.0, "sd": 0.0, "p05": 0.0, "p50": 0.0, "p95": 0.0, "ci_lo": 0.0, "ci_hi": 0.0}
+    val_arr = np.asarray(vals, dtype=float)
+    mu = float(np.mean(val_arr))
+    sd = float(np.std(val_arr, ddof=1)) if n > 1 else 0.0
+    M = len(resids)
+    if M == 0:
+        return {"n": n, "mean": round(mu, 2), "sd": round(sd, 2), "p05": round(mu, 2), "p50": round(mu, 2), "p95": round(mu, 2), "ci_lo": round(mu, 2), "ci_hi": round(mu, 2)}
+    rng = np.random.default_rng(seed + int(round(mu * 100)) + n * 17)
+    z = np.concatenate([mu + resids, val_arr])
+    a = np.concatenate([np.full(M, alpha / M), np.ones(n)])
+    # Scale Dirichlet concentration sum to n so prior informs shape without inflating effective sample size
+    a_honest = a * (n / (alpha + n))
+    g = rng.gamma(shape=a_honest, scale=1.0, size=(n_draws, M + n))
+    w = g / g.sum(axis=1, keepdims=True)
+    means = w @ z
+    lo95, p05, p50, p95, hi95 = np.percentile(means, [2.5, 5.0, 50.0, 95.0, 97.5])
     return {
         "n": n,
         "mean": round(mu, 2),
         "sd": round(sd, 2),
-        "mod_se": round(se_mod, 2),
-        "ci_lo": round(mu - hw, 2),
-        "ci_hi": round(mu + hw, 2),
+        "p05": round(float(p05), 2),
+        "p50": round(float(p50), 2),
+        "p95": round(float(p95), 2),
+        "ci_lo": round(float(lo95), 2),
+        "ci_hi": round(float(hi95), 2),
     }
 
 
 _PRIOR_SD: dict[str, float] = {"vliw_kernel": 2.5, "spectral_compress": 2.2, "circuit_synth": 3.2}
+_TASK_RESIDS: dict[str, np.ndarray] = {}
 
 
 def summarize_cell(runs: list[dict[str, Any]]) -> dict[str, Any]:
@@ -127,7 +141,7 @@ def summarize_cell(runs: list[dict[str, Any]]) -> dict[str, Any]:
     lists = [float(r["cost_list_usd"]) for r in runs]
     walls = [float(r["active_wall_min"]) for r in runs]
     task_name = runs[0]["task"] if runs else "vliw_kernel"
-    st = moderated_ci(hids, _PRIOR_SD.get(task_name, 2.5))
+    st = residual_dp_ci(hids, _TASK_RESIDS.get(task_name, np.asarray([], dtype=float)))
     st.update({
         "vals": [round(v, 2) for v in sorted(hids)],
         "med_wtok_m": round(float(np.median(wtoks)), 3) if wtoks else 0.0,
@@ -157,14 +171,22 @@ def main() -> None:
 
     print(f"Loaded {len(ds_rows)} core-tensor natural DeepSeek runs across 3 open-ended tasks.\n")
 
-    # Compute pooled within-cell residual SD per task for Empirical-Bayes moderated t-CIs
+    # Compute empirical within-cell residual distribution R0 + pooled SD per task
     for t in UNSAT_TASKS:
         by_m: dict[str, list[float]] = defaultdict(list)
         for r in ds_rows:
             if r["task"] == t and float(r["best_hidden"]) > 40:
                 by_m[r["method"]].append(float(r["best_hidden"]))
-        ss = sum(sum((v - float(np.mean(vs))) ** 2 for v in vs) for vs in by_m.values() if len(vs) >= 2)
-        df = sum(len(vs) - 1 for vs in by_m.values() if len(vs) >= 2)
+        resids: list[float] = []
+        ss, df = 0.0, 0
+        for vs in by_m.values():
+            if len(vs) >= 2:
+                mu = float(np.mean(vs))
+                scale = math.sqrt(len(vs) / (len(vs) - 1))
+                resids.extend((v - mu) * scale for v in vs)
+                ss += sum((v - mu) ** 2 for v in vs)
+                df += len(vs) - 1
+        _TASK_RESIDS[t] = np.asarray(resids, dtype=float)
         if df >= 3:
             _PRIOR_SD[t] = round(math.sqrt(ss / df), 3)
 
