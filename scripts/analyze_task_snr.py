@@ -83,6 +83,51 @@ def best_item_credits(run: dict) -> dict[str, float] | None:
     return items
 
 
+def attempted_items(run: dict, names: list[str]) -> set[str] | None:
+    """reverse_engineer*: items whose function body at the best commit is more than a stub.
+
+    Stub = only a docstring/pass plus a single `raise ...` or `return <constant | xs | list(xs) | [c] * len(xs)>`.
+    """
+    import ast
+    import subprocess
+
+    sha = run.get("best_commit_sha")
+    ws = run["_dir"] / "workspace"
+    r = subprocess.run(["git", "-C", str(ws), "show", f"{sha}:solution.py"], capture_output=True, text=True)
+    if r.returncode != 0:
+        return None
+    try:
+        tree = ast.parse(r.stdout)
+    except SyntaxError:
+        return set()
+
+    def trivial_expr(e: ast.AST) -> bool:
+        if isinstance(e, ast.Constant) or (isinstance(e, ast.Name) and e.id == "xs"):
+            return True
+        if isinstance(e, (ast.List, ast.Tuple)) and all(isinstance(x, ast.Constant) for x in e.elts):
+            return True
+        if isinstance(e, ast.Call) and isinstance(e.func, ast.Name) and e.func.id in ("list", "tuple") \
+                and all(isinstance(a, ast.Name) and a.id == "xs" for a in e.args):
+            return True
+        if isinstance(e, ast.BinOp) and isinstance(e.op, ast.Mult):
+            return trivial_expr(e.left) or trivial_expr(e.right)
+        if isinstance(e, ast.Call) and isinstance(e.func, ast.Name) and e.func.id == "len":
+            return True
+        return False
+
+    out = set()
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name in names:
+            body = [b for b in node.body if not (isinstance(b, ast.Expr) and isinstance(b.value, ast.Constant))]
+            body = [b for b in body if not isinstance(b, ast.Pass)]
+            stub = len(body) == 0 or (len(body) == 1 and (
+                isinstance(body[0], ast.Raise)
+                or (isinstance(body[0], ast.Return) and (body[0].value is None or trivial_expr(body[0].value)))))
+            if not stub:
+                out.add(node.name)
+    return out
+
+
 def cohen(a: list[float], b: list[float], sd: float) -> float | None:
     if not a or not b or sd <= 0:
         return None
@@ -145,6 +190,30 @@ def main() -> None:
                 share = v_true / v_obs if v_obs > 0 else float("nan")
                 print(f"{'':18s}   items K={k}: score SD {100*v_obs**0.5:.2f} pts = run-level {100*v_true**0.5:.2f} (+) item noise "
                       f"{100*(v_item/k)**0.5:.2f}; item SD/item {100*v_item**0.5:.1f} pts -> {share:.0%} run-level (won't average away)")
+                if task.startswith("reverse_engineer"):
+                    print(f"{'':18s}   coverage (items attempted) vs insight rate (exactly solved / attempted):")
+                    cov_by, ins_by = {}, {}
+                    for m, rs in sorted(cells.items()):
+                        covs, inss = [], []
+                        for r in rs:
+                            items = best_item_credits(r)
+                            att = attempted_items(r, list(items or {}))
+                            if not items or att is None:
+                                continue
+                            solved = {n for n, c in items.items() if c >= 0.999}
+                            covs.append(len(att | solved) / len(items))
+                            inss.append(len(solved) / max(1, len(att | solved)))
+                        if covs:
+                            cov_by[m], ins_by[m] = covs, inss
+                            sd = lambda v: f"{100*st.stdev(v):4.1f}" if len(v) > 1 else "   -"
+                            print(f"{'':22s}{m:28s} n={len(covs)} coverage {100*st.mean(covs):5.1f}% (SD {sd(covs)})   "
+                                  f"insight {100*st.mean(inss):5.1f}% (SD {sd(inss)})")
+                    for lab, by in (("coverage", cov_by), ("insight", ins_by)):
+                        a, b = by.get("reasoning_low", []), by.get("reasoning_high", [])
+                        if len(a) > 1 and len(b) > 1:
+                            psd = (((len(a) - 1) * st.variance(a) + (len(b) - 1) * st.variance(b)) / (len(a) + len(b) - 2)) ** 0.5
+                            print(f"{'':22s}d low->high on {lab}: {(st.mean(b) - st.mean(a)) / psd if psd else float('nan'):+.2f}")
+                    row["coverage_insight"] = {m: {"coverage": cov_by[m], "insight": ins_by[m]} for m in cov_by}
                 row["portfolio"] = {"k": k, "run_level_sd_pts": 100 * v_true ** 0.5,
                                     "item_noise_sd_pts": 100 * (v_item / k) ** 0.5,
                                     "item_level_sd_pts": 100 * v_item ** 0.5, "run_level_share": share}
