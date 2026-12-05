@@ -268,6 +268,9 @@
   .tip .s { color: #cbd5e1; font-family: var(--mono); font-size: 11px; }
   .tip table { width: 100%; border-collapse: collapse; margin-top: 0.35rem; font-family: var(--mono); font-size: 11px; }
   .tip td { padding: 1px 6px 1px 0; color: #e2e8f0; }
+  .suite-switch { margin: -0.35rem 0 0.9rem; font-size: 12.5px; color: var(--muted); }
+  .suite-switch a { color: var(--ink2); }
+  .suite-switch strong { color: var(--ink); font-weight: 700; }
   .tip td:last-child { padding-right: 0; text-align: right; color: #94a3b8; }
 </style>
 </head>
@@ -276,6 +279,7 @@
 
 <div class="page">
   <h1>How Test-Time Compute Moves Score, Spend, and Time</h1>
+  <div class="suite-switch" id="suite-switch"></div>
 
   <!-- 01 · HERO TWO-PANEL SCALING MAP -->
   <figure id="fig-hero">
@@ -310,7 +314,7 @@
         <h3>Score Gained per Doubling of Spend &amp; Wait (vs. Single High)</h3>
         <div id="slope-list"></div>
       </div>
-      <div class="rate-card">
+      <div class="rate-card" id="ord-card">
         <h3>Ord's Parallel Scaling Parameter (<span style="text-transform:none">&lambda;</span>)</h3>
         <div class="ord-eq">Effective compute &prop; N<sup>&lambda;</sup> &nbsp;&middot;&nbsp; &Delta;score &approx; m &middot; log<sub>2</sub>(spend)</div>
         <div id="ord-list"></div>
@@ -319,7 +323,7 @@
   </section>
 
   <!-- 03 · WHY CURVES BEND: DISCRETE JUMPS & CHRONOLOGICAL EARLY STOP -->
-  <section>
+  <section id="sec-bend">
     <div class="sec-head"><span class="idx">03</span><h2>Why Curves Bend</h2></div>
     <div class="row">
       <div>
@@ -367,14 +371,14 @@
 
   <!-- 04 · VERDICTS & PRIOR WORK -->
   <section>
-    <div class="sec-head"><span class="idx">04</span><h2>Verdicts &amp; Prior Work</h2></div>
-    <p class="claim">Live bootstrap checks over all unhinted runs — separating established laws from pairs where we <strong>do not yet have statistical power to tell them apart</strong>.</p>
+    <div class="sec-head"><span class="idx" id="idx-verdicts">04</span><h2>Verdicts &amp; Prior Work</h2></div>
+    <p class="claim" id="verdict-claim">Live bootstrap checks over all unhinted runs — separating established laws from pairs where we <strong>do not yet have statistical power to tell them apart</strong>.</p>
     <div class="verdicts" id="verdicts"></div>
   </section>
 
   <!-- 05 · FULL 4-AXIS SLICE INSPECTOR -->
   <section>
-    <div class="sec-head"><span class="idx">05</span><h2>All Four Coordinates (DeepSeek)</h2></div>
+    <div class="sec-head"><span class="idx" id="idx-field">05</span><h2>All Four Coordinates (DeepSeek)</h2></div>
     <figure style="margin-top:0.6rem">
       <div class="bar">
         <div class="seg" id="ctl-slice" role="group" aria-label="Coordinate slice"></div>
@@ -392,11 +396,12 @@
     <span id="foot-meta">All prices official list rates; natural-stopping unhinted runs only.</span>
     <span>
       <a href="data/benchmark_summary.json">benchmark_summary.json</a> &middot;
-      <a href="data/ttc_field.json">ttc_field.json</a> &middot;
+      <a href="data/ttc_field.json" id="field-link">ttc_field.json</a> &middot;
       <a href="data/mechanisms_summary.json">mechanisms_summary.json</a> &middot;
       <a href="data/early_stop_replay.json">early_stop_replay.json</a> &middot;
       <a href="data/literature_review_hydrogen.md">literature review</a> &middot;
-      <a href="https://github.com/KTibow/testtimecompute-autoresearch" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/KTibow/testtimecompute-autoresearch" target="_blank" rel="noopener">GitHub</a> &middot;
+      <a href="?suite=portfolio" id="foot-suite">portfolio tasks</a>
     </span>
   </footer>
 </div>
@@ -452,25 +457,48 @@ function seg(host, items, cur, onChange) {
   });
 }
 
+const SUITE = new URLSearchParams(location.search).get('suite') === 'portfolio' ? 'portfolio' : 'core';
+const PORT = SUITE === 'portfolio';
 const [B, F, M, E] = await Promise.all([
   fetch('data/benchmark_summary.json').then(r => r.json()),
-  fetch('data/ttc_field.json').then(r => r.json()),
+  fetch(PORT ? 'data/ttc_field_portfolio.json' : 'data/ttc_field.json').then(r => r.json()),
   fetch('data/mechanisms_summary.json').then(r => r.json()),
   fetch('data/early_stop_replay.json').then(r => r.json()),
 ]);
 
-const W2 = B.wave2_runs;
+const ORIGINAL_TASKS = ['vliw_kernel', 'spectral_compress', 'circuit_synth', 'mini_db'];
 const nat = r => r.stop_reason === 'natural' || r.stop_reason === 'natural_declined_continue';
-const CORE = ['vliw_kernel', 'spectral_compress', 'circuit_synth'];
-const TSHORT = { vliw_kernel: 'VLIW', spectral_compress: 'Spectral', circuit_synth: 'Circuit' };
-const LABS = {
+const CORE = PORT ? (F.tasks || ['reverse_engineer_v3', 'superopt_v3']) : ['vliw_kernel', 'spectral_compress', 'circuit_synth'];
+const W2 = B.wave2_runs.filter(r => (PORT ? CORE : ORIGINAL_TASKS).includes(r.task));
+const TSHORT = PORT
+  ? { reverse_engineer_v3: 'Reverse-eng', superopt_v3: 'Superopt' }
+  : { vliw_kernel: 'VLIW', spectral_compress: 'Spectral', circuit_synth: 'Circuit' };
+// Portfolio tasks have no "collapsed run" regime: every natural run counts (old suite keeps its > 40 floor).
+const HFLOOR = PORT ? 0 : 40;
+const LABS_ALL = {
   deepseek: { name: 'DeepSeek V4.1 Flash', test: r => r.model === 'ds/deepseek-flash' || r.model === 'mv/deepseek-v4-1-flash-1017' },
   glm: { name: 'GLM-5.4', test: r => r.model === 'zai/glm-5.4' },
   mistral: { name: 'Mistral Large 4', test: r => r.model === 'mv/mistral-large-4' },
 };
+const LABS = PORT ? { deepseek: LABS_ALL.deepseek } : LABS_ALL;
 
 const natCount = W2.filter(r => nat(r) && !r.method.includes('witness')).length;
-$('#foot-meta').textContent = `${natCount} unhinted natural-stopping runs (${B.n_wave2_runs} total) · 3 labs · official list prices.`;
+$('#foot-meta').textContent = PORT
+  ? `${natCount} natural-stopping runs on the 2 portfolio tasks (${W2.length} total) · DeepSeek V4.1 Flash · official list prices.`
+  : `${natCount} unhinted natural-stopping runs (${W2.length} total) · 3 labs · official list prices.`;
+$('#suite-switch').innerHTML = PORT
+  ? `Task suite: <a href="?">original 3 open-ended tasks</a> · <strong>portfolio tasks</strong> (many independent items per task; data still arriving)`
+  : `Task suite: <strong>original 3 open-ended tasks</strong> · <a href="?suite=portfolio">portfolio tasks</a>`;
+if (PORT) {
+  $('#field-link').href = 'data/ttc_field_portfolio.json';
+  $('#field-link').textContent = 'ttc_field_portfolio.json';
+  $('#foot-suite').href = '?';
+  $('#foot-suite').textContent = 'original tasks';
+  $('#sec-bend').style.display = 'none';
+  $('#ord-card').style.display = 'none';
+  $('#idx-verdicts').textContent = '03';
+  $('#idx-field').textContent = '04';
+}
 
 /* ============ HERO TWO-PANEL SCALING MAP ============ */
 const NODES = [
@@ -505,6 +533,7 @@ const FAM = {
 };
 
 function physVal(t, r) {
+  if (PORT) return r.best_hidden;
   if (t === 'vliw_kernel') {
     const m = (r.physical || '').match(/([\d,]+)c/);
     const cyc = m ? +m[1].replace(/,/g, '') : Math.round(85087 / (10 ** (r.best_hidden / 61.5)));
@@ -541,10 +570,10 @@ const _geoCache = new Map();
 function buildGeo(labKey, taskKey) {
   const ck = `${labKey}:${taskKey}`;
   if (_geoCache.has(ck)) return _geoCache.get(ck);
-  const runs = W2.filter(r => LABS[labKey].test(r) && nat(r) && r.best_hidden > 40 && !r.method.includes('witness'));
+  const runs = W2.filter(r => LABS[labKey].test(r) && nat(r) && r.best_hidden > HFLOOR && !r.method.includes('witness'));
   const tasks = taskKey === 'all' ? CORE : [taskKey];
   // Collect empirical within-cell residuals across all reasoning-enabled n>=2 cells on each task
-  const poolRuns = labKey === 'deepseek' ? runs : W2.filter(r => LABS.deepseek.test(r) && nat(r) && r.best_hidden > 40 && !r.method.includes('witness'));
+  const poolRuns = labKey === 'deepseek' ? runs : W2.filter(r => LABS.deepseek.test(r) && nat(r) && r.best_hidden > HFLOOR && !r.method.includes('witness'));
   const buildResids = (t, fn) => {
     const byM = {};
     poolRuns.filter(r => r.task === t && r.method !== 'reasoning_none').forEach(r => { (byM[r.method] ||= []).push(fn(r)); });
@@ -642,7 +671,7 @@ let state = {
   variants: QS.get('variants') === '1',
 };
 $('#ctl-var').checked = state.variants;
-seg('#ctl-task', [['all', 'All 3 Open-Ended'], ['vliw_kernel', 'VLIW'], ['spectral_compress', 'Spectral'], ['circuit_synth', 'Circuit']], state.task, v => { state.task = v; drawGeo(); });
+seg('#ctl-task', [['all', PORT ? 'Both Portfolio Tasks' : 'All 3 Open-Ended'], ...CORE.map(t => [t, TSHORT[t]])], state.task, v => { state.task = v; drawGeo(); });
 seg('#ctl-lab', Object.entries(LABS).map(([k, v]) => [k, v.name]), state.lab, v => { state.lab = v; drawGeo(); });
 $('#ctl-var').onchange = e => { state.variants = e.target.checked; drawGeo(); };
 
@@ -895,6 +924,7 @@ function drawRates(g) {
   })).sort((a, b) => b.slSpend - a.slSpend);
   const maxS = Math.max(2, ...items.map(i => Math.abs(i.slSpend)));
   $('#slope-list').innerHTML = `<div class="slope-row" style="font:700 10.5px var(--mono);color:var(--muted);text-transform:uppercase;padding-top:0"><span>Strategy</span><span>Pts / 2× Spend</span><span style="text-align:right">Spend</span><span style="text-align:right">Wait</span></div>` +
+    (items.length ? '' : '<p style="margin:0.6rem 0 0;font-size:12.5px;color:var(--muted)">No scaffolded method has finished on these tasks yet.</p>') +
     items.map(i => {
       const pct = Math.min(100, (Math.max(0, i.slSpend) / maxS) * 100);
       return `<div class="slope-row"><strong style="color:${FAM[i.fam].col}">${i.short}</strong><div class="sbar"><i style="width:${pct}%;background:${FAM[i.fam].col}"></i></div><span class="mono" style="text-align:right;font-weight:600">${sgn(i.slSpend)}/2×</span><span class="mono" style="text-align:right;color:var(--muted)">${i.slWait != null ? sgn(i.slWait) + '/2×' : '—'}</span></div>`;
@@ -920,6 +950,8 @@ function drawGeo() {
   const d = st => st < 0.99 ? 1 : 0;
   const yMeta = !abs
     ? { title: 'Score vs. High (pts)', fmt: (v, st) => Math.abs(v) < 1e-9 ? '0' : sgn(v, d(st)) }
+    : PORT
+      ? { title: t === 'superopt_v3' ? 'Mean kernel credit (×100)' : 'Chance-corrected score (0–100)', fmt: (v, st) => v.toFixed(d(st)) }
     : t === 'vliw_kernel'
       ? { title: 'Speed-up vs. starter (×)', fmt: (v, st) => v.toFixed(d(st)) + '×' }
       : t === 'spectral_compress'
@@ -934,11 +966,15 @@ function drawGeo() {
     vliw_kernel: 'Compile a fused 3×3 conv + 2×2 max-pool + ReLU + residual gather onto a 4-issue VLIW, 8-wide int32 SIMD simulator with 3-cycle load latency and 8-bank SRAM; graded on bit-exact cycle count over unseen tensor shapes.',
     spectral_compress: 'Write a self-contained lossless codec (≤4 s per 64 KB) for four independent binary stream families — coupled oscillators, 2D wave-PDE frames, order-3 Markov grammars, and bursty telemetry — graded on compressed bytes over unseen seeds.',
     circuit_synth: 'Synthesize minimum-cost Boolean DAGs (gates + 4×depth) for dense 16×16/20×20 GF(2) linear layers, 6- and 7-bit nonlinear S-boxes, and arithmetic specs; graded by exact bit-sliced verification on held-out seeds.',
+    reverse_engineer_v3: 'Recover 24 undocumented integer-list functions from 120 logged I/O calls each; graded chance-corrected on 400 fresh hidden inputs per function.',
+    superopt_v3: 'Write the shortest correct branch-free programs for 16 arithmetic kernels (division and modulo by constants, signed ÷3, clz, ilog2/ilog10, 16-bit isqrt, digit sum, BCD, saturating byte add) on a tiny RISC ISA; credit = 1 + log2(compiler length / length), uncapped, verified on ~200k hidden inputs.',
   };
   const nTot = g.nodes.reduce((s, n) => s + n.n, 0);
   $('#geo-cap').innerHTML = abs
     ? `<strong>${LABS[state.lab].name} on ${TSHORT[t]}</strong> (${nTot} uncapped runs; crosshairs = 5th–95th pooled-residual CI). ${TBLURB[t]}`
-    : `<strong>${LABS[state.lab].name} across ${g.used.length} open-ended tasks</strong> (${nTot} uncapped runs; 4th SQL control saturated at 107/107). Crosshairs = each method's 5th–95th pooled-residual CI; faint rays mark +1 and +2 pts per doubling.`;
+    : PORT
+      ? `<strong>${LABS[state.lab].name} across ${g.used.length} portfolio tasks</strong> (${nTot} uncapped runs; cells still filling in). Crosshairs = each method's 5th–95th pooled-residual CI; faint rays mark +1 and +2 pts per doubling.`
+      : `<strong>${LABS[state.lab].name} across ${g.used.length} open-ended tasks</strong> (${nTot} uncapped runs; 4th SQL control saturated at 107/107). Crosshairs = each method's 5th–95th pooled-residual CI; faint rays mark +1 and +2 pts per doubling.`;
 }
 document.querySelectorAll('#geo-legend .leg[data-fam]').forEach(elLeg => {
   elLeg.addEventListener('mouseenter', () => { $('#fig-hero').dataset.focus = elLeg.dataset.fam; });
@@ -1090,7 +1126,7 @@ function normP(z) {
   return Math.min(1, Math.max(0, erfc));
 }
 function moderatedDiff(mA, mB, tasks = CORE) {
-  const runs = W2.filter(r => LABS.deepseek.test(r) && nat(r) && r.best_hidden > 40 && !r.method.includes('witness'));
+  const runs = W2.filter(r => LABS.deepseek.test(r) && nat(r) && r.best_hidden > HFLOOR && !r.method.includes('witness'));
   const priorSd = F.prior_sd || { vliw_kernel: 2.5, spectral_compress: 2.2, circuit_synth: 3.2 };
   const d0 = 3;
   const per = [];
@@ -1129,7 +1165,26 @@ const VERDICT_LIST = [
   { cls: 'c-yes',  tag: 'Supported', src: 'Effort Ceiling', title: 'Single Max beats Single High overall (driven by Circuit +7.5 pts; VLIW flat)', mA: 'reasoning_max', mB: 'reasoning_high', tasks: CORE },
   { cls: 'c-wait', tag: 'Too Early', src: '2D Substitutability', title: 'Waiting on n ≥ 3/task to confirm Low + Restart ×2 matches High + Restart ×2', mA: 'restarts_2_elow', mB: 'restarts_2', tasks: CORE },
 ];
-$('#verdicts').innerHTML = VERDICT_LIST.map(v => {
+const VERDICT_PORT = !PORT ? [] : [
+  ['reasoning_max', 'reasoning_high', 'Max effort vs. High effort'],
+  ['reasoning_high', 'reasoning_low', 'High effort vs. Low effort'],
+  ['restarts_4', 'reasoning_high', 'Fresh restarts ×4 vs. Single High'],
+  ['restarts_2', 'continue_2', 'Restart ×2 vs. Continue +2 (fresh vs. same context)'],
+  ['restarts_4', 'subagents_4', 'Restart ×4 vs. Subagents ×4'],
+  ['swarm_rogue_board_4', 'swarm_notalk_4', '4× Shared Board vs. 4× Independent'],
+].map(([mA, mB, title]) => {
+  const nOf = m => CORE.map(t => W2.filter(r => r.task === t && r.method === m && nat(r) && LABS.deepseek.test(r)).length);
+  const minN = Math.min(...nOf(mA), ...nOf(mB));
+  const r = moderatedDiff(mA, mB, CORE);
+  const ready = r && minN >= 3;
+  return {
+    cls: !ready ? 'c-wait' : (r.pVal < 0.05 ? 'c-yes' : 'c-no'),
+    tag: !ready ? 'Too Early' : (r.pVal < 0.05 ? 'Separated' : 'Not separated'),
+    src: `Live · min n = ${minN}/task`, title, mA, mB, tasks: CORE,
+  };
+});
+if (PORT) $('#verdict-claim').innerHTML = 'Live moderated <em>t</em>-checks on the portfolio tasks (not pre-registered; a pair stays <strong>Too Early</strong> until both cells have n ≥ 3 on each task).';
+$('#verdicts').innerHTML = (PORT ? VERDICT_PORT : VERDICT_LIST).map(v => {
   let stat = v.fixed || '';
   if (v.mA) {
     const r = moderatedDiff(v.mA, v.mB, v.tasks);
@@ -1161,18 +1216,37 @@ let sliceKey = SLICES[QS.get('slice')] ? QS.get('slice') : 'DM';
 seg('#ctl-slice', Object.entries(SLICES).map(([k, v]) => [k, v.label]), sliceKey, v => { sliceKey = v; drawField(); });
 
 const DOM = { vliw_kernel: [74, 105], spectral_compress: [91, 105], circuit_synth: [62, 86] };
+if (PORT) {
+  // Data-driven domains: span every cell's runs and 5th–95th band across all slices, padded.
+  CORE.forEach(t => {
+    const vs = [];
+    const walk = o => {
+      if (!o || typeof o !== 'object') return;
+      if (o[t] && typeof o[t] === 'object' && 'n' in o[t]) {
+        const c = o[t];
+        if (c.n > 0) vs.push(...(c.vals || []), c.p05 ?? c.mean, c.p95 ?? c.mean);
+      }
+      Object.values(o).forEach(v => { if (v && typeof v === 'object' && !('n' in v)) walk(v); });
+    };
+    walk(S);
+    const lo = vs.length ? Math.min(...vs) : 0, hi = vs.length ? Math.max(...vs) : 100;
+    const pad = Math.max(2, (hi - lo) * 0.08);
+    DOM[t] = [Math.floor(lo - pad), Math.ceil(hi + pad)];
+  });
+}
 function drawField() {
   const host = $('#field-chart'); host.innerHTML = '';
   const rows = SLICES[sliceKey].rows.filter(([, obj]) => obj && CORE.some(t => obj[t] && obj[t].n > 0));
+  if (!rows.length) { host.innerHTML = '<p style="padding:28px 8px;color:var(--muted)">No finished runs in this slice yet.</p>'; return; }
   const W = Math.max(540, host.clientWidth || 980), lblW = 148, gap = 22, rPad = 14;
-  const colW = (W - lblW - rPad - gap * 2) / 3, rowH = 29, topY = 30, H = topY + rows.length * rowH + 26;
+  const colW = (W - lblW - rPad - gap * (CORE.length - 1)) / CORE.length, rowH = 29, topY = 30, H = topY + rows.length * rowH + 26;
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}` }, host);
   CORE.forEach((t, ti) => {
     const x0 = lblW + ti * (colW + gap);
     const d0 = (t === 'vliw_kernel' && sliceKey !== 'E') ? 91 : DOM[t][0], d1 = DOM[t][1];
     const X = v => x0 + ((Math.max(d0, Math.min(d1, v)) - d0) / (d1 - d0)) * colW;
     el('text', { x: x0 + colW / 2, y: 16, 'text-anchor': 'middle', fill: 'var(--ink)', 'font-size': 12, 'font-weight': 800, 'letter-spacing': '0.04em' }, svg, TSHORT[t].toUpperCase());
-    const step = (d1 - d0) > 20 ? 8 : (t === 'circuit_synth' ? 6 : 4);
+    const step = PORT ? niceStep(d1 - d0) : ((d1 - d0) > 20 ? 8 : (t === 'circuit_synth' ? 6 : 4));
     for (let v = Math.ceil(d0 / step) * step; v <= d1; v += step) {
       el('line', { x1: X(v), x2: X(v), y1: topY, y2: topY + rows.length * rowH, stroke: 'var(--grid)', 'stroke-width': 1 }, svg);
       el('text', { x: X(v), y: topY + rows.length * rowH + 16, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 10.5, 'font-family': 'var(--mono)' }, svg, v);
@@ -1202,7 +1276,7 @@ function drawField() {
   });
 }
 
-function renderAll() { drawGeo(); drawField(); drawSwar(); drawTailAndStop(); }
+function renderAll() { drawGeo(); drawField(); if (!PORT) { drawSwar(); drawTailAndStop(); } }
 renderAll();
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(renderAll, 150); });
 </script>

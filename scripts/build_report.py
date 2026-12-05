@@ -1241,10 +1241,16 @@ def build_summary_json(wave2: list[dict[str, Any]], wave1: list[dict[str, Any]],
     return payload
 
 
+ORIGINAL_TASKS = {"vliw_kernel", "spectral_compress", "circuit_synth", "mini_db"}
+
+
 def main() -> None:
-    wave2 = load_dataset(RUNS_DIR, "wave2")
+    wave2_all = load_dataset(RUNS_DIR, "wave2")
     wave1 = load_dataset(WAVE1_DIR, "wave1")
-    print(f"Loaded {len(wave2)} Wave-2 runs and {len(wave1)} Wave-1 runs")
+    # Static charts cover the original suite only; portfolio-task runs (Wave 3) go into benchmark_summary.json
+    # and are rendered by docs/index.html?suite=portfolio.
+    wave2 = [r for r in wave2_all if r["task"] in ORIGINAL_TASKS]
+    print(f"Loaded {len(wave2_all)} Wave-2+ runs ({len(wave2)} original-suite) and {len(wave1)} Wave-1 runs")
     plot_fig1_vliw_4panel(wave2)
     plot_fig2_multitask_reasoning(wave2)
     plot_fig3_dual_pareto(wave2, wave1)
@@ -1258,7 +1264,7 @@ def main() -> None:
     plot_fig10_pooled_scaling_frontiers(pooled)
     extra.update(tg_stats)
     extra["pooled_scaling"] = pooled
-    summary = build_summary_json(wave2, wave1, extra)
+    summary = build_summary_json(wave2_all, wave1, extra)
     print(f"Generated 10 charts in {CHARTS_DIR} and summary JSON ({summary['total_actual_spend_usd']} USD actual / {summary['total_list_equivalent_usd']} USD list)")
     print("Ord lambda estimates:")
     for rec in extra["ord_lambda"]:

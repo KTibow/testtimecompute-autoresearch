@@ -1,0 +1,1009 @@
+{
+  "n_core_deepseek": 0,
+  "prior_sd": {
+    "vliw_kernel": 2.5,
+    "spectral_compress": 2.2,
+    "circuit_synth": 3.2,
+    "reverse_engineer_v3": 5.0,
+    "superopt_v3": 5.0
+  },
+  "slices": {
+    "effort_E": {
+      "none": {
+        "reverse_engineer_v3": {
+          "n": 0,
+          "mean": 0.0,
+          "sd": 0.0,
+          "p05": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "vals": [],
+          "med_wtok_m": 0.0,
+          "med_list_usd": 0.0,
+          "med_wall_min": 0.0,
+          "confidence": "prototype_n1"
+        },
+        "superopt_v3": {
+          "n": 0,
+          "mean": 0.0,
+          "sd": 0.0,
+          "p05": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "vals": [],
+          "med_wtok_m": 0.0,
+          "med_list_usd": 0.0,
+          "med_wall_min": 0.0,
+          "confidence": "prototype_n1"
+        }
+      },
+      "low": {
+        "reverse_engineer_v3": {
+          "n": 0,
+          "mean": 0.0,
+          "sd": 0.0,
+          "p05": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "vals": [],
+          "med_wtok_m": 0.0,
+          "med_list_usd": 0.0,
+          "med_wall_min": 0.0,
+          "confidence": "prototype_n1"
+        },
+        "superopt_v3": {
+          "n": 0,
+          "mean": 0.0,
+          "sd": 0.0,
+          "p05": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "vals": [],
+          "med_wtok_m": 0.0,
+          "med_list_usd": 0.0,
+          "med_wall_min": 0.0,
+          "confidence": "prototype_n1"
+        }
+      },
+      "high": {
+        "reverse_engineer_v3": {
+          "n": 0,
+          "mean": 0.0,
+          "sd": 0.0,
+          "p05": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "vals": [],
+          "med_wtok_m": 0.0,
+          "med_list_usd": 0.0,
+          "med_wall_min": 0.0,
+          "confidence": "prototype_n1"
+        },
+        "superopt_v3": {
+          "n": 0,
+          "mean": 0.0,
+          "sd": 0.0,
+          "p05": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "vals": [],
+          "med_wtok_m": 0.0,
+          "med_list_usd": 0.0,
+          "med_wall_min": 0.0,
+          "confidence": "prototype_n1"
+        }
+      },
+      "max": {
+        "reverse_engineer_v3": {
+          "n": 0,
+          "mean": 0.0,
+          "sd": 0.0,
+          "p05": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "vals": [],
+          "med_wtok_m": 0.0,
+          "med_list_usd": 0.0,
+          "med_wall_min": 0.0,
+          "confidence": "prototype_n1"
+        },
+        "superopt_v3": {
+          "n": 0,
+          "mean": 0.0,
+          "sd": 0.0,
+          "p05": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "vals": [],
+          "med_wtok_m": 0.0,
+          "med_list_usd": 0.0,
+          "med_wall_min": 0.0,
+          "confidence": "prototype_n1"
+        }
+      }
+    },
+    "depth_memory_DM": {
+      "continue": {
+        "2": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        },
+        "4": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        }
+      },
+      "handoff": {
+        "2": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        },
+        "4": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        }
+      },
+      "restart": {
+        "2": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        },
+        "4": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        }
+      }
+    },
+    "width_coupling_WC": {
+      "isolated": {
+        "2": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        },
+        "4": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        },
+        "8": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        }
+      },
+      "board": {
+        "2": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        },
+        "4": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        },
+        "8": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        }
+      },
+      "subagents": {
+        "2": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        },
+        "4": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        }
+      },
+      "artifacts": {},
+      "phase_barrier": {}
+    },
+    "effort_scaffolding_ES": {
+      "single": {
+        "low": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        },
+        "high": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        },
+        "max": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        }
+      },
+      "continue_2": {
+        "low": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        },
+        "high": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        },
+        "max": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        }
+      },
+      "restarts_2": {
+        "low": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        },
+        "high": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        },
+        "max": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        }
+      },
+      "isolated_4": {
+        "low": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        },
+        "high": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        },
+        "max": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        }
+      }
+    }
+  },
+  "coverage": {
+    "n=0 (missing)": 44
+  },
+  "tasks": [
+    "reverse_engineer_v3",
+    "superopt_v3"
+  ]
+}

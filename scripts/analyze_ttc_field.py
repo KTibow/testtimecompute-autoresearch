@@ -14,6 +14,7 @@ complementarity), and serial-vs-parallel iso-compute exchange rates.
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import random
@@ -149,12 +150,27 @@ def summarize_cell(runs: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def main() -> None:
+    global UNSAT_TASKS
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tasks", nargs="+", default=list(UNSAT_TASKS))
+    ap.add_argument("--out", default=str(OUT_JSON))
+    ap.add_argument("--min-hidden", type=float, default=None,
+                    help="inclusion floor on best_hidden (default 40 for the original suite, 0 otherwise)")
+    args = ap.parse_args()
+    UNSAT_TASKS = list(args.tasks)
+    out_json = Path(args.out)
+    if not out_json.is_absolute():
+        out_json = ROOT / out_json
+    min_hidden = args.min_hidden if args.min_hidden is not None else (
+        40.0 if set(UNSAT_TASKS) <= {"vliw_kernel", "spectral_compress", "circuit_synth"} else 0.0)
+    for t in UNSAT_TASKS:
+        _PRIOR_SD.setdefault(t, 5.0)
     raw = json.loads(SUMMARY_JSON.read_text())
     nat = [
         r for r in raw["wave2_runs"]
         if r.get("stop_reason") in ("natural", "natural_declined_continue")
         and r["task"] in UNSAT_TASKS
-        and float(r.get("best_hidden", 0)) > 40
+        and float(r.get("best_hidden", 0)) > min_hidden
     ]
 
     ds_rows = []
@@ -166,7 +182,7 @@ def main() -> None:
             continue
         ds_rows.append({**r, **c})
 
-    print(f"Loaded {len(ds_rows)} core-tensor natural DeepSeek runs across 3 open-ended tasks.\n")
+    print(f"Loaded {len(ds_rows)} core-tensor natural DeepSeek runs across {len(UNSAT_TASKS)} tasks ({', '.join(UNSAT_TASKS)}).\n")
 
     # Compute empirical within-cell residual distribution R0 + pooled SD per task (excluding no-thinking collapse regime)
     for t in UNSAT_TASKS:
@@ -304,13 +320,15 @@ def main() -> None:
         elif n >= 2: cov["n=2..3 (moderate)"] += 1
         elif n == 1: cov["n=1 (prototype)"] += 1
         else: cov["n=0 (missing)"] += 1
-    print(f"\n=== CORE MULTIDIMENSIONAL TENSOR COVERAGE ({len(core_specs)} cells across 3 tasks) ===")
+    print(f"\n=== CORE MULTIDIMENSIONAL TENSOR COVERAGE ({len(core_specs)} cells across {len(UNSAT_TASKS)} tasks) ===")
     for k, v in sorted(cov.items()):
         print(f"  {k:22s}: {v:2d} / {len(core_specs)}")
     out["coverage"] = dict(cov)
 
-    OUT_JSON.write_text(json.dumps(out, indent=2))
-    print(f"\nSaved multidimensional TTC field summary to {OUT_JSON.relative_to(ROOT)}")
+    if len(UNSAT_TASKS) != 3 or set(UNSAT_TASKS) != {"vliw_kernel", "spectral_compress", "circuit_synth"}:
+        out["tasks"] = list(UNSAT_TASKS)
+    out_json.write_text(json.dumps(out, indent=2))
+    print(f"\nSaved multidimensional TTC field summary to {out_json.relative_to(ROOT) if out_json.is_relative_to(ROOT) else out_json}")
 
 
 if __name__ == "__main__":
