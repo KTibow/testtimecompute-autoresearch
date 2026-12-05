@@ -427,8 +427,8 @@ const NODES = [
   { id: 'M',  m: 'reasoning_medium',     fam: 'effort',  short: 'Med',        name: 'Medium effort' },
   { id: 'H',  m: 'reasoning_high',       fam: 'effort',  short: 'High',       name: 'Single agent · high effort' },
   { id: 'X',  m: 'reasoning_max',        fam: 'effort',  short: 'Max',        name: 'Max effort' },
-  { id: 'C2', m: 'continue_2',           fam: 'cont',    from: 'H',  short: 'Continue ×2', name: 'Continue ×2 (same context)' },
-  { id: 'C4', m: 'continue_4',           fam: 'cont',    from: 'C2', short: 'Continue ×4', name: 'Continue ×4 (same context)' },
+  { id: 'C2', m: 'continue_2',           fam: 'cont',    from: 'H',  short: 'Continue +2', name: 'Continue +2 nudges (same context)' },
+  { id: 'C4', m: 'continue_4',           fam: 'cont',    from: 'C2', short: 'Continue +4', name: 'Continue +4 nudges (same context)' },
   { id: 'R2', m: 'restarts_2',           fam: 'restart', from: 'H',  short: 'Restart ×2',  name: 'Fresh restart ×2' },
   { id: 'R4', m: 'restarts_4',           fam: 'restart', from: 'R2', short: 'Restart ×4',  name: 'Fresh restart ×4' },
   { id: 'I2', m: 'swarm_notalk_2',       fam: 'indep',   from: 'H',  short: 'Indep ×2',    name: '2× Independent swarm' },
@@ -727,7 +727,7 @@ const SLICES = {
     ['No thinking', S.effort_E.none], ['Low', S.effort_E.low], ['High', S.effort_E.high], ['Max', S.effort_E.max],
   ].filter(r => r[1]) },
   DM: { label: 'Depth × Memory', rows: [
-    ['Continue ×2', S.depth_memory_DM.continue['2']], ['Continue ×4', S.depth_memory_DM.continue['4']],
+    ['Continue +2', S.depth_memory_DM.continue['2']], ['Continue +4', S.depth_memory_DM.continue['4']],
     ['Handoff ×2', S.depth_memory_DM.handoff['2']], ['Handoff ×4', S.depth_memory_DM.handoff['4']],
     ['Restart ×2', S.depth_memory_DM.restart['2']], ['Restart ×4', S.depth_memory_DM.restart['4']],
   ].filter(r => r[1]) },
@@ -738,7 +738,7 @@ const SLICES = {
     ['2× Subagents', S.width_coupling_WC.subagents['2']], ['4× Subagents', S.width_coupling_WC.subagents['4']],
   ].filter(r => r[1]) },
   ES: { label: 'Effort × Scaffolding', rows: ['single', 'continue_2', 'restarts_2', 'isolated_4'].flatMap(k => ['low', 'high', 'max'].map(e => [
-    `${({ single: 'Single', continue_2: 'Continue ×2', restarts_2: 'Restart ×2', isolated_4: '4× Indep' })[k]} · ${e}`,
+    `${({ single: 'Single', continue_2: 'Continue +2', restarts_2: 'Restart ×2', isolated_4: '4× Indep' })[k]} · ${e}`,
     S.effort_scaffolding_ES[k][e],
   ])) },
 };

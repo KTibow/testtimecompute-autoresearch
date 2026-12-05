@@ -31,8 +31,13 @@ TASKS = ["vliw_kernel", "spectral_compress", "circuit_synth"]
 MODEL = "mv/deepseek-v4-1-flash-1017"
 NAT_STOPS = {"natural", "natural_declined_continue"}
 
-# All 22 method-effort coordinates x 3 tasks = 66 core tensor cells
+# All 26 method-effort coordinates x 3 tasks = 78 core tensor cells
 # (method_spec, effort, target_n, priority_tier)
+# Lower tier runs first within each ascending-n wave:
+#   0 = effort baselines
+#   1 = frontier methods (restarts, subagents, handoff, W=4 swarms)
+#   2 = W=2/8, coupling ablations, Low/Max x restarts & swarms
+#   3 = same-context continue (still replicated to n=4, behind frontier methods)
 CELLS: list[tuple[str, str, int, int]] = [
     # Slice 1: Effort E (n=5 baselines)
     ("reasoning:none", "none", 5, 0),
@@ -40,30 +45,30 @@ CELLS: list[tuple[str, str, int, int]] = [
     ("reasoning:high", "high", 5, 0),
     ("reasoning:max", "max", 5, 0),
     # Slice 2: Depth x Memory (n=4)
-    ("continue:2", "high", 4, 1),
-    ("continue:4", "high", 4, 1),
-    ("restarts_handoff:2", "high", 4, 1),
-    ("restarts_handoff:4", "high", 4, 1),
-    ("restarts:2", "high", 4, 1),
     ("restarts:4", "high", 4, 1),
+    ("restarts:2", "high", 4, 1),
+    ("restarts_handoff:4", "high", 4, 1),
+    ("restarts_handoff:2", "high", 4, 1),
+    ("continue:2", "high", 4, 3),
+    ("continue:4", "high", 4, 3),
     # Slice 3: Width x Coupling (n=4; W=8 n=3)
-    ("swarm_notalk:2", "high", 4, 1),
-    ("swarm_notalk:4", "high", 4, 1),
-    ("swarm_notalk:8", "high", 3, 2),
-    ("swarm_rogue_board:2", "high", 4, 1),
-    ("swarm_rogue_board:4", "high", 4, 1),
-    ("swarm_rogue_board:8", "high", 3, 2),
-    ("subagents:2", "high", 4, 1),
     ("subagents:4", "high", 4, 1),
+    ("subagents:2", "high", 4, 1),
+    ("swarm_notalk:4", "high", 4, 1),
+    ("swarm_rogue_board:4", "high", 4, 1),
+    ("swarm_notalk:2", "high", 4, 2),
+    ("swarm_rogue_board:2", "high", 4, 2),
+    ("swarm_notalk:8", "high", 3, 2),
+    ("swarm_rogue_board:8", "high", 3, 2),
     ("swarm_artifacts_only:4", "high", 4, 2),
     ("swarm_phase_barrier:4", "high", 4, 2),
     # Slice 4: Low / Max x Scaffolding (n=4)
-    ("continue:2", "low", 4, 1),
-    ("restarts:2", "low", 4, 1),
-    ("swarm_notalk:4", "low", 4, 1),
-    ("continue:2", "max", 4, 1),
-    ("restarts:2", "max", 4, 1),
-    ("swarm_notalk:4", "max", 4, 1),
+    ("restarts:2", "low", 4, 2),
+    ("swarm_notalk:4", "low", 4, 2),
+    ("restarts:2", "max", 4, 2),
+    ("swarm_notalk:4", "max", 4, 2),
+    ("continue:2", "low", 4, 3),
+    ("continue:2", "max", 4, 3),
 ]
 
 
