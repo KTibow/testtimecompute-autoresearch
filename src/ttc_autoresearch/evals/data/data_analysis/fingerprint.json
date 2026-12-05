@@ -1,0 +1,17 @@
+{
+ "data/app_events.log.gz": "beff581a1d8d3228cebb2be6d4d56fa59183e1f95295762b4da5f1937c764892",
+ "data/customers.csv": "103455daf1a2348532131faf8e5adccae947f636743ea0a81147bd485730786a",
+ "data/fx_rates.csv": "e16663902bf25ae2c9a860e6005947fd3e41f00c3271e67059c6a1cbbb76a847",
+ "data/marketing_spend.csv": "f15b16310b8866910a18f9a4cee5fa7727af327c575cfbda99b9fa580ab7e6fc",
+ "data/order_lines_2023.csv": "378f01a9868103ae6f5e8aff4e0ce00deb3c536a86aca18f34c4848cf1459ab4",
+ "data/orders_2023.csv": "78babc9013d738311eedbab097fbf0dc5ce0158ef726c39f34a2cc2f919ad111",
+ "data/orders_2024.jsonl.gz": "93bb4eee365a375c60e285a4cc5f795aeaa9fbbf8530f35993da1949851b6743",
+ "data/plans.csv": "4a1b8976a74432df0530b159e5cc902d1352a2267089818062f948fd19582f08",
+ "data/products.csv": "f462b397b47bc74f10dddb32f45d8ede8dc1c97530f1f992496ff362615ad26e",
+ "data/refunds.csv": "13b6a8b4e578a71327a8cd03a701b8eb7ec95b9087426c14473feb9c6e3328a7",
+ "data/sku_renames.csv": "e45b32ba5fe7ba2e6c9a8499b4ef6786f4cda9b6bcf50471b5f7c19d4a7b7f0a",
+ "data/subscription_events.jsonl": "2fb985357d10536e68fa53ac1598126b4e9114dac3ed9581197747de5c8315db",
+ "data/support_tickets.csv": "ad28e479e172b62827ed513e0b9471ff68e339757d8deefb5c951c7984d77131",
+ "data/web_events.jsonl.gz": "802d9eed79ee62fb6a4b43640922df998dceee0e359dedb52a5075fd734c61a3",
+ "answers": "2c66c7f39148c51164d53e8860d16521d75f364a7ca26a600145fa5ac77ff13a"
+}
