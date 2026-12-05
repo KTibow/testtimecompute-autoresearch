@@ -20,7 +20,10 @@ import statistics as st
 from pathlib import Path
 
 RUNS = Path("results/runs")
-PORTFOLIO_ITEM_KEY = {"reverse_engineer": ("hidden", None), "superopt": ("rows", "credit")}
+PORTFOLIO_ITEM_KEY = {
+    "reverse_engineer": ("hidden", None), "reverse_engineer_v2": ("hidden", None), "reverse_engineer_v2c": ("hidden", None),
+    "superopt": ("rows", "credit"), "superopt_v2": ("rows", "credit"),
+}
 
 
 def load(model: str) -> list[dict]:
