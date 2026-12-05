@@ -146,16 +146,21 @@ def main():
         return
     signal.signal(signal.SIGALRM, _alarm)
     for c in cases[start:]:
-        ok = False
+        got = None
         signal.setitimer(signal.ITIMER_REAL, 2.0)
         try:
             got = render(c["markdown"])
             signal.setitimer(signal.ITIMER_REAL, 0)
-            ok = isinstance(got, str) and normalize_html(got) == normalize_html(c["html"])
         except BaseException:
-            ok = False
+            got = None
         signal.setitimer(signal.ITIMER_REAL, 0)
-        print(f"R {c['id']} {int(ok)}", flush=True)
+        if not isinstance(got, str):
+            got = None
+        if "html" in c:  # public evaluator: expected output is public, compare here
+            ok = got is not None and normalize_html(got) == normalize_html(c["html"])
+            print(f"R {c['id']} {int(ok)}", flush=True)
+        else:  # hidden grading: expected output never enters the jail; the host compares
+            print(f"O {c['id']} " + json.dumps(got if got is None or len(got) < 200000 else None), flush=True)
 
 main()
 '''.replace("NORMALIZE", NORMALIZE_PY)
@@ -332,7 +337,12 @@ class CommonMarkPortTask(ResearchTask):
         )
 
     def _run_chunk(self, jail: GitJail, cases: list[dict], readonly: bool) -> tuple[dict[int, bool], str | None]:
-        payload = json.dumps(cases, ensure_ascii=True)
+        # inputs only: expected HTML stays on the host
+        payload = json.dumps([{"id": c["id"], "markdown": c["markdown"]} for c in cases], ensure_ascii=True)
+        by_id = {c["id"]: c for c in cases}
+        norm_ns: dict[str, Any] = {}
+        exec(NORMALIZE_PY, norm_ns)
+        normalize_html = norm_ns["normalize_html"]
         results: dict[int, bool] = {}
         err = None
         ids = [c["id"] for c in cases]
@@ -347,9 +357,14 @@ class CommonMarkPortTask(ResearchTask):
             for line in res.stdout.splitlines():
                 if line.startswith("IMPORT_ERROR"):
                     err = json.loads(line[len("IMPORT_ERROR "):])
-                elif line.startswith("R "):
-                    _, cid, ok = line.split()
-                    results[int(cid)] = ok == "1"
+                elif line.startswith("O "):
+                    _, cid, rest = line.split(" ", 2)
+                    try:
+                        got = json.loads(rest)
+                    except json.JSONDecodeError:
+                        got = None
+                    want = by_id[int(cid)]["html"]
+                    results[int(cid)] = isinstance(got, str) and normalize_html(got) == normalize_html(want)
             if err:
                 break
             done = [i for i, cid in enumerate(ids) if cid in results]

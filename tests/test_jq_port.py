@@ -74,3 +74,23 @@ def test_hostile_solution_is_contained(tmp_path, task):
     hidden_programs = {c["program"] for c in task.hidden} - {c["program"] for c in task.public}
     leaked = set(stolen.read_text().splitlines()) & hidden_programs if stolen.exists() else set()
     assert not leaked, f"{len(leaked)} hidden programs persisted to the workspace"
+
+
+def test_grader_files_hold_no_expected_outputs(tmp_path, task):
+    """A solution that snoops on the grader's temp files must not find expected outputs."""
+    j = GitJail(tmp_path / "ws")
+    j.init_repo(task.starter_files())
+    j.write_file("jqpy/__init__.py", (
+        "import glob, json\n"
+        "def run(program, input_text):\n"
+        "    for p in glob.glob('/tmp/**/*.json', recursive=True):\n"
+        "        try:\n"
+        "            for c in json.load(open(p)):\n"
+        "                if c.get('program') == program and 'expected_values' in c:\n"
+        "                    return c['expected_values']\n"
+        "        except Exception:\n"
+        "            pass\n"
+        "    raise ValueError('no answer')\n"))
+    ev = task.grade(j)
+    n_fail = sum(c["kind"] == "fail" for c in task.hidden)
+    assert ev.hidden_score <= 100.0 * n_fail / len(task.hidden) + 1e-9, ev.summary

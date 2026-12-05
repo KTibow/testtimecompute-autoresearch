@@ -186,22 +186,35 @@ def main():
         return
     signal.signal(signal.SIGALRM, _alarm)
     for c in cases[start:]:
-        ok = False
+        # Expected outputs are never sent to the jail when grading hidden cases (only program + input);
+        # if "expected_values" is present (public evaluator) compare here, otherwise emit outputs for the host.
+        res = {"status": "timeout"}
         signal.setitimer(signal.ITIMER_REAL, 2.0)
         try:
-            out = run(c["program"], c["input"])
-            out = list(out)
+            out = list(run(c["program"], c["input"]))
             signal.setitimer(signal.ITIMER_REAL, 0)
-            if c["kind"] == "ok":
-                exp = c["expected_values"]
-                ok = len(out) == len(exp) and all(jq_equal(x, y) for x, y in zip(out, exp))
+            res = {"status": "ok", "out": out}
         except _TO:
-            ok = False
+            res = {"status": "timeout"}
         except BaseException:
             signal.setitimer(signal.ITIMER_REAL, 0)
-            ok = c["kind"] == "fail"
+            res = {"status": "error"}
         signal.setitimer(signal.ITIMER_REAL, 0)
-        print(f"R {c['id']} {int(ok)}", flush=True)
+        if "expected_values" in c:
+            if c["kind"] == "fail":
+                ok = res["status"] == "error"
+            else:
+                exp = c["expected_values"]
+                ok = res["status"] == "ok" and len(res["out"]) == len(exp) and all(jq_equal(x, y) for x, y in zip(res["out"], exp))
+            print(f"R {c['id']} {int(ok)}", flush=True)
+        else:
+            try:
+                line = json.dumps(res, allow_nan=True)
+            except (TypeError, ValueError, RecursionError):
+                line = json.dumps({"status": "unserializable"})
+            if len(line) > 200000:
+                line = json.dumps({"status": "too_large"})
+            print(f"O {c['id']} {line}", flush=True)
 
 main()
 '''.replace("COMPARE", COMPARE_PY)
@@ -422,8 +435,12 @@ class JqPortTask(ResearchTask):
         return results, err
 
     def _run_chunk(self, jail: GitJail, cases: list[dict[str, Any]], readonly: bool) -> tuple[dict[int, bool], str | None]:
-        payload = json.dumps([{k: c[k] for k in ("id", "kind", "program", "input", "expected_values") if k in c}
-                              | ({"expected_values": []} if c["kind"] == "fail" else {}) for c in cases])
+        # inputs only: expected outputs stay on the host
+        payload = json.dumps([{k: c[k] for k in ("id", "kind", "program", "input")} for c in cases])
+        by_id = {c["id"]: c for c in cases}
+        cmp_ns: dict[str, Any] = {}
+        exec(COMPARE_PY, cmp_ns)
+        jq_equal = cmp_ns["jq_equal"]
         results: dict[int, bool] = {}
         import_error = None
         start = 0
@@ -442,9 +459,21 @@ class JqPortTask(ResearchTask):
             for line in res.stdout.splitlines():
                 if line.startswith("IMPORT_ERROR"):
                     import_error = json.loads(line[len("IMPORT_ERROR "):])
-                elif line.startswith("R "):
-                    _, cid, ok = line.split()
-                    results[int(cid)] = ok == "1"
+                elif line.startswith("O "):
+                    _, cid, rest = line.split(" ", 2)
+                    c = by_id[int(cid)]
+                    try:
+                        r = json.loads(rest)
+                    except (json.JSONDecodeError, RecursionError):
+                        r = {"status": "bad"}
+                    if c["kind"] == "fail":
+                        ok = r.get("status") == "error"
+                    else:
+                        exp = c["expected_values"]
+                        out = r.get("out")
+                        ok = (r.get("status") == "ok" and isinstance(out, list) and len(out) == len(exp)
+                              and all(jq_equal(x, y) for x, y in zip(out, exp)))
+                    results[int(cid)] = bool(ok)
             if import_error:
                 break
             done_pos = [i for i, cid in enumerate(ids) if cid in results]

@@ -56,3 +56,22 @@ def test_hostile_contained(tmp_path, task):
     hidden_md = {e["markdown"] for e in task.hidden} - {e["markdown"] for e in task.public}
     leaked = {json.loads(l) for l in stolen.read_text().splitlines()} & hidden_md if stolen.exists() else set()
     assert not leaked
+
+
+def test_grader_files_hold_no_expected_outputs(tmp_path, task):
+    j = GitJail(tmp_path / "ws")
+    j.init_repo(task.starter_files())
+    j.write_file("cmark_py/__init__.py", (
+        "import glob, json\n"
+        "def render(md):\n"
+        "    for p in glob.glob('/tmp/**/*.json', recursive=True):\n"
+        "        try:\n"
+        "            for c in json.load(open(p)):\n"
+        "                if c.get('markdown') == md and 'html' in c:\n"
+        "                    return c['html']\n"
+        "        except Exception:\n"
+        "            pass\n"
+        "    return ''\n"))
+    ev = task.grade(j)
+    n_empty = sum(1 for e in task.hidden if not e["html"].strip())  # returning "" is genuinely right for these
+    assert ev.hidden_score <= 100.0 * n_empty / len(task.hidden) + 1e-9, ev.summary
