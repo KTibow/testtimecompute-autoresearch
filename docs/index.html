@@ -117,7 +117,30 @@
     color: var(--ink2);
     margin: 0 0 0.5rem;
   }
-  .leg { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .leg { display: inline-flex; align-items: center; gap: 0.35rem; transition: opacity 0.12s; }
+  .leg[data-fam] { cursor: pointer; padding: 0.08rem 0.25rem; margin: -0.08rem -0.25rem; border-radius: 4px; }
+  .leg[data-fam]:hover { background: var(--subtle); }
+  #fig-hero[data-focus] .geo-item { opacity: 0.14 !important; transition: opacity 0.12s; }
+  #fig-hero[data-focus] .geo-anchor { opacity: 1 !important; }
+  #fig-hero[data-focus] .leg[data-fam] { opacity: 0.32; }
+  #fig-hero[data-focus="effort"] .geo-item[data-fam="effort"],
+  #fig-hero[data-focus="restart"] .geo-item[data-fam="restart"],
+  #fig-hero[data-focus="cont"] .geo-item[data-fam="cont"],
+  #fig-hero[data-focus="indep"] .geo-item[data-fam="indep"],
+  #fig-hero[data-focus="board"] .geo-item[data-fam="board"],
+  #fig-hero[data-focus="sub"] .geo-item[data-fam="sub"],
+  #fig-hero[data-focus="effort"] .leg[data-fam="effort"],
+  #fig-hero[data-focus="restart"] .leg[data-fam="restart"],
+  #fig-hero[data-focus="cont"] .leg[data-fam="cont"],
+  #fig-hero[data-focus="indep"] .leg[data-fam="indep"],
+  #fig-hero[data-focus="board"] .leg[data-fam="board"],
+  #fig-hero[data-focus="sub"] .leg[data-fam="sub"] { opacity: 1 !important; }
+  #fig-hero[data-focus] .geo-spoke { opacity: 0.05 !important; }
+  #fig-hero[data-focus="restart"] .geo-spoke[data-fam="restart"],
+  #fig-hero[data-focus="cont"] .geo-spoke[data-fam="cont"],
+  #fig-hero[data-focus="indep"] .geo-spoke[data-fam="indep"],
+  #fig-hero[data-focus="board"] .geo-spoke[data-fam="board"],
+  #fig-hero[data-focus="sub"] .geo-spoke[data-fam="sub"] { opacity: 0.85 !important; stroke-width: 2px !important; }
   .sw { width: 15px; height: 2.5px; border-radius: 2px; display: inline-block; }
   .sw-dash { width: 15px; height: 0; border-top: 2.5px dashed currentColor; display: inline-block; }
   .sw-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
@@ -239,13 +262,13 @@
       </div>
       <label class="chk"><input type="checkbox" id="ctl-var"> Low / Max × scaffolding</label>
     </div>
-    <div class="legend">
-      <span class="leg" style="color:var(--effort)"><i class="sw-dash"></i>Effort</span>
-      <span class="leg"><i class="sw" style="background:var(--restart)"></i>Fresh restarts</span>
-      <span class="leg" style="color:var(--cont)"><i class="sw-dash"></i>Same-context continue</span>
-      <span class="leg"><i class="sw" style="background:var(--indep)"></i>Independent swarm</span>
-      <span class="leg"><i class="sw" style="background:var(--board)"></i>Shared board</span>
-      <span class="leg"><i class="sw" style="background:var(--sub)"></i>Subagents</span>
+    <div class="legend" id="geo-legend">
+      <span class="leg" data-fam="effort" style="color:var(--effort)"><i class="sw-dash"></i>Effort</span>
+      <span class="leg" data-fam="restart"><i class="sw" style="background:var(--restart)"></i>Fresh restarts</span>
+      <span class="leg" data-fam="cont" style="color:var(--cont)"><i class="sw-dash"></i>Same-context continue</span>
+      <span class="leg" data-fam="indep"><i class="sw" style="background:var(--indep)"></i>Independent swarm</span>
+      <span class="leg" data-fam="board"><i class="sw" style="background:var(--board)"></i>Shared board</span>
+      <span class="leg" data-fam="sub"><i class="sw" style="background:var(--sub)"></i>Subagents</span>
       <span class="leg"><i class="sw-hollow"></i>n = 1</span>
     </div>
     <div class="twin">
@@ -437,7 +460,8 @@ const NODES = [
   { id: 'B2', m: 'swarm_rogue_board_2',  fam: 'board',   from: 'H',  short: 'Board ×2',    name: '2× Shared board' },
   { id: 'B4', m: 'swarm_rogue_board_4',  fam: 'board',   from: 'B2', short: 'Board ×4',    name: '4× Shared board' },
   { id: 'B8', m: 'swarm_rogue_board_8',  fam: 'board',   from: 'B4', short: 'Board ×8',    name: '8× Shared board' },
-  { id: 'S4', m: 'subagents_4',          fam: 'sub',     from: 'H',  short: 'Subagents',   name: 'Orchestrator + 4 subagents' },
+  { id: 'S2', m: 'subagents_2',          fam: 'sub',     from: 'H',  short: 'Subagents ×2', name: 'Orchestrator + 2 subagents' },
+  { id: 'S4', m: 'subagents_4',          fam: 'sub',     from: 'S2', short: 'Subagents',   name: 'Orchestrator + 4 subagents' },
   // Optional effort × scaffolding variants
   { id: 'RL', m: 'restarts_2_elow',      fam: 'restart', from: 'L',  short: 'Restart ×2 (low)', name: 'Restart ×2 at low effort', variant: true },
   { id: 'IL', m: 'swarm_notalk_4_elow',  fam: 'indep',   from: 'L',  short: 'Indep ×4 (low)',   name: '4× Independent at low effort', variant: true },
@@ -488,8 +512,8 @@ function buildGeo(labKey, taskKey) {
   const nodes = NODES.map(nd => {
     const per = used.map(t => ({ t, c: cell(t, nd.m) })).filter(x => x.c);
     if (!per.length) return null;
-    // Skip partial (single-task) N=8 nodes on the All-3 view to keep the global chart clean
-    if (!isSingle && per.length < used.length && (nd.id === 'I8' || nd.id === 'B8')) return null;
+    // Skip partial (single-task) N=8 or S2 nodes on the All-3 view to keep the global chart clean
+    if (!isSingle && per.length < used.length && (nd.id === 'I8' || nd.id === 'B8' || nd.id === 'S2')) return null;
     const one = isSingle ? per[0].c : null;
     const pool = fn => Math.sqrt(per.reduce((s, x) => s + fn(x.c) ** 2, 0)) / per.length;
     return {
@@ -525,7 +549,7 @@ function niceStep(span) { const raw = span / 4.5, p = 10 ** Math.floor(Math.log1
 
 function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
   host.innerHTML = '';
-  const W = Math.max(340, host.clientWidth || 420), H = 370;
+  const W = Math.max(340, host.clientWidth || 420), H = 392;
   const m = { l: 48, r: 18, t: 26, b: 42 };
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': panelTitle }, host);
   const abs = g.isSingle;
@@ -587,10 +611,19 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
   // Effort dashed spine
   const ladder = ['N', 'L', 'M', 'H', 'X'].map(id => byId[id]).filter(Boolean);
   if (ladder.length > 1) {
-    el('polyline', { points: ladder.map(n => P(n).join(',')).join(' '), fill: 'none', stroke: 'var(--effort)', 'stroke-width': 2.2, 'stroke-dasharray': '5,4', opacity: 0.9 }, svg);
+    el('polyline', {
+      points: ladder.map(n => P(n).join(',')).join(' '),
+      fill: 'none', stroke: 'var(--effort)', 'stroke-width': 2.2, 'stroke-dasharray': '5,4', opacity: 0.9,
+      class: 'geo-item', 'data-fam': 'effort',
+    }, svg);
   }
 
-  // Chained arrows
+  // Count how many non-variant nodes each family has on this panel
+  const famCount = {};
+  g.nodes.forEach(n => { if (!n.variant) famCount[n.fam] = (famCount[n.fam] || 0) + 1; });
+
+  // Straight edges: bold arrows for multi-step progression (×2→×4→×8), quiet hairlines for High→first-step,
+  // and hover-only slope lines for single-node families (so they never slash across other trajectories)
   g.nodes.filter(n => n.from).forEach(n => {
     const src = byId[n.from] || byId.H;
     if (!src) return;
@@ -599,31 +632,41 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
     if (d < 14) return;
     const ux = (bx - ax) / d, uy = (by - ay) / d;
     const fv = FAM[n.fam];
+    const isOriginSpoke = !n.variant && src.id === 'H';
+    const isSolo = isOriginSpoke && (famCount[n.fam] || 0) <= 1;
     const attrs = {
-      x1: ax + ux * 7, y1: ay + uy * 7, x2: bx - ux * 8.5, y2: by - uy * 8.5,
-      style: `stroke:${fv.col}`, 'stroke-width': n.variant ? 1.5 : 2.1,
-      opacity: n.variant ? 0.55 : 0.85, 'marker-end': `url(#a-${n.fam}-${mode})`,
+      x1: ax + ux * 7, y1: ay + uy * 7,
+      x2: bx - ux * (isOriginSpoke ? 6.5 : 8.5), y2: by - uy * (isOriginSpoke ? 6.5 : 8.5),
+      style: `stroke:${fv.col}`,
+      'stroke-width': isOriginSpoke ? 1.2 : (n.variant ? 1.45 : 2.3),
+      opacity: isSolo ? 0 : (isOriginSpoke ? 0.26 : (n.variant ? 0.52 : 0.92)),
+      class: isOriginSpoke ? 'geo-spoke' : 'geo-item',
+      'data-fam': n.fam,
     };
+    if (!isOriginSpoke) attrs['marker-end'] = `url(#a-${n.fam}-${mode})`;
     if (fv.dash) attrs['stroke-dasharray'] = fv.dash;
     el('line', attrs, svg);
   });
 
   // Subtle 2D ±1 SE crosshairs (score + log spend/time) + dots
+  const hero = $('#fig-hero');
+  const setFocus = fam => { if (fam) hero.dataset.focus = fam; else delete hero.dataset.focus; };
   const placed = [];
   g.nodes.forEach(n => {
     const [cx, cy] = P(n);
     const fv = FAM[n.fam];
+    const itemCls = n.id === 'H' ? 'geo-item geo-anchor' : 'geo-item';
     const yerr = yErr(n), xerr = xErr(n);
     if (yerr > 0.05) {
       const y1 = Math.max(m.t, Y(yVal(n) + yerr)), y2 = Math.min(H - m.b, Y(yVal(n) - yerr));
-      el('line', { x1: cx, x2: cx, y1, y2, style: `stroke:${fv.col}`, 'stroke-width': 1.5, 'stroke-linecap': 'round', opacity: 0.42 }, svg);
+      el('line', { x1: cx, x2: cx, y1, y2, style: `stroke:${fv.col}`, 'stroke-width': 1.45, 'stroke-linecap': 'round', opacity: 0.4, class: itemCls, 'data-fam': n.fam }, svg);
     }
     if (xerr > 0.02) {
       const xv = n[xKey];
       const x1p = Math.max(m.l, X(xv * Math.exp(-xerr))), x2p = Math.min(W - m.r, X(xv * Math.exp(xerr)));
-      el('line', { x1: x1p, x2: x2p, y1: cy, y2: cy, style: `stroke:${fv.col}`, 'stroke-width': 1.5, 'stroke-linecap': 'round', opacity: 0.42 }, svg);
+      el('line', { x1: x1p, x2: x2p, y1: cy, y2: cy, style: `stroke:${fv.col}`, 'stroke-width': 1.45, 'stroke-linecap': 'round', opacity: 0.4, class: itemCls, 'data-fam': n.fam }, svg);
     }
-    const grp = el('g', {}, svg);
+    const grp = el('g', { class: itemCls, 'data-fam': n.fam }, svg);
     el('circle', { cx, cy, r: 12, fill: 'transparent' }, grp);
     const r = n.id === 'H' ? 6 : 4.8;
     el('circle', {
@@ -636,6 +679,10 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
       const rows = n.per.map(x => `<tr><td>${TSHORT[x.t]}</td><td>${x.c.h.toFixed(1)}</td><td>${usd(x.c.c)}</td><td>${mins(x.c.w)}</td><td>n=${x.c.n}</td></tr>`).join('');
       return `<div class="t">${n.name}</div><div class="s">${sgn(n.dh)} pts · ${fx(n.cr)} spend · ${fx(n.wr)} wait vs High</div><table>${rows}</table>`;
     });
+    if (n.id !== 'H') {
+      grp.addEventListener('mouseenter', () => setFocus(n.fam));
+      grp.addEventListener('mouseleave', () => setFocus(null));
+    }
   });
 
   // Non-overlapping labels with 2-ring collision search + contrast halo
@@ -667,12 +714,13 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
     if (!pick) return;
     placed.push(pick.box);
     if (pick.dist > 19) {
-      el('line', { x1: cx, y1: cy, x2: cx + pick.dx * 0.72, y2: cy + pick.dy * 0.72, style: `stroke:${FAM[n.fam].col}`, 'stroke-width': 0.9, opacity: 0.45 }, svg);
+      el('line', { x1: cx, y1: cy, x2: cx + pick.dx * 0.72, y2: cy + pick.dy * 0.72, style: `stroke:${FAM[n.fam].col}`, 'stroke-width': 0.9, opacity: 0.45, class: n.id === 'H' ? 'geo-item geo-anchor' : 'geo-item', 'data-fam': n.fam }, svg);
     }
     el('text', {
       x: cx + pick.dx, y: cy + pick.dy, 'text-anchor': pick.anc,
       fill: n.id === 'H' ? 'var(--ink)' : FAM[n.fam].col,
       'font-size': 11.2, 'font-weight': n.id === 'H' ? 700 : 600,
+      class: n.id === 'H' ? 'geo-item geo-anchor' : 'geo-item', 'data-fam': n.fam,
       style: 'paint-order:stroke;stroke:var(--card);stroke-width:3.5px;stroke-linejoin:round',
     }, svg, txt);
   });
@@ -716,9 +764,13 @@ function drawGeo() {
   };
   const nTot = g.nodes.reduce((s, n) => s + n.n, 0);
   $('#geo-cap').innerHTML = abs
-    ? `<strong>${LABS[state.lab].name} on ${TSHORT[t]}</strong> (${nTot} natural runs). ${TBLURB[t]} Crosshairs show ±1 SE in both axes; hollow dots are single runs.`
-    : `<strong>${LABS[state.lab].name} across ${g.used.length} open-ended tasks</strong> (${nTot} natural runs; excluding the saturated 107.0 SQL control). Origin = single high-effort pass (1× spend, 1× wait). Crosshairs show ±1 SE in both axes; hover any node for per-task numbers.`;
+    ? `<strong>${LABS[state.lab].name} on ${TSHORT[t]}</strong> (${nTot} natural runs). ${TBLURB[t]} Crosshairs show ±1 SE; hover a dot or legend item to spotlight one family.`
+    : `<strong>${LABS[state.lab].name} across ${g.used.length} open-ended tasks</strong> (${nTot} natural runs; excluding the saturated 107.0 SQL control). Origin = single high-effort pass (1× spend, 1× wait). Crosshairs show ±1 SE; hover a dot or legend item to spotlight one family.`;
 }
+document.querySelectorAll('#geo-legend .leg[data-fam]').forEach(elLeg => {
+  elLeg.addEventListener('mouseenter', () => { $('#fig-hero').dataset.focus = elLeg.dataset.fam; });
+  elLeg.addEventListener('mouseleave', () => { delete $('#fig-hero').dataset.focus; });
+});
 
 /* ============ SECTION 1: 4D COORDINATE SLICES ============ */
 const S = F.slices;
