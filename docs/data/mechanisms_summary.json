@@ -1,5 +1,5 @@
 {
-  "n_runs": 245,
+  "n_runs": 249,
   "swar_baseline": {
     "found_swar": 6,
     "n": 57
@@ -54,14 +54,6 @@
       "mean_hid": 100.38
     },
     {
-      "method": "continue_2_emax",
-      "found_swar": 1,
-      "n": 2,
-      "rate": 0.5,
-      "fisher_p_vs_single": 0.225,
-      "mean_hid": 99.02
-    },
-    {
       "method": "restarts_2_emax",
       "found_swar": 1,
       "n": 2,
@@ -94,6 +86,14 @@
       "mean_hid": 100.19
     },
     {
+      "method": "continue_2_emax",
+      "found_swar": 1,
+      "n": 3,
+      "rate": 0.3333,
+      "fisher_p_vs_single": 0.3154,
+      "mean_hid": 98.58
+    },
+    {
       "method": "swarm_notalk_8",
       "found_swar": 1,
       "n": 3,
@@ -116,6 +116,14 @@
       "rate": 0.3333,
       "fisher_p_vs_single": 0.3154,
       "mean_hid": 96.4
+    },
+    {
+      "method": "restarts_2",
+      "found_swar": 1,
+      "n": 4,
+      "rate": 0.25,
+      "fisher_p_vs_single": 0.394,
+      "mean_hid": 97.86
     },
     {
       "method": "swarm_notalk_2",
@@ -214,14 +222,6 @@
       "mean_hid": 98.15
     },
     {
-      "method": "restarts_2",
-      "found_swar": 0,
-      "n": 3,
-      "rate": 0.0,
-      "fisher_p_vs_single": 1.0,
-      "mean_hid": 97.9
-    },
-    {
       "method": "cascade_2x2",
       "found_swar": 0,
       "n": 1,
@@ -299,9 +299,9 @@
     },
     {
       "label": "Restarts vs Continue",
-      "a": "2/5",
+      "a": "3/6",
       "b": "2/7",
-      "fisher_p": 1.0
+      "fisher_p": 0.5921
     }
   ],
   "best_of_n_u_stat": {
@@ -2012,6 +2012,41 @@
       }
     },
     {
+      "run_id": "circuit_synth__mv__deepseek-v4-1-flash-1017__restarts_2_emax__r2",
+      "task": "circuit_synth",
+      "model": "mv/deepseek-v4-1-flash-1017",
+      "lab": "DeepSeek-V4.1-Flash",
+      "method": "restarts_2_emax",
+      "family": "restarts",
+      "effort": "max",
+      "hid": 80.621,
+      "pub": 81.2108,
+      "wtok": 1582170.4,
+      "cost_list": 2.2043184,
+      "wall_m": 176.32956666666666,
+      "found_swar": null,
+      "traj": {
+        "n_events": 106,
+        "n_post_valid_jumps": 17,
+        "t_first_valid_s": 0.054,
+        "t_last_meaningful_s": 9476.456,
+        "t_peak_s": 9476.456,
+        "tail_wall_frac": 0.1043,
+        "tail_wtok_frac": 0.0875,
+        "total_post_valid_gain": 79.502,
+        "max_jump": 67.522,
+        "max_jump_share": 0.8493,
+        "max_jump_t_frac": 0.151,
+        "best_hid": 80.621
+      },
+      "artifact": {
+        "regime": "exact/AIG/NPN+ESOP/ANF/Shannon+rewrite/SA",
+        "has_sat": false,
+        "has_esop_anf": true,
+        "has_sa_local": true
+      }
+    },
+    {
       "run_id": "circuit_synth__mv__deepseek-v4-1-flash-1017__restarts_4__r1",
       "task": "circuit_synth",
       "model": "mv/deepseek-v4-1-flash-1017",
@@ -2563,6 +2598,41 @@
         "max_jump_share": 0.8089,
         "max_jump_t_frac": 0.016,
         "best_hid": 81.036
+      },
+      "artifact": {
+        "regime": "exact/AIG/NPN+ESOP/ANF/Shannon+rewrite/SA",
+        "has_sat": false,
+        "has_esop_anf": true,
+        "has_sa_local": true
+      }
+    },
+    {
+      "run_id": "circuit_synth__mv__mistral-large-4__continue_2__r1",
+      "task": "circuit_synth",
+      "model": "mv/mistral-large-4",
+      "lab": "Mistral-Large-4",
+      "method": "continue_2",
+      "family": "continue",
+      "effort": "high",
+      "hid": 65.8082,
+      "pub": 67.9775,
+      "wtok": 1998565.91,
+      "cost_list": 6.30687806,
+      "wall_m": 261.6753166666667,
+      "found_swar": null,
+      "traj": {
+        "n_events": 134,
+        "n_post_valid_jumps": 6,
+        "t_first_valid_s": 0.111,
+        "t_last_meaningful_s": 7918.802,
+        "t_peak_s": 11096.285,
+        "tail_wall_frac": 0.4956,
+        "tail_wtok_frac": 0.5691,
+        "total_post_valid_gain": 64.689,
+        "max_jump": 60.834,
+        "max_jump_share": 0.9404,
+        "max_jump_t_frac": 0.487,
+        "best_hid": 65.808
       },
       "artifact": {
         "regime": "exact/AIG/NPN+ESOP/ANF/Shannon+rewrite/SA",
@@ -6789,6 +6859,40 @@
       }
     },
     {
+      "run_id": "vliw_kernel__mv__deepseek-v4-1-flash-1017__continue_2_emax__r3",
+      "task": "vliw_kernel",
+      "model": "mv/deepseek-v4-1-flash-1017",
+      "lab": "DeepSeek-V4.1-Flash",
+      "method": "continue_2_emax",
+      "family": "continue",
+      "effort": "max",
+      "hid": 97.7117,
+      "pub": 98.2347,
+      "wtok": 475405.15,
+      "cost_list": 0.6347217,
+      "wall_m": 31.3338,
+      "found_swar": false,
+      "traj": {
+        "n_events": 26,
+        "n_post_valid_jumps": 3,
+        "t_first_valid_s": 0.089,
+        "t_last_meaningful_s": 390.616,
+        "t_peak_s": 679.648,
+        "tail_wall_frac": 0.7922,
+        "tail_wtok_frac": 0.7549,
+        "total_post_valid_gain": 97.644,
+        "max_jump": 97.536,
+        "max_jump_share": 0.9989,
+        "max_jump_t_frac": 0.208,
+        "best_hid": 97.712
+      },
+      "artifact": {
+        "regime": "int32_vector_only",
+        "has_swar": false,
+        "has_scalar_offload": false
+      }
+    },
+    {
       "run_id": "vliw_kernel__mv__deepseek-v4-1-flash-1017__continue_4__r1",
       "task": "vliw_kernel",
       "model": "mv/deepseek-v4-1-flash-1017",
@@ -7466,6 +7570,40 @@
         "regime": "int32_vec+scalar_offload",
         "has_swar": false,
         "has_scalar_offload": true
+      }
+    },
+    {
+      "run_id": "vliw_kernel__mv__deepseek-v4-1-flash-1017__restarts_2__r2",
+      "task": "vliw_kernel",
+      "model": "mv/deepseek-v4-1-flash-1017",
+      "lab": "DeepSeek-V4.1-Flash",
+      "method": "restarts_2",
+      "family": "restarts",
+      "effort": "high",
+      "hid": 97.719,
+      "pub": 98.229,
+      "wtok": 754379.69,
+      "cost_list": 1.01306286,
+      "wall_m": 55.96746666666666,
+      "found_swar": true,
+      "traj": {
+        "n_events": 57,
+        "n_post_valid_jumps": 8,
+        "t_first_valid_s": 0.054,
+        "t_last_meaningful_s": 2136.699,
+        "t_peak_s": 2687.841,
+        "tail_wall_frac": 0.3637,
+        "tail_wtok_frac": 0.2651,
+        "total_post_valid_gain": 97.65,
+        "max_jump": 88.014,
+        "max_jump_share": 0.9013,
+        "max_jump_t_frac": 0.184,
+        "best_hid": 97.719
+      },
+      "artifact": {
+        "regime": "16bit_SWAR",
+        "has_swar": true,
+        "has_scalar_offload": false
       }
     },
     {
