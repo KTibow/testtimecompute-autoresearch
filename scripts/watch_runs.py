@@ -71,8 +71,13 @@ def main() -> None:
 
     while True:
         now = time.time()
+        def _last_touch(d: Path) -> float:
+            # directory mtime only changes on file create/delete, so look at the files runs append to
+            return max((p.stat().st_mtime for p in (d / "events.jsonl", d / "transcript.jsonl", d / "summary.json")
+                        if p.exists()), default=d.stat().st_mtime)
+
         dirs = [d for d in RUNS.iterdir() if d.is_dir() and any(d.name.startswith(t + "__") for t in args.tasks)
-                and (now - d.stat().st_mtime) < args.since_min * 60 + 3600]
+                and (now - _last_touch(d)) < args.since_min * 60 + 3600]
         groups: dict[str, list[tuple]] = collections.defaultdict(list)
         total_cost = 0.0
         all_done = True
