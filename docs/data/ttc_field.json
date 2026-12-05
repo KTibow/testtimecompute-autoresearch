@@ -9,6 +9,9 @@
           "sd": 0.0,
           "ci_lo": 75.13,
           "ci_hi": 75.13,
+          "vals": [
+            75.13
+          ],
           "med_wtok_m": 0.897,
           "med_list_usd": 1.29,
           "med_wall_min": 87.8,
@@ -20,6 +23,7 @@
           "sd": 0.0,
           "ci_lo": 0.0,
           "ci_hi": 0.0,
+          "vals": [],
           "med_wtok_m": 0.0,
           "med_list_usd": 0.0,
           "med_wall_min": 0.0,
@@ -31,6 +35,9 @@
           "sd": 0.0,
           "ci_lo": 71.55,
           "ci_hi": 71.55,
+          "vals": [
+            71.55
+          ],
           "med_wtok_m": 0.551,
           "med_list_usd": 0.78,
           "med_wall_min": 57.3,
@@ -44,6 +51,10 @@
           "sd": 0.03,
           "ci_lo": 92.16,
           "ci_hi": 92.2,
+          "vals": [
+            92.16,
+            92.2
+          ],
           "med_wtok_m": 0.367,
           "med_list_usd": 0.49,
           "med_wall_min": 21.5,
@@ -55,6 +66,12 @@
           "sd": 3.96,
           "ci_lo": 91.2,
           "ci_hi": 97.64,
+          "vals": [
+            89.51,
+            94.0,
+            96.25,
+            98.85
+          ],
           "med_wtok_m": 0.443,
           "med_list_usd": 0.61,
           "med_wall_min": 31.9,
@@ -66,6 +83,10 @@
           "sd": 5.32,
           "ci_lo": 63.43,
           "ci_hi": 70.95,
+          "vals": [
+            63.43,
+            70.95
+          ],
           "med_wtok_m": 0.375,
           "med_list_usd": 0.51,
           "med_wall_min": 41.9,
@@ -79,6 +100,10 @@
           "sd": 0.04,
           "ci_lo": 97.8,
           "ci_hi": 97.86,
+          "vals": [
+            97.8,
+            97.86
+          ],
           "med_wtok_m": 0.472,
           "med_list_usd": 0.63,
           "med_wall_min": 44.0,
@@ -90,6 +115,11 @@
           "sd": 1.04,
           "ci_lo": 93.58,
           "ci_hi": 95.52,
+          "vals": [
+            93.58,
+            95.19,
+            95.52
+          ],
           "med_wtok_m": 0.645,
           "med_list_usd": 0.89,
           "med_wall_min": 35.0,
@@ -101,6 +131,10 @@
           "sd": 6.57,
           "ci_lo": 68.26,
           "ci_hi": 77.55,
+          "vals": [
+            68.26,
+            77.55
+          ],
           "med_wtok_m": 0.524,
           "med_list_usd": 0.7,
           "med_wall_min": 59.2,
@@ -114,6 +148,11 @@
           "sd": 3.82,
           "ci_lo": 93.92,
           "ci_hi": 101.55,
+          "vals": [
+            93.92,
+            97.64,
+            101.55
+          ],
           "med_wtok_m": 0.65,
           "med_list_usd": 0.86,
           "med_wall_min": 62.2,
@@ -125,6 +164,13 @@
           "sd": 1.67,
           "ci_lo": 94.84,
           "ci_hi": 97.41,
+          "vals": [
+            94.08,
+            94.86,
+            96.4,
+            97.12,
+            98.21
+          ],
           "med_wtok_m": 1.495,
           "med_list_usd": 2.13,
           "med_wall_min": 110.5,
@@ -136,6 +182,10 @@
           "sd": 1.73,
           "ci_lo": 77.76,
           "ci_hi": 80.2,
+          "vals": [
+            77.76,
+            80.2
+          ],
           "med_wtok_m": 0.945,
           "med_list_usd": 1.25,
           "med_wall_min": 111.8,
@@ -152,6 +202,11 @@
             "sd": 0.79,
             "ci_lo": 97.15,
             "ci_hi": 98.57,
+            "vals": [
+              97.15,
+              97.26,
+              98.57
+            ],
             "med_wtok_m": 0.895,
             "med_list_usd": 1.2,
             "med_wall_min": 56.5,
@@ -163,6 +218,9 @@
             "sd": 0.0,
             "ci_lo": 99.7,
             "ci_hi": 99.7,
+            "vals": [
+              99.7
+            ],
             "med_wtok_m": 1.076,
             "med_list_usd": 1.52,
             "med_wall_min": 64.0,
@@ -174,6 +232,10 @@
             "sd": 2.16,
             "ci_lo": 77.26,
             "ci_hi": 80.32,
+            "vals": [
+              77.26,
+              80.32
+            ],
             "med_wtok_m": 2.158,
             "med_list_usd": 2.99,
             "med_wall_min": 211.8,
@@ -187,6 +249,10 @@
             "sd": 4.67,
             "ci_lo": 92.09,
             "ci_hi": 98.69,
+            "vals": [
+              92.09,
+              98.69
+            ],
             "med_wtok_m": 1.057,
             "med_list_usd": 1.46,
             "med_wall_min": 78.0,
@@ -198,6 +264,9 @@
             "sd": 0.0,
             "ci_lo": 96.97,
             "ci_hi": 96.97,
+            "vals": [
+              96.97
+            ],
             "med_wtok_m": 1.915,
             "med_list_usd": 2.61,
             "med_wall_min": 189.1,
@@ -209,6 +278,9 @@
             "sd": 0.0,
             "ci_lo": 76.94,
             "ci_hi": 76.94,
+            "vals": [
+              76.94
+            ],
             "med_wtok_m": 1.408,
             "med_list_usd": 1.97,
             "med_wall_min": 64.3,
@@ -224,6 +296,9 @@
             "sd": 0.0,
             "ci_lo": 98.94,
             "ci_hi": 98.94,
+            "vals": [
+              98.94
+            ],
             "med_wtok_m": 0.884,
             "med_list_usd": 1.17,
             "med_wall_min": 60.3,
@@ -235,6 +310,7 @@
             "sd": 0.0,
             "ci_lo": 0.0,
             "ci_hi": 0.0,
+            "vals": [],
             "med_wtok_m": 0.0,
             "med_list_usd": 0.0,
             "med_wall_min": 0.0,
@@ -246,6 +322,7 @@
             "sd": 0.0,
             "ci_lo": 0.0,
             "ci_hi": 0.0,
+            "vals": [],
             "med_wtok_m": 0.0,
             "med_list_usd": 0.0,
             "med_wall_min": 0.0,
@@ -259,6 +336,9 @@
             "sd": 0.0,
             "ci_lo": 100.13,
             "ci_hi": 100.13,
+            "vals": [
+              100.13
+            ],
             "med_wtok_m": 2.469,
             "med_list_usd": 3.33,
             "med_wall_min": 241.1,
@@ -270,6 +350,9 @@
             "sd": 0.0,
             "ci_lo": 98.67,
             "ci_hi": 98.67,
+            "vals": [
+              98.67
+            ],
             "med_wtok_m": 3.184,
             "med_list_usd": 4.5,
             "med_wall_min": 237.6,
@@ -281,6 +364,7 @@
             "sd": 0.0,
             "ci_lo": 0.0,
             "ci_hi": 0.0,
+            "vals": [],
             "med_wtok_m": 0.0,
             "med_list_usd": 0.0,
             "med_wall_min": 0.0,
@@ -296,6 +380,11 @@
             "sd": 2.33,
             "ci_lo": 95.24,
             "ci_hi": 99.58,
+            "vals": [
+              95.24,
+              98.89,
+              99.58
+            ],
             "med_wtok_m": 1.838,
             "med_list_usd": 2.51,
             "med_wall_min": 82.2,
@@ -307,6 +396,10 @@
             "sd": 1.14,
             "ci_lo": 95.9,
             "ci_hi": 97.51,
+            "vals": [
+              95.9,
+              97.51
+            ],
             "med_wtok_m": 2.042,
             "med_list_usd": 2.89,
             "med_wall_min": 96.2,
@@ -318,6 +411,10 @@
             "sd": 1.06,
             "ci_lo": 79.59,
             "ci_hi": 81.09,
+            "vals": [
+              79.59,
+              81.09
+            ],
             "med_wtok_m": 1.952,
             "med_list_usd": 2.67,
             "med_wall_min": 243.6,
@@ -331,6 +428,10 @@
             "sd": 1.97,
             "ci_lo": 98.76,
             "ci_hi": 101.55,
+            "vals": [
+              98.76,
+              101.55
+            ],
             "med_wtok_m": 2.278,
             "med_list_usd": 3.05,
             "med_wall_min": 117.7,
@@ -342,6 +443,10 @@
             "sd": 0.25,
             "ci_lo": 103.91,
             "ci_hi": 104.27,
+            "vals": [
+              103.91,
+              104.27
+            ],
             "med_wtok_m": 4.211,
             "med_list_usd": 5.88,
             "med_wall_min": 294.1,
@@ -353,6 +458,9 @@
             "sd": 0.0,
             "ci_lo": 81.52,
             "ci_hi": 81.52,
+            "vals": [
+              81.52
+            ],
             "med_wtok_m": 3.922,
             "med_list_usd": 5.43,
             "med_wall_min": 215.7,
@@ -370,6 +478,12 @@
             "sd": 1.21,
             "ci_lo": 96.0,
             "ci_hi": 97.84,
+            "vals": [
+              95.39,
+              97.72,
+              97.83,
+              97.86
+            ],
             "med_wtok_m": 0.978,
             "med_list_usd": 1.29,
             "med_wall_min": 28.4,
@@ -381,6 +495,9 @@
             "sd": 0.0,
             "ci_lo": 97.94,
             "ci_hi": 97.94,
+            "vals": [
+              97.94
+            ],
             "med_wtok_m": 3.528,
             "med_list_usd": 5.01,
             "med_wall_min": 63.2,
@@ -392,6 +509,11 @@
             "sd": 0.33,
             "ci_lo": 78.61,
             "ci_hi": 79.26,
+            "vals": [
+              78.61,
+              78.82,
+              79.26
+            ],
             "med_wtok_m": 1.343,
             "med_list_usd": 1.83,
             "med_wall_min": 63.3,
@@ -405,6 +527,13 @@
             "sd": 2.34,
             "ci_lo": 97.85,
             "ci_hi": 101.13,
+            "vals": [
+              97.83,
+              97.86,
+              97.87,
+              100.65,
+              103.04
+            ],
             "med_wtok_m": 2.065,
             "med_list_usd": 2.72,
             "med_wall_min": 47.7,
@@ -416,6 +545,10 @@
             "sd": 0.74,
             "ci_lo": 98.47,
             "ci_hi": 99.52,
+            "vals": [
+              98.47,
+              99.52
+            ],
             "med_wtok_m": 3.637,
             "med_list_usd": 4.99,
             "med_wall_min": 120.9,
@@ -427,6 +560,9 @@
             "sd": 0.0,
             "ci_lo": 78.44,
             "ci_hi": 78.44,
+            "vals": [
+              78.44
+            ],
             "med_wtok_m": 3.576,
             "med_list_usd": 4.97,
             "med_wall_min": 62.1,
@@ -440,6 +576,11 @@
             "sd": 0.54,
             "ci_lo": 97.8,
             "ci_hi": 98.76,
+            "vals": [
+              97.8,
+              98.72,
+              98.76
+            ],
             "med_wtok_m": 4.0,
             "med_list_usd": 5.34,
             "med_wall_min": 39.1,
@@ -451,6 +592,7 @@
             "sd": 0.0,
             "ci_lo": 0.0,
             "ci_hi": 0.0,
+            "vals": [],
             "med_wtok_m": 0.0,
             "med_list_usd": 0.0,
             "med_wall_min": 0.0,
@@ -462,6 +604,7 @@
             "sd": 0.0,
             "ci_lo": 0.0,
             "ci_hi": 0.0,
+            "vals": [],
             "med_wtok_m": 0.0,
             "med_list_usd": 0.0,
             "med_wall_min": 0.0,
@@ -477,6 +620,12 @@
             "sd": 2.94,
             "ci_lo": 97.84,
             "ci_hi": 102.91,
+            "vals": [
+              97.83,
+              97.86,
+              102.55,
+              103.26
+            ],
             "med_wtok_m": 1.33,
             "med_list_usd": 1.79,
             "med_wall_min": 42.1,
@@ -488,6 +637,9 @@
             "sd": 0.0,
             "ci_lo": 98.79,
             "ci_hi": 98.79,
+            "vals": [
+              98.79
+            ],
             "med_wtok_m": 2.012,
             "med_list_usd": 2.8,
             "med_wall_min": 83.2,
@@ -499,6 +651,10 @@
             "sd": 1.39,
             "ci_lo": 77.87,
             "ci_hi": 79.84,
+            "vals": [
+              77.87,
+              79.84
+            ],
             "med_wtok_m": 1.611,
             "med_list_usd": 2.25,
             "med_wall_min": 79.0,
@@ -512,6 +668,11 @@
             "sd": 2.4,
             "ci_lo": 98.75,
             "ci_hi": 102.96,
+            "vals": [
+              98.75,
+              98.86,
+              102.96
+            ],
             "med_wtok_m": 3.521,
             "med_list_usd": 4.87,
             "med_wall_min": 75.2,
@@ -523,6 +684,10 @@
             "sd": 0.73,
             "ci_lo": 96.87,
             "ci_hi": 97.9,
+            "vals": [
+              96.87,
+              97.9
+            ],
             "med_wtok_m": 3.359,
             "med_list_usd": 4.68,
             "med_wall_min": 64.7,
@@ -534,6 +699,9 @@
             "sd": 0.0,
             "ci_lo": 80.61,
             "ci_hi": 80.61,
+            "vals": [
+              80.61
+            ],
             "med_wtok_m": 1.853,
             "med_list_usd": 2.52,
             "med_wall_min": 64.6,
@@ -547,6 +715,11 @@
             "sd": 3.3,
             "ci_lo": 97.91,
             "ci_hi": 104.18,
+            "vals": [
+              97.91,
+              99.24,
+              104.18
+            ],
             "med_wtok_m": 6.109,
             "med_list_usd": 8.31,
             "med_wall_min": 73.7,
@@ -558,6 +731,7 @@
             "sd": 0.0,
             "ci_lo": 0.0,
             "ci_hi": 0.0,
+            "vals": [],
             "med_wtok_m": 0.0,
             "med_list_usd": 0.0,
             "med_wall_min": 0.0,
@@ -569,6 +743,7 @@
             "sd": 0.0,
             "ci_lo": 0.0,
             "ci_hi": 0.0,
+            "vals": [],
             "med_wtok_m": 0.0,
             "med_list_usd": 0.0,
             "med_wall_min": 0.0,
@@ -584,6 +759,9 @@
             "sd": 0.0,
             "ci_lo": 97.75,
             "ci_hi": 97.75,
+            "vals": [
+              97.75
+            ],
             "med_wtok_m": 0.639,
             "med_list_usd": 0.84,
             "med_wall_min": 44.3,
@@ -595,6 +773,7 @@
             "sd": 0.0,
             "ci_lo": 0.0,
             "ci_hi": 0.0,
+            "vals": [],
             "med_wtok_m": 0.0,
             "med_list_usd": 0.0,
             "med_wall_min": 0.0,
@@ -606,6 +785,7 @@
             "sd": 0.0,
             "ci_lo": 0.0,
             "ci_hi": 0.0,
+            "vals": [],
             "med_wtok_m": 0.0,
             "med_list_usd": 0.0,
             "med_wall_min": 0.0,
@@ -619,6 +799,10 @@
             "sd": 0.57,
             "ci_lo": 98.64,
             "ci_hi": 99.45,
+            "vals": [
+              98.64,
+              99.45
+            ],
             "med_wtok_m": 1.76,
             "med_list_usd": 2.33,
             "med_wall_min": 78.0,
@@ -630,6 +814,9 @@
             "sd": 0.0,
             "ci_lo": 102.33,
             "ci_hi": 102.33,
+            "vals": [
+              102.33
+            ],
             "med_wtok_m": 5.43,
             "med_list_usd": 7.48,
             "med_wall_min": 111.7,
@@ -641,6 +828,9 @@
             "sd": 0.0,
             "ci_lo": 83.91,
             "ci_hi": 83.91,
+            "vals": [
+              83.91
+            ],
             "med_wtok_m": 10.331,
             "med_list_usd": 14.34,
             "med_wall_min": 432.0,
@@ -656,6 +846,9 @@
             "sd": 0.0,
             "ci_lo": 98.86,
             "ci_hi": 98.86,
+            "vals": [
+              98.86
+            ],
             "med_wtok_m": 1.881,
             "med_list_usd": 2.38,
             "med_wall_min": 84.0,
@@ -667,6 +860,9 @@
             "sd": 0.0,
             "ci_lo": 100.07,
             "ci_hi": 100.07,
+            "vals": [
+              100.07
+            ],
             "med_wtok_m": 5.155,
             "med_list_usd": 7.24,
             "med_wall_min": 70.3,
@@ -678,6 +874,9 @@
             "sd": 0.0,
             "ci_lo": 76.65,
             "ci_hi": 76.65,
+            "vals": [
+              76.65
+            ],
             "med_wtok_m": 4.229,
             "med_list_usd": 5.55,
             "med_wall_min": 214.5,
@@ -693,6 +892,9 @@
             "sd": 0.0,
             "ci_lo": 98.75,
             "ci_hi": 98.75,
+            "vals": [
+              98.75
+            ],
             "med_wtok_m": 3.724,
             "med_list_usd": 4.86,
             "med_wall_min": 161.3,
@@ -704,6 +906,9 @@
             "sd": 0.0,
             "ci_lo": 99.89,
             "ci_hi": 99.89,
+            "vals": [
+              99.89
+            ],
             "med_wtok_m": 4.919,
             "med_list_usd": 6.91,
             "med_wall_min": 102.2,
@@ -715,6 +920,9 @@
             "sd": 0.0,
             "ci_lo": 80.04,
             "ci_hi": 80.04,
+            "vals": [
+              80.04
+            ],
             "med_wtok_m": 5.835,
             "med_list_usd": 7.97,
             "med_wall_min": 307.9,
@@ -732,6 +940,10 @@
             "sd": 0.03,
             "ci_lo": 92.16,
             "ci_hi": 92.2,
+            "vals": [
+              92.16,
+              92.2
+            ],
             "med_wtok_m": 0.367,
             "med_list_usd": 0.49,
             "med_wall_min": 21.5,
@@ -743,6 +955,12 @@
             "sd": 3.96,
             "ci_lo": 91.2,
             "ci_hi": 97.64,
+            "vals": [
+              89.51,
+              94.0,
+              96.25,
+              98.85
+            ],
             "med_wtok_m": 0.443,
             "med_list_usd": 0.61,
             "med_wall_min": 31.9,
@@ -754,6 +972,10 @@
             "sd": 5.32,
             "ci_lo": 63.43,
             "ci_hi": 70.95,
+            "vals": [
+              63.43,
+              70.95
+            ],
             "med_wtok_m": 0.375,
             "med_list_usd": 0.51,
             "med_wall_min": 41.9,
@@ -767,6 +989,10 @@
             "sd": 0.04,
             "ci_lo": 97.8,
             "ci_hi": 97.86,
+            "vals": [
+              97.8,
+              97.86
+            ],
             "med_wtok_m": 0.472,
             "med_list_usd": 0.63,
             "med_wall_min": 44.0,
@@ -778,6 +1004,11 @@
             "sd": 1.04,
             "ci_lo": 93.58,
             "ci_hi": 95.52,
+            "vals": [
+              93.58,
+              95.19,
+              95.52
+            ],
             "med_wtok_m": 0.645,
             "med_list_usd": 0.89,
             "med_wall_min": 35.0,
@@ -789,6 +1020,10 @@
             "sd": 6.57,
             "ci_lo": 68.26,
             "ci_hi": 77.55,
+            "vals": [
+              68.26,
+              77.55
+            ],
             "med_wtok_m": 0.524,
             "med_list_usd": 0.7,
             "med_wall_min": 59.2,
@@ -802,6 +1037,11 @@
             "sd": 3.82,
             "ci_lo": 93.92,
             "ci_hi": 101.55,
+            "vals": [
+              93.92,
+              97.64,
+              101.55
+            ],
             "med_wtok_m": 0.65,
             "med_list_usd": 0.86,
             "med_wall_min": 62.2,
@@ -813,6 +1053,13 @@
             "sd": 1.67,
             "ci_lo": 94.84,
             "ci_hi": 97.41,
+            "vals": [
+              94.08,
+              94.86,
+              96.4,
+              97.12,
+              98.21
+            ],
             "med_wtok_m": 1.495,
             "med_list_usd": 2.13,
             "med_wall_min": 110.5,
@@ -824,6 +1071,10 @@
             "sd": 1.73,
             "ci_lo": 77.76,
             "ci_hi": 80.2,
+            "vals": [
+              77.76,
+              80.2
+            ],
             "med_wtok_m": 0.945,
             "med_list_usd": 1.25,
             "med_wall_min": 111.8,
@@ -839,6 +1090,10 @@
             "sd": 4.67,
             "ci_lo": 92.39,
             "ci_hi": 99.0,
+            "vals": [
+              92.39,
+              99.0
+            ],
             "med_wtok_m": 0.56,
             "med_list_usd": 0.77,
             "med_wall_min": 45.5,
@@ -850,6 +1105,7 @@
             "sd": 0.0,
             "ci_lo": 0.0,
             "ci_hi": 0.0,
+            "vals": [],
             "med_wtok_m": 0.0,
             "med_list_usd": 0.0,
             "med_wall_min": 0.0,
@@ -861,6 +1117,9 @@
             "sd": 0.0,
             "ci_lo": 70.46,
             "ci_hi": 70.46,
+            "vals": [
+              70.46
+            ],
             "med_wtok_m": 0.465,
             "med_list_usd": 0.64,
             "med_wall_min": 48.3,
@@ -874,6 +1133,11 @@
             "sd": 0.79,
             "ci_lo": 97.15,
             "ci_hi": 98.57,
+            "vals": [
+              97.15,
+              97.26,
+              98.57
+            ],
             "med_wtok_m": 0.895,
             "med_list_usd": 1.2,
             "med_wall_min": 56.5,
@@ -885,6 +1149,9 @@
             "sd": 0.0,
             "ci_lo": 99.7,
             "ci_hi": 99.7,
+            "vals": [
+              99.7
+            ],
             "med_wtok_m": 1.076,
             "med_list_usd": 1.52,
             "med_wall_min": 64.0,
@@ -896,6 +1163,10 @@
             "sd": 2.16,
             "ci_lo": 77.26,
             "ci_hi": 80.32,
+            "vals": [
+              77.26,
+              80.32
+            ],
             "med_wtok_m": 2.158,
             "med_list_usd": 2.99,
             "med_wall_min": 211.8,
@@ -909,6 +1180,9 @@
             "sd": 0.0,
             "ci_lo": 100.28,
             "ci_hi": 100.28,
+            "vals": [
+              100.28
+            ],
             "med_wtok_m": 0.574,
             "med_list_usd": 0.77,
             "med_wall_min": 88.6,
@@ -920,6 +1194,9 @@
             "sd": 0.0,
             "ci_lo": 96.48,
             "ci_hi": 96.48,
+            "vals": [
+              96.48
+            ],
             "med_wtok_m": 2.193,
             "med_list_usd": 3.14,
             "med_wall_min": 118.7,
@@ -931,6 +1208,9 @@
             "sd": 0.0,
             "ci_lo": 78.56,
             "ci_hi": 78.56,
+            "vals": [
+              78.56
+            ],
             "med_wtok_m": 1.613,
             "med_list_usd": 2.27,
             "med_wall_min": 154.1,
@@ -946,6 +1226,9 @@
             "sd": 0.0,
             "ci_lo": 97.86,
             "ci_hi": 97.86,
+            "vals": [
+              97.86
+            ],
             "med_wtok_m": 1.067,
             "med_list_usd": 1.44,
             "med_wall_min": 53.5,
@@ -957,6 +1240,9 @@
             "sd": 0.0,
             "ci_lo": 97.15,
             "ci_hi": 97.15,
+            "vals": [
+              97.15
+            ],
             "med_wtok_m": 1.205,
             "med_list_usd": 1.67,
             "med_wall_min": 184.7,
@@ -968,6 +1254,9 @@
             "sd": 0.0,
             "ci_lo": 79.9,
             "ci_hi": 79.9,
+            "vals": [
+              79.9
+            ],
             "med_wtok_m": 0.866,
             "med_list_usd": 1.18,
             "med_wall_min": 91.5,
@@ -981,6 +1270,11 @@
             "sd": 2.33,
             "ci_lo": 95.24,
             "ci_hi": 99.58,
+            "vals": [
+              95.24,
+              98.89,
+              99.58
+            ],
             "med_wtok_m": 1.838,
             "med_list_usd": 2.51,
             "med_wall_min": 82.2,
@@ -992,6 +1286,10 @@
             "sd": 1.14,
             "ci_lo": 95.9,
             "ci_hi": 97.51,
+            "vals": [
+              95.9,
+              97.51
+            ],
             "med_wtok_m": 2.042,
             "med_list_usd": 2.89,
             "med_wall_min": 96.2,
@@ -1003,6 +1301,10 @@
             "sd": 1.06,
             "ci_lo": 79.59,
             "ci_hi": 81.09,
+            "vals": [
+              79.59,
+              81.09
+            ],
             "med_wtok_m": 1.952,
             "med_list_usd": 2.67,
             "med_wall_min": 243.6,
@@ -1016,6 +1318,9 @@
             "sd": 0.0,
             "ci_lo": 93.79,
             "ci_hi": 93.79,
+            "vals": [
+              93.79
+            ],
             "med_wtok_m": 1.142,
             "med_list_usd": 1.54,
             "med_wall_min": 125.7,
@@ -1027,6 +1332,9 @@
             "sd": 0.0,
             "ci_lo": 98.37,
             "ci_hi": 98.37,
+            "vals": [
+              98.37
+            ],
             "med_wtok_m": 2.801,
             "med_list_usd": 3.97,
             "med_wall_min": 149.2,
@@ -1038,6 +1346,7 @@
             "sd": 0.0,
             "ci_lo": 0.0,
             "ci_hi": 0.0,
+            "vals": [],
             "med_wtok_m": 0.0,
             "med_list_usd": 0.0,
             "med_wall_min": 0.0,
@@ -1053,6 +1362,9 @@
             "sd": 0.0,
             "ci_lo": 97.77,
             "ci_hi": 97.77,
+            "vals": [
+              97.77
+            ],
             "med_wtok_m": 1.542,
             "med_list_usd": 2.05,
             "med_wall_min": 27.7,
@@ -1064,6 +1376,9 @@
             "sd": 0.0,
             "ci_lo": 98.43,
             "ci_hi": 98.43,
+            "vals": [
+              98.43
+            ],
             "med_wtok_m": 2.339,
             "med_list_usd": 3.24,
             "med_wall_min": 77.3,
@@ -1075,6 +1390,9 @@
             "sd": 0.0,
             "ci_lo": 78.2,
             "ci_hi": 78.2,
+            "vals": [
+              78.2
+            ],
             "med_wtok_m": 1.694,
             "med_list_usd": 2.31,
             "med_wall_min": 69.4,
@@ -1088,6 +1406,13 @@
             "sd": 2.34,
             "ci_lo": 97.85,
             "ci_hi": 101.13,
+            "vals": [
+              97.83,
+              97.86,
+              97.87,
+              100.65,
+              103.04
+            ],
             "med_wtok_m": 2.065,
             "med_list_usd": 2.72,
             "med_wall_min": 47.7,
@@ -1099,6 +1424,10 @@
             "sd": 0.74,
             "ci_lo": 98.47,
             "ci_hi": 99.52,
+            "vals": [
+              98.47,
+              99.52
+            ],
             "med_wtok_m": 3.637,
             "med_list_usd": 4.99,
             "med_wall_min": 120.9,
@@ -1110,6 +1439,9 @@
             "sd": 0.0,
             "ci_lo": 78.44,
             "ci_hi": 78.44,
+            "vals": [
+              78.44
+            ],
             "med_wtok_m": 3.576,
             "med_list_usd": 4.97,
             "med_wall_min": 62.1,
@@ -1123,6 +1455,9 @@
             "sd": 0.0,
             "ci_lo": 101.72,
             "ci_hi": 101.72,
+            "vals": [
+              101.72
+            ],
             "med_wtok_m": 2.733,
             "med_list_usd": 3.68,
             "med_wall_min": 45.9,
@@ -1134,6 +1469,9 @@
             "sd": 0.0,
             "ci_lo": 99.38,
             "ci_hi": 99.38,
+            "vals": [
+              99.38
+            ],
             "med_wtok_m": 5.815,
             "med_list_usd": 8.25,
             "med_wall_min": 135.5,
@@ -1145,6 +1483,7 @@
             "sd": 0.0,
             "ci_lo": 0.0,
             "ci_hi": 0.0,
+            "vals": [],
             "med_wtok_m": 0.0,
             "med_list_usd": 0.0,
             "med_wall_min": 0.0,

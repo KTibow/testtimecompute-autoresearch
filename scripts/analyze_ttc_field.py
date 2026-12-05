@@ -114,6 +114,7 @@ def summarize_cell(runs: list[dict[str, Any]]) -> dict[str, Any]:
     walls = [float(r["active_wall_min"]) for r in runs]
     st = boot_ci(hids)
     st.update({
+        "vals": [round(v, 2) for v in sorted(hids)],
         "med_wtok_m": round(float(np.median(wtoks)), 3) if wtoks else 0.0,
         "med_list_usd": round(float(np.median(lists)), 2) if lists else 0.0,
         "med_wall_min": round(float(np.median(walls)), 1) if walls else 0.0,
