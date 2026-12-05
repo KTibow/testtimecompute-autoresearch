@@ -120,6 +120,14 @@ def main() -> None:
                 if any(k in line for k in ("Traceback", "Error", "FAILED", "Killed", "SpendLimit")):
                     alert(f"log:{lp}:{hash(line)}", f"{p.name}: {line.strip()[:200]}")
 
+        try:
+            mem = {l.split(":")[0]: int(l.split()[1]) for l in open("/proc/meminfo")}
+            avail_mb = mem["MemAvailable"] // 1024
+            if avail_mb < 600:
+                alert(f"mem:{int(now // 600)}", f"low memory: {avail_mb} MB available (jails may OOM; consider lower --parallel)")
+        except (OSError, KeyError, ValueError):
+            pass
+
         if total_cost > args.budget_usd and not budget_alerted:
             budget_alerted = True
             emit(f"[ALERT] watched runs' actual spend ${total_cost:.2f} exceeds budget ${args.budget_usd:.2f}")
