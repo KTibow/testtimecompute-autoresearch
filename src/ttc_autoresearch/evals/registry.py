@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from ttc_autoresearch.evals import ResearchTask
 from ttc_autoresearch.evals.circuit_synth import CircuitSynthTask
+from ttc_autoresearch.evals.commonmark_port import CommonMarkPortTask
 from ttc_autoresearch.evals.jq_port import JqPortTask
 from ttc_autoresearch.evals.mini_db import MiniDbTask
 from ttc_autoresearch.evals.reverse_engineer import ReverseEngineerTask
@@ -28,6 +29,7 @@ TASKS: dict[str, ResearchTask] = {
     "reverse_engineer_v3": ReverseEngineerV3Task(),
     "superopt_v3": SuperoptV3Task(),
     "jq_port": JqPortTask(),
+    "commonmark_port": CommonMarkPortTask(),
 }
 
 
