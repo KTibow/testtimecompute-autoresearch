@@ -314,7 +314,7 @@
       </p>
     </div>
     <aside class="margin-note">
-      <strong>Reading the map.</strong> Zero turn caps — runs stop naturally. Spend uses official list prices; crosshairs show <code>&plusmn;1 SE</code> in both score and log spend/time; hollow circles mark <code>n = 1</code> prototypes. A fourth SQL engine control saturated at <code>107.0/107.0</code> across all methods and is held out.
+      <strong>Reading the map.</strong> Zero turn caps — runs stop naturally. Spend uses official list prices; crosshairs show moderated <code>&plusmn;1 SE</code> (shrunk toward each task's pooled within-cell variance so <code>n = 2</code> cells don't fake zero error); hollow circles mark <code>n = 1</code> prototypes. A fourth SQL engine control saturated at <code>107.0/107.0</code> and is held out.
     </aside>
   </div>
 
@@ -425,7 +425,7 @@
         </div>
       </div>
       <div id="field-chart"></div>
-      <figcaption>Dashed vertical line marks a single high-effort pass on each task. Faint dots show individual runs behind each mean + 95% bootstrap CI; empty <code>n = 0</code> rows are hidden until data lands.</figcaption>
+      <figcaption>Dashed vertical line marks a single high-effort pass on each task. Faint dots show individual runs behind each mean + Empirical-Bayes moderated 95% t-interval (shrunk toward pooled within-task variance so small-<code>n</code> cells don't fake narrow bounds).</figcaption>
     </figure>
   </section>
 
@@ -559,6 +559,34 @@ function physVal(t, r) {
 function buildGeo(labKey, taskKey) {
   const runs = W2.filter(r => LABS[labKey].test(r) && nat(r) && r.best_hidden > 40 && !r.method.includes('witness'));
   const tasks = taskKey === 'all' ? CORE : [taskKey];
+  // Empirical-Bayes pooled within-cell variance per task (d0 = 3 pseudo-df) so n=2 cells never collapse to fake SE=0
+  const d0 = 3;
+  const pooledVar = (t, fn, fallback) => {
+    const byM = {};
+    runs.filter(r => r.task === t).forEach(r => { (byM[r.method] ||= []).push(fn(r)); });
+    let ss = 0, df = 0;
+    Object.values(byM).forEach(vs => {
+      if (vs.length >= 2) { const mu = mean(vs); ss += vs.reduce((s, v) => s + (v - mu) ** 2, 0); df += vs.length - 1; }
+    });
+    return df >= 3 ? ss / df : fallback;
+  };
+  const prior = {};
+  tasks.forEach(t => {
+    prior[t] = {
+      hVar: pooledVar(t, r => r.best_hidden, 6.0),
+      pVar: pooledVar(t, r => physVal(t, r), t === 'vliw_kernel' ? 12.0 : 4.0),
+      cVar: pooledVar(t, r => Math.log(Math.max(1e-4, r.cost_list_usd)), 0.16),
+      wVar: pooledVar(t, r => Math.log(Math.max(0.1, r.active_wall_min)), 0.16),
+    };
+  });
+  const modSe = (arr, pVar) => {
+    const n = arr.length;
+    if (n < 2) return 0; // keep n=1 cleanly marked by hollow ring instead of giant whiskers
+    const mu = mean(arr);
+    const s2 = arr.reduce((s, v) => s + (v - mu) ** 2, 0) / (n - 1);
+    const s2Mod = (d0 * pVar + (n - 1) * s2) / (d0 + n - 1);
+    return Math.sqrt(s2Mod / n);
+  };
   const cell = (t, m) => {
     const rs = runs.filter(r => r.task === t && r.method === m);
     if (!rs.length) return null;
@@ -566,11 +594,12 @@ function buildGeo(labKey, taskKey) {
     const ps = rs.map(r => physVal(t, r));
     const cs = rs.map(r => Math.max(1e-4, r.cost_list_usd));
     const ws = rs.map(r => Math.max(0.1, r.active_wall_min));
+    const pr = prior[t];
     return {
-      h: mean(hs), hSe: se(hs),
-      phys: mean(ps), physSe: se(ps),
-      c: gmean(cs), cLogSe: se(cs.map(Math.log)),
-      w: gmean(ws), wLogSe: se(ws.map(Math.log)),
+      h: mean(hs), hSe: modSe(hs, pr.hVar),
+      phys: mean(ps), physSe: modSe(ps, pr.pVar), physVals: [...ps].sort((a, b) => a - b),
+      c: gmean(cs), cLogSe: modSe(cs.map(Math.log), pr.cVar),
+      w: gmean(ws), wLogSe: modSe(ws.map(Math.log), pr.wVar),
       n: rs.length,
     };
   };
@@ -761,7 +790,10 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
     bindTip(grp, () => {
       const rows = n.per.map(x => `<tr><td>${TSHORT[x.t]}</td><td>${x.c.h.toFixed(1)}</td><td>${usd(x.c.c)}</td><td>${mins(x.c.w)}</td><td>n=${x.c.n}</td></tr>`).join('');
       const slC = n.cr > 1.05 ? ` · ${sgn(n.dh / Math.log2(n.cr))}/2× spend` : '';
-      return `<div class="t">${n.name}</div><div class="s">${sgn(n.dh)} pts · ${fx(n.cr)} spend · ${fx(n.wr)} wait${slC}</div><table>${rows}</table>`;
+      const rawLine = abs && n.per[0]?.c.physVals?.length >= 2
+        ? `<div style="margin-top:4px;font:10.5px var(--mono);color:#94a3b8">runs: ${n.per[0].c.physVals.map(v => v.toFixed(1)).join(', ')}</div>`
+        : '';
+      return `<div class="t">${n.name}</div><div class="s">${sgn(n.dh)} pts · ${fx(n.cr)} spend · ${fx(n.wr)} wait${slC}</div><table>${rows}</table>${rawLine}`;
     });
     if (n.id !== 'H') {
       grp.addEventListener('mouseenter', () => setFocus(n.fam));
@@ -1044,35 +1076,43 @@ function drawTailAndStop() {
   });
 }
 
-/* ============ SECTION 04: LIVE BOOTSTRAP VERDICT STRIP ============ */
-function bootstrapPair(mA, mB, tasks = CORE) {
+/* ============ SECTION 04: MODERATED EMPIRICAL-BAYES VERDICT STRIP ============ */
+const T95 = { 1: 12.71, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228 };
+const t95 = df => T95[Math.max(1, Math.round(df))] ?? (1.96 + 2.4 / Math.max(1, df));
+// Normal two-tailed p approximation via erf
+function normP(z) {
+  const x = Math.abs(z) / Math.SQRT2, t = 1 / (1 + 0.3275911 * x);
+  const erfc = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-x * x);
+  return Math.min(1, Math.max(0, erfc));
+}
+function moderatedDiff(mA, mB, tasks = CORE) {
   const runs = W2.filter(r => LABS.deepseek.test(r) && nat(r) && r.best_hidden > 40 && !r.method.includes('witness'));
+  const priorSd = F.prior_sd || { vliw_kernel: 2.5, spectral_compress: 2.2, circuit_synth: 3.2 };
+  const d0 = 3;
   const per = [];
   for (const t of tasks) {
     const a = runs.filter(r => r.task === t && r.method === mA).map(r => r.best_hidden);
     const b = runs.filter(r => r.task === t && r.method === mB).map(r => r.best_hidden);
-    if (a.length && b.length) per.push({ t, a, b, diff: mean(a) - mean(b) });
+    if (!a.length || !b.length) continue;
+    const pv = (priorSd[t] || 2.5) ** 2;
+    const varMod = arr => {
+      const n = arr.length, s2 = n > 1 ? arr.reduce((s, v) => s + (v - mean(arr)) ** 2, 0) / (n - 1) : 0;
+      return (d0 * pv + (n - 1) * s2) / (d0 + n - 1);
+    };
+    const vDiff = varMod(a) / a.length + varMod(b) / b.length;
+    per.push({ t, a, b, diff: mean(a) - mean(b), vDiff, df: d0 + a.length + b.length - 2 });
   }
   if (!per.length) return null;
   const obs = mean(per.map(p => p.diff));
-  let seed = 1337;
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-  const boots = [];
-  for (let i = 0; i < 2000; i++) {
-    let s = 0;
-    for (const p of per) {
-      let sa = 0, sb = 0;
-      for (let j = 0; j < p.a.length; j++) sa += p.a[Math.floor(rnd() * p.a.length)];
-      for (let j = 0; j < p.b.length; j++) sb += p.b[Math.floor(rnd() * p.b.length)];
-      s += sa / p.a.length - sb / p.b.length;
-    }
-    boots.push(s / per.length);
-  }
-  boots.sort((x, y) => x - y);
-  const lo = boots[50], hi = boots[1950];
-  const pVal = 2 * Math.min(boots.filter(x => x <= 0).length / 2000, boots.filter(x => x > 0).length / 2000);
+  const seTot = Math.sqrt(per.reduce((s, p) => s + p.vDiff, 0)) / per.length;
+  const dfTot = per.reduce((s, p) => s + p.df, 0);
+  const hw = t95(dfTot) * seTot;
+  // Conservative t-to-z adjustment for finite df
+  const tStat = Math.abs(obs / Math.max(1e-6, seTot));
+  const zEff = tStat * Math.sqrt(Math.max(0.5, 1 - 1 / (2 * Math.max(2, dfTot))));
+  const pVal = normP(zEff);
   const hasN1 = per.some(p => p.a.length < 2 || p.b.length < 2);
-  return { obs, lo, hi, pVal, hasN1 };
+  return { obs, lo: obs - hw, hi: obs + hw, pVal, hasN1 };
 }
 
 const VERDICT_LIST = [
@@ -1088,8 +1128,8 @@ const VERDICT_LIST = [
 $('#verdicts').innerHTML = VERDICT_LIST.map(v => {
   let stat = v.fixed || '';
   if (v.mA) {
-    const r = bootstrapPair(v.mA, v.mB, v.tasks);
-    if (r) stat = `Δ ${sgn(r.obs)} pts [95% CI ${sgn(r.lo)}, ${sgn(r.hi)}] · p = ${r.pVal.toFixed(3)}${r.hasN1 ? ' (includes n=1 cell)' : ''}`;
+    const r = moderatedDiff(v.mA, v.mB, v.tasks);
+    if (r) stat = `Δ ${sgn(r.obs)} pts [95% mod-CI ${sgn(r.lo)}, ${sgn(r.hi)}] · p = ${r.pVal.toFixed(3)}${r.hasN1 ? ' (includes n=1)' : ''}`;
   }
   return `<div class="v-card"><div class="v-top"><span class="chip ${v.cls}">${v.tag}</span><span class="v-src">${v.src}</span></div><div class="v-title">${v.title}</div><div class="v-stat">${stat}</div></div>`;
 }).join('');

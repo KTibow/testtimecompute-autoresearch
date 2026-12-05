@@ -88,23 +88,37 @@ def parse_coords(r: dict[str, Any]) -> dict[str, Any] | None:
     return {"E": E, "D": D, "M": M, "W": W, "C": C}
 
 
-def boot_ci(vals: list[float], n_boot: int = 4000, seed: int = 123) -> dict[str, float]:
+_T95 = {1: 12.71, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228, 11: 2.201, 12: 2.179}
+
+
+def _t95(df: float) -> float:
+    k = max(1, int(round(df)))
+    return _T95[k] if k in _T95 else (1.96 + 2.4 / max(1.0, df))
+
+
+def moderated_ci(vals: list[float], prior_sd: float, d0: int = 3) -> dict[str, float]:
+    """Empirical-Bayes moderated 95% Student-t CI (limma-style variance shrinkage for small n)."""
     n = len(vals)
     if n == 0:
-        return {"n": 0, "mean": 0.0, "sd": 0.0, "ci_lo": 0.0, "ci_hi": 0.0}
-    mean = float(np.mean(vals))
-    sd = float(np.std(vals, ddof=1)) if n > 1 else 0.0
-    if n == 1:
-        return {"n": 1, "mean": round(mean, 2), "sd": 0.0, "ci_lo": round(mean, 2), "ci_hi": round(mean, 2)}
-    rng = random.Random(seed)
-    boots = sorted(sum(vals[rng.randrange(n)] for _ in range(n)) / n for _ in range(n_boot))
+        return {"n": 0, "mean": 0.0, "sd": 0.0, "mod_se": 0.0, "ci_lo": 0.0, "ci_hi": 0.0}
+    mu = float(np.mean(vals))
+    s2 = float(np.var(vals, ddof=1)) if n > 1 else 0.0
+    sd = math.sqrt(s2)
+    df_eff = d0 + max(0, n - 1)
+    s2_mod = (d0 * (prior_sd ** 2) + max(0, n - 1) * s2) / df_eff
+    se_mod = math.sqrt(s2_mod / n)
+    hw = _t95(df_eff) * se_mod
     return {
         "n": n,
-        "mean": round(mean, 2),
+        "mean": round(mu, 2),
         "sd": round(sd, 2),
-        "ci_lo": round(boots[int(0.025 * n_boot)], 2),
-        "ci_hi": round(boots[int(0.975 * n_boot)], 2),
+        "mod_se": round(se_mod, 2),
+        "ci_lo": round(mu - hw, 2),
+        "ci_hi": round(mu + hw, 2),
     }
+
+
+_PRIOR_SD: dict[str, float] = {"vliw_kernel": 2.5, "spectral_compress": 2.2, "circuit_synth": 3.2}
 
 
 def summarize_cell(runs: list[dict[str, Any]]) -> dict[str, Any]:
@@ -112,7 +126,8 @@ def summarize_cell(runs: list[dict[str, Any]]) -> dict[str, Any]:
     wtoks = [float(r["weighted_tokens"]) / 1e6 for r in runs]
     lists = [float(r["cost_list_usd"]) for r in runs]
     walls = [float(r["active_wall_min"]) for r in runs]
-    st = boot_ci(hids)
+    task_name = runs[0]["task"] if runs else "vliw_kernel"
+    st = moderated_ci(hids, _PRIOR_SD.get(task_name, 2.5))
     st.update({
         "vals": [round(v, 2) for v in sorted(hids)],
         "med_wtok_m": round(float(np.median(wtoks)), 3) if wtoks else 0.0,
@@ -142,10 +157,21 @@ def main() -> None:
 
     print(f"Loaded {len(ds_rows)} core-tensor natural DeepSeek runs across 3 open-ended tasks.\n")
 
+    # Compute pooled within-cell residual SD per task for Empirical-Bayes moderated t-CIs
+    for t in UNSAT_TASKS:
+        by_m: dict[str, list[float]] = defaultdict(list)
+        for r in ds_rows:
+            if r["task"] == t and float(r["best_hidden"]) > 40:
+                by_m[r["method"]].append(float(r["best_hidden"]))
+        ss = sum(sum((v - float(np.mean(vs))) ** 2 for v in vs) for vs in by_m.values() if len(vs) >= 2)
+        df = sum(len(vs) - 1 for vs in by_m.values() if len(vs) >= 2)
+        if df >= 3:
+            _PRIOR_SD[t] = round(math.sqrt(ss / df), 3)
+
     def cell(task: str, **cond: Any) -> list[dict[str, Any]]:
         return [r for r in ds_rows if r["task"] == task and all(r[k] == v for k, v in cond.items())]
 
-    out: dict[str, Any] = {"n_core_deepseek": len(ds_rows), "slices": {}}
+    out: dict[str, Any] = {"n_core_deepseek": len(ds_rows), "prior_sd": dict(_PRIOR_SD), "slices": {}}
 
     # SLICE 1: Reasoning Depth E (D=1, W=1)
     print("=== SLICE 1: PER-TURN REASONING DEPTH E (D=1, W=1) ===")
