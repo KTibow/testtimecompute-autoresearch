@@ -516,7 +516,6 @@ $('#foot-meta').textContent = `${natCount} unhinted natural-stopping runs (${B.n
 
 /* ============ HERO TWO-PANEL SCALING MAP ============ */
 const NODES = [
-  { id: 'N',  m: 'reasoning_none',       fam: 'effort',  short: 'None',           name: 'No thinking (none)' },
   { id: 'L',  m: 'reasoning_low',        fam: 'effort',  short: 'Low',            name: 'Low effort' },
   { id: 'M',  m: 'reasoning_medium',     fam: 'effort',  short: 'Med',            name: 'Medium effort' },
   { id: 'H',  m: 'reasoning_high',       fam: 'effort',  short: 'High',           name: 'Single agent · high effort' },
@@ -582,7 +581,7 @@ function buildGeo(labKey, taskKey) {
   const nodes = NODES.map(nd => {
     const per = used.map(t => ({ t, c: cell(t, nd.m) })).filter(x => x.c);
     if (!per.length) return null;
-    if (!isSingle && per.length < used.length && (nd.id === 'I8' || nd.id === 'B8' || nd.id === 'S2' || nd.id === 'N')) return null;
+    if (!isSingle && per.length < used.length && (nd.id === 'I8' || nd.id === 'B8' || nd.id === 'S2')) return null;
     const one = isSingle ? per[0].c : null;
     const pool = fn => Math.sqrt(per.reduce((s, x) => s + fn(x.c) ** 2, 0)) / per.length;
     return {

@@ -39,8 +39,8 @@ NAT_STOPS = {"natural", "natural_declined_continue"}
 #   2 = W=2/8, coupling ablations, Low/Max x restarts & swarms
 #   3 = same-context continue (still replicated to n=4, behind frontier methods)
 CELLS: list[tuple[str, str, int, int]] = [
-    # Slice 1: Effort E (n=5 baselines)
-    ("reasoning:none", "none", 5, 0),
+    # Slice 1: Effort E (n=5 for low/high/max; n=2 floor check for none)
+    ("reasoning:none", "none", 2, 2),
     ("reasoning:low", "low", 5, 0),
     ("reasoning:high", "high", 5, 0),
     ("reasoning:max", "max", 5, 0),
