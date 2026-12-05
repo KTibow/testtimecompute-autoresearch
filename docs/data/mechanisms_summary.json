@@ -1,5 +1,5 @@
 {
-  "n_runs": 236,
+  "n_runs": 245,
   "swar_baseline": {
     "found_swar": 6,
     "n": 57
@@ -126,20 +126,20 @@
       "mean_hid": 97.2
     },
     {
-      "method": "reasoning_max",
+      "method": "reasoning_low",
       "found_swar": 1,
       "n": 5,
       "rate": 0.2,
       "fisher_p_vs_single": 0.4624,
-      "mean_hid": 97.5
+      "mean_hid": 94.58
     },
     {
-      "method": "restarts_handoff_4",
-      "found_swar": 0,
-      "n": 1,
-      "rate": 0.0,
-      "fisher_p_vs_single": 1.0,
-      "mean_hid": 100.13
+      "method": "reasoning_max",
+      "found_swar": 1,
+      "n": 6,
+      "rate": 0.1667,
+      "fisher_p_vs_single": 0.5221,
+      "mean_hid": 96.72
     },
     {
       "method": "restarts_handoff_2",
@@ -148,6 +148,14 @@
       "rate": 0.0,
       "fisher_p_vs_single": 1.0,
       "mean_hid": 99.86
+    },
+    {
+      "method": "restarts_handoff_4",
+      "found_swar": 0,
+      "n": 2,
+      "rate": 0.0,
+      "fisher_p_vs_single": 1.0,
+      "mean_hid": 99.44
     },
     {
       "method": "subagents_4",
@@ -256,18 +264,10 @@
     {
       "method": "continue_4",
       "found_swar": 0,
-      "n": 2,
+      "n": 3,
       "rate": 0.0,
       "fisher_p_vs_single": 1.0,
-      "mean_hid": 95.39
-    },
-    {
-      "method": "reasoning_low",
-      "found_swar": 0,
-      "n": 4,
-      "rate": 0.0,
-      "fisher_p_vs_single": 1.0,
-      "mean_hid": 93.55
+      "mean_hid": 96.56
     },
     {
       "method": "reasoning_none",
@@ -300,7 +300,7 @@
     {
       "label": "Restarts vs Continue",
       "a": "2/5",
-      "b": "2/6",
+      "b": "2/7",
       "fisher_p": 1.0
     }
   ],
@@ -384,79 +384,79 @@
       }
     },
     "spectral_compress": {
-      "n_members": 29,
+      "n_members": 38,
       "n_swar": null,
       "best_of_n": {
         "1": {
-          "mean": 95.078,
-          "se": 0.467,
-          "ci90_lo": 94.309,
-          "ci90_hi": 95.847,
-          "exp_cost_list_usd": 1.293,
-          "exp_wall_min": 123.77,
+          "mean": 95.036,
+          "se": 0.374,
+          "ci90_lo": 94.421,
+          "ci90_hi": 95.652,
+          "exp_cost_list_usd": 1.242,
+          "exp_wall_min": 114.292,
           "exp_swar_rate": null
         },
         "2": {
-          "mean": 96.452,
-          "se": 0.435,
-          "ci90_lo": 95.735,
-          "ci90_hi": 97.168,
-          "exp_cost_list_usd": 2.586,
-          "exp_wall_min": 156.546,
+          "mean": 96.291,
+          "se": 0.366,
+          "ci90_lo": 95.689,
+          "ci90_hi": 96.893,
+          "exp_cost_list_usd": 2.484,
+          "exp_wall_min": 145.392,
           "exp_swar_rate": null
         },
         "3": {
-          "mean": 97.067,
-          "se": 0.481,
-          "ci90_lo": 96.276,
-          "ci90_hi": 97.858,
-          "exp_cost_list_usd": 3.879,
-          "exp_wall_min": 172.177,
+          "mean": 96.877,
+          "se": 0.408,
+          "ci90_lo": 96.205,
+          "ci90_hi": 97.549,
+          "exp_cost_list_usd": 3.726,
+          "exp_wall_min": 161.574,
           "exp_swar_rate": null
         },
         "4": {
-          "mean": 97.477,
-          "se": 0.51,
-          "ci90_lo": 96.638,
-          "ci90_hi": 98.316,
-          "exp_cost_list_usd": 5.172,
-          "exp_wall_min": 181.793,
+          "mean": 97.272,
+          "se": 0.437,
+          "ci90_lo": 96.554,
+          "ci90_hi": 97.991,
+          "exp_cost_list_usd": 4.968,
+          "exp_wall_min": 171.89,
           "exp_swar_rate": null
         },
         "5": {
-          "mean": 97.783,
-          "se": 0.524,
-          "ci90_lo": 96.921,
-          "ci90_hi": 98.645,
-          "exp_cost_list_usd": 6.465,
-          "exp_wall_min": 188.787,
+          "mean": 97.569,
+          "se": 0.453,
+          "ci90_lo": 96.824,
+          "ci90_hi": 98.314,
+          "exp_cost_list_usd": 6.21,
+          "exp_wall_min": 179.386,
           "exp_swar_rate": null
         },
         "6": {
-          "mean": 98.022,
-          "se": 0.528,
-          "ci90_lo": 97.154,
-          "ci90_hi": 98.891,
-          "exp_cost_list_usd": 7.758,
-          "exp_wall_min": 194.335,
+          "mean": 97.803,
+          "se": 0.461,
+          "ci90_lo": 97.044,
+          "ci90_hi": 98.562,
+          "exp_cost_list_usd": 7.452,
+          "exp_wall_min": 185.286,
           "exp_swar_rate": null
         },
         "7": {
-          "mean": 98.214,
-          "se": 0.527,
-          "ci90_lo": 97.347,
-          "ci90_hi": 99.082,
-          "exp_cost_list_usd": 9.051,
-          "exp_wall_min": 198.94,
+          "mean": 97.993,
+          "se": 0.465,
+          "ci90_lo": 97.228,
+          "ci90_hi": 98.757,
+          "exp_cost_list_usd": 8.694,
+          "exp_wall_min": 190.157,
           "exp_swar_rate": null
         },
         "8": {
-          "mean": 98.371,
-          "se": 0.525,
-          "ci90_lo": 97.507,
-          "ci90_hi": 99.235,
-          "exp_cost_list_usd": 10.344,
-          "exp_wall_min": 202.863,
+          "mean": 98.149,
+          "se": 0.467,
+          "ci90_lo": 97.381,
+          "ci90_hi": 98.916,
+          "exp_cost_list_usd": 9.936,
+          "exp_wall_min": 194.302,
           "exp_swar_rate": null
         }
       }
@@ -1872,6 +1872,41 @@
       }
     },
     {
+      "run_id": "circuit_synth__mv__deepseek-v4-1-flash-1017__restarts_2__r1",
+      "task": "circuit_synth",
+      "model": "mv/deepseek-v4-1-flash-1017",
+      "lab": "DeepSeek-V4.1-Flash",
+      "method": "restarts_2",
+      "family": "restarts",
+      "effort": "high",
+      "hid": 79.91,
+      "pub": 80.4145,
+      "wtok": 1231413.36,
+      "cost_list": 1.69757904,
+      "wall_m": 168.68903333333336,
+      "found_swar": null,
+      "traj": {
+        "n_events": 120,
+        "n_post_valid_jumps": 10,
+        "t_first_valid_s": 0.09,
+        "t_last_meaningful_s": 6703.671,
+        "t_peak_s": 8956.542,
+        "tail_wall_frac": 0.3377,
+        "tail_wtok_frac": 0.3926,
+        "total_post_valid_gain": 78.79,
+        "max_jump": 65.49,
+        "max_jump_share": 0.8312,
+        "max_jump_t_frac": 0.079,
+        "best_hid": 79.91
+      },
+      "artifact": {
+        "regime": "ESOP/ANF/Shannon+rewrite/SA",
+        "has_sat": false,
+        "has_esop_anf": true,
+        "has_sa_local": true
+      }
+    },
+    {
       "run_id": "circuit_synth__mv__deepseek-v4-1-flash-1017__restarts_2_elow__r1",
       "task": "circuit_synth",
       "model": "mv/deepseek-v4-1-flash-1017",
@@ -2181,6 +2216,41 @@
       },
       "artifact": {
         "regime": "ESOP/ANF/Shannon+rewrite/SA",
+        "has_sat": false,
+        "has_esop_anf": true,
+        "has_sa_local": true
+      }
+    },
+    {
+      "run_id": "circuit_synth__mv__deepseek-v4-1-flash-1017__subagents_fork_4__r1",
+      "task": "circuit_synth",
+      "model": "mv/deepseek-v4-1-flash-1017",
+      "lab": "DeepSeek-V4.1-Flash",
+      "method": "subagents_fork_4",
+      "family": "subagents",
+      "effort": "high",
+      "hid": 80.7965,
+      "pub": 81.4292,
+      "wtok": 4756939.58,
+      "cost_list": 6.70979412,
+      "wall_m": 449.36013333333335,
+      "found_swar": null,
+      "traj": {
+        "n_events": 211,
+        "n_post_valid_jumps": 6,
+        "t_first_valid_s": 0.218,
+        "t_last_meaningful_s": 20052.463,
+        "t_peak_s": 25828.491,
+        "tail_wall_frac": 0.2563,
+        "tail_wtok_frac": 0.2035,
+        "total_post_valid_gain": 79.677,
+        "max_jump": 55.754,
+        "max_jump_share": 0.6998,
+        "max_jump_t_frac": 0.339,
+        "best_hid": 80.796
+      },
+      "artifact": {
+        "regime": "exact/AIG/NPN+ESOP/ANF/Shannon+rewrite/SA",
         "has_sat": false,
         "has_esop_anf": true,
         "has_sa_local": true
@@ -4164,6 +4234,41 @@
       }
     },
     {
+      "run_id": "spectral_compress__mv__deepseek-v4-1-flash-1017__reasoning_high__r4",
+      "task": "spectral_compress",
+      "model": "mv/deepseek-v4-1-flash-1017",
+      "lab": "DeepSeek-V4.1-Flash",
+      "method": "reasoning_high",
+      "family": "effort",
+      "effort": "high",
+      "hid": 93.6344,
+      "pub": 95.7285,
+      "wtok": 624880.17,
+      "cost_list": 0.87036078,
+      "wall_m": 56.58006666666667,
+      "found_swar": null,
+      "traj": {
+        "n_events": 55,
+        "n_post_valid_jumps": 11,
+        "t_first_valid_s": 994.407,
+        "t_last_meaningful_s": 2230.467,
+        "t_peak_s": 2738.046,
+        "tail_wall_frac": 0.343,
+        "tail_wtok_frac": 0.2506,
+        "total_post_valid_gain": 51.562,
+        "max_jump": 49.138,
+        "max_jump_share": 0.953,
+        "max_jump_t_frac": 0.301,
+        "best_hid": 93.634
+      },
+      "artifact": {
+        "regime": "AR/LPC+PPM/context+lzma_backend",
+        "has_rans": false,
+        "has_lpc_ar": true,
+        "has_grammar_ppm": true
+      }
+    },
+    {
       "run_id": "spectral_compress__mv__deepseek-v4-1-flash-1017__reasoning_low__r1",
       "task": "spectral_compress",
       "model": "mv/deepseek-v4-1-flash-1017",
@@ -4511,6 +4616,41 @@
         "has_rans": false,
         "has_lpc_ar": true,
         "has_grammar_ppm": true
+      }
+    },
+    {
+      "run_id": "spectral_compress__mv__deepseek-v4-1-flash-1017__restarts_2_elow__r3",
+      "task": "spectral_compress",
+      "model": "mv/deepseek-v4-1-flash-1017",
+      "lab": "DeepSeek-V4.1-Flash",
+      "method": "restarts_2_elow",
+      "family": "restarts",
+      "effort": "low",
+      "hid": 96.9297,
+      "pub": 98.906,
+      "wtok": 872771.27,
+      "cost_list": 1.20892578,
+      "wall_m": 93.70928333333333,
+      "found_swar": null,
+      "traj": {
+        "n_events": 56,
+        "n_post_valid_jumps": 10,
+        "t_first_valid_s": 906.051,
+        "t_last_meaningful_s": 4887.638,
+        "t_peak_s": 4887.638,
+        "tail_wall_frac": 0.1307,
+        "tail_wtok_frac": 0.0966,
+        "total_post_valid_gain": 58.647,
+        "max_jump": 49.711,
+        "max_jump_share": 0.8476,
+        "max_jump_t_frac": 0.218,
+        "best_hid": 96.93
+      },
+      "artifact": {
+        "regime": "AR/LPC+lzma_backend",
+        "has_rans": false,
+        "has_lpc_ar": true,
+        "has_grammar_ppm": false
       }
     },
     {
@@ -5001,6 +5141,41 @@
         "has_rans": true,
         "has_lpc_ar": true,
         "has_grammar_ppm": true
+      }
+    },
+    {
+      "run_id": "spectral_compress__mv__deepseek-v4-1-flash-1017__swarm_notalk_8__r3",
+      "task": "spectral_compress",
+      "model": "mv/deepseek-v4-1-flash-1017",
+      "lab": "DeepSeek-V4.1-Flash",
+      "method": "swarm_notalk_8",
+      "family": "swarm_indep",
+      "effort": "high",
+      "hid": 97.6435,
+      "pub": 99.8925,
+      "wtok": 6336726.9,
+      "cost_list": 8.827719,
+      "wall_m": 124.72983333333333,
+      "found_swar": null,
+      "traj": {
+        "n_events": 414,
+        "n_post_valid_jumps": 8,
+        "t_first_valid_s": 872.515,
+        "t_last_meaningful_s": 3495.328,
+        "t_peak_s": 4266.311,
+        "tail_wall_frac": 0.5329,
+        "tail_wtok_frac": 0.3362,
+        "total_post_valid_gain": 19.254,
+        "max_jump": 14.984,
+        "max_jump_share": 0.7782,
+        "max_jump_t_frac": 0.176,
+        "best_hid": 97.644
+      },
+      "artifact": {
+        "regime": "AR/LPC+lzma_backend",
+        "has_rans": false,
+        "has_lpc_ar": true,
+        "has_grammar_ppm": false
       }
     },
     {
@@ -6648,6 +6823,40 @@
       }
     },
     {
+      "run_id": "vliw_kernel__mv__deepseek-v4-1-flash-1017__continue_4__r2",
+      "task": "vliw_kernel",
+      "model": "mv/deepseek-v4-1-flash-1017",
+      "lab": "DeepSeek-V4.1-Flash",
+      "method": "continue_4",
+      "family": "continue",
+      "effort": "high",
+      "hid": 98.9133,
+      "pub": 99.3563,
+      "wtok": 900500.33,
+      "cost_list": 1.23697902,
+      "wall_m": 65.93865,
+      "found_swar": false,
+      "traj": {
+        "n_events": 42,
+        "n_post_valid_jumps": 4,
+        "t_first_valid_s": 0.081,
+        "t_last_meaningful_s": 1363.727,
+        "t_peak_s": 3522.946,
+        "tail_wall_frac": 0.6553,
+        "tail_wtok_frac": 0.6579,
+        "total_post_valid_gain": 98.846,
+        "max_jump": 97.767,
+        "max_jump_share": 0.9891,
+        "max_jump_t_frac": 0.252,
+        "best_hid": 98.913
+      },
+      "artifact": {
+        "regime": "int32_vector_only",
+        "has_swar": false,
+        "has_scalar_offload": false
+      }
+    },
+    {
       "run_id": "vliw_kernel__mv__deepseek-v4-1-flash-1017__reasoning_high__r1",
       "task": "vliw_kernel",
       "model": "mv/deepseek-v4-1-flash-1017",
@@ -6886,6 +7095,40 @@
       }
     },
     {
+      "run_id": "vliw_kernel__mv__deepseek-v4-1-flash-1017__reasoning_low__r4",
+      "task": "vliw_kernel",
+      "model": "mv/deepseek-v4-1-flash-1017",
+      "lab": "DeepSeek-V4.1-Flash",
+      "method": "reasoning_low",
+      "family": "effort",
+      "effort": "low",
+      "hid": 98.6748,
+      "pub": 99.3523,
+      "wtok": 497955.58,
+      "cost_list": 0.66769812,
+      "wall_m": 40.96856666666667,
+      "found_swar": true,
+      "traj": {
+        "n_events": 21,
+        "n_post_valid_jumps": 5,
+        "t_first_valid_s": 0.092,
+        "t_last_meaningful_s": 1509.731,
+        "t_peak_s": 1818.594,
+        "tail_wall_frac": 0.3858,
+        "tail_wtok_frac": 0.3858,
+        "total_post_valid_gain": 98.607,
+        "max_jump": 92.198,
+        "max_jump_share": 0.935,
+        "max_jump_t_frac": 0.157,
+        "best_hid": 98.675
+      },
+      "artifact": {
+        "regime": "16bit_SWAR",
+        "has_swar": true,
+        "has_scalar_offload": false
+      }
+    },
+    {
       "run_id": "vliw_kernel__mv__deepseek-v4-1-flash-1017__reasoning_max__r1",
       "task": "vliw_kernel",
       "model": "mv/deepseek-v4-1-flash-1017",
@@ -6980,6 +7223,40 @@
         "max_jump_share": 0.9337,
         "max_jump_t_frac": 0.131,
         "best_hid": 97.685
+      },
+      "artifact": {
+        "regime": "int32_vector_only",
+        "has_swar": false,
+        "has_scalar_offload": false
+      }
+    },
+    {
+      "run_id": "vliw_kernel__mv__deepseek-v4-1-flash-1017__reasoning_max__r4",
+      "task": "vliw_kernel",
+      "model": "mv/deepseek-v4-1-flash-1017",
+      "lab": "DeepSeek-V4.1-Flash",
+      "method": "reasoning_max",
+      "family": "effort",
+      "effort": "max",
+      "hid": 92.7805,
+      "pub": 93.1003,
+      "wtok": 901020.31,
+      "cost_list": 1.24782354,
+      "wall_m": 91.94375,
+      "found_swar": false,
+      "traj": {
+        "n_events": 56,
+        "n_post_valid_jumps": 7,
+        "t_first_valid_s": 0.118,
+        "t_last_meaningful_s": 3171.425,
+        "t_peak_s": 3171.425,
+        "tail_wall_frac": 0.4251,
+        "tail_wtok_frac": 0.3265,
+        "total_post_valid_gain": 92.713,
+        "max_jump": 86.905,
+        "max_jump_share": 0.9374,
+        "max_jump_t_frac": 0.092,
+        "best_hid": 92.781
       },
       "artifact": {
         "regime": "int32_vector_only",
@@ -7490,6 +7767,40 @@
         "max_jump_share": 0.838,
         "max_jump_t_frac": 0.032,
         "best_hid": 100.128
+      },
+      "artifact": {
+        "regime": "int32_vec+scalar_offload",
+        "has_swar": false,
+        "has_scalar_offload": true
+      }
+    },
+    {
+      "run_id": "vliw_kernel__mv__deepseek-v4-1-flash-1017__restarts_handoff_4__r2",
+      "task": "vliw_kernel",
+      "model": "mv/deepseek-v4-1-flash-1017",
+      "lab": "DeepSeek-V4.1-Flash",
+      "method": "restarts_handoff_4",
+      "family": "restarts",
+      "effort": "high",
+      "hid": 98.753,
+      "pub": 99.3213,
+      "wtok": 2224900.61,
+      "cost_list": 2.95020534,
+      "wall_m": 235.14971666666668,
+      "found_swar": false,
+      "traj": {
+        "n_events": 46,
+        "n_post_valid_jumps": 6,
+        "t_first_valid_s": 0.06,
+        "t_last_meaningful_s": 9016.839,
+        "t_peak_s": 10952.983,
+        "tail_wall_frac": 0.3609,
+        "tail_wtok_frac": 0.4635,
+        "total_post_valid_gain": 98.685,
+        "max_jump": 97.731,
+        "max_jump_share": 0.9903,
+        "max_jump_t_frac": 0.054,
+        "best_hid": 98.753
       },
       "artifact": {
         "regime": "int32_vec+scalar_offload",

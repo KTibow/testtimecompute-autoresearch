@@ -1126,8 +1126,8 @@ const VERDICT_LIST = [
   { cls: 'c-yes', tag: 'Supported', src: '<a href="https://www.nature.com/articles/s42256-026-01345-2" target="_blank" rel="noopener">Kong et al. (2026)</a>', title: 'Ungrounded Elo brainstorming hurts; verifier-grounded sharing holds', fixed: 'Upfront Elo brainstorming before touching the verifier lost −0.8 pts; grounded boards stayed positive.' },
   { cls: 'c-wait', tag: 'Too Early', src: 'Frontier Tie', title: 'Not enough power yet to tell Restart ×4 and Subagents ×4 apart', mA: 'restarts_4', mB: 'subagents_4', tasks: CORE },
   { cls: 'c-wait', tag: 'Too Early', src: 'Coupling at N=4', title: 'Not enough power yet to tell 4× Shared Board and 4× Independent apart', mA: 'swarm_rogue_board_4', mB: 'swarm_notalk_4', tasks: CORE },
-  { cls: 'c-wait', tag: 'Too Early', src: 'Effort Ceiling', title: 'Cannot reject zero gain from Single High → Single Max', mA: 'reasoning_max', mB: 'reasoning_high', tasks: CORE },
-  { cls: 'c-wait', tag: 'Too Early', src: '2D Substitutability', title: 'Too early (n=1) to confirm Low + Restart ×2 matches High + Restart ×2', mA: 'restarts_2_elow', mB: 'restarts_2', tasks: CORE },
+  { cls: 'c-yes',  tag: 'Supported', src: 'Effort Ceiling', title: 'Single Max beats Single High overall (driven by Circuit +7.5 pts; VLIW flat)', mA: 'reasoning_max', mB: 'reasoning_high', tasks: CORE },
+  { cls: 'c-wait', tag: 'Too Early', src: '2D Substitutability', title: 'Waiting on n ≥ 3/task to confirm Low + Restart ×2 matches High + Restart ×2', mA: 'restarts_2_elow', mB: 'restarts_2', tasks: CORE },
 ];
 $('#verdicts').innerHTML = VERDICT_LIST.map(v => {
   let stat = v.fixed || '';
