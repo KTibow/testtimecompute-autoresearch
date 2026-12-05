@@ -162,25 +162,6 @@
     border-radius: 3px;
   }
 
-  /* Compact reference strip at bottom */
-  .ref-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.7rem;
-    margin: 0.8rem 0 1.4rem;
-  }
-  .ref-card {
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 0.7rem 0.8rem;
-    background: var(--subtle);
-    font-size: 0.84rem;
-    line-height: 1.45;
-    color: var(--ink2);
-  }
-  .ref-card strong { display: block; color: var(--ink); margin-bottom: 0.15rem; font-size: 0.88rem; }
-  .ref-card .stat { display: block; margin-top: 0.35rem; font-weight: 650; color: var(--ink); }
-
   .prior-row {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -233,7 +214,6 @@
 
   @media (max-width: 740px) {
     .twin { grid-template-columns: 1fr; }
-    .ref-grid { grid-template-columns: repeat(2, 1fr); }
     .prior-row { grid-template-columns: 1fr; }
   }
 </style>
@@ -337,31 +317,9 @@
     </figure>
   </section>
 
-  <!-- COMPACT REFERENCE STRIP AT BOTTOM -->
+  <!-- PRIOR WORK -->
   <section>
-    <h2>3. Benchmarks &amp; Prior Work</h2>
-    <div class="ref-grid">
-      <div class="ref-card">
-        <strong>VLIW Compiler</strong>
-        Tightly coupled SIMD scheduling.
-        <span class="stat">85,087 &rarr; 1,657c (51.4&times;)</span>
-      </div>
-      <div class="ref-card">
-        <strong>Lossless Compression</strong>
-        4 independent binary streams.
-        <span class="stat">52.7% smaller than lzma -6</span>
-      </div>
-      <div class="ref-card">
-        <strong>Circuit Synthesis</strong>
-        GF(2) linear, S-box &amp; arithmetic.
-        <span class="stat">63 &rarr; 83.9 held-out</span>
-      </div>
-      <div class="ref-card">
-        <strong>SQL Engine (Control)</strong>
-        Saturated ceiling; excluded from scaling maps.
-        <span class="stat">All 7 methods tied at 107.0</span>
-      </div>
-    </div>
+    <h2>3. Prior Work</h2>
     <div class="prior-row">
       <div class="prior-card">
         <a href="https://paradigm3.org/research/swarms" target="_blank" rel="noopener">Paradigm 3 — Swarms do not yet raise the roof (2026)</a><br/>
@@ -751,9 +709,14 @@ function drawGeo() {
   drawGeoPanel($('#geo-cost'), g, 'cost', abs ? 'Official list price (USD, log)' : 'Relative list spend (log)', yDom, 'Spend', yMeta.title, yMeta.fmt);
   drawGeoPanel($('#geo-time'), g, 'time', abs ? 'Active wait time (log)' : 'Relative wait time (log)', yDom, 'Wait Time', yMeta.title, yMeta.fmt);
 
+  const TBLURB = {
+    vliw_kernel: 'Compile a fused 3×3 conv + 2×2 max-pool + ReLU + residual gather onto a 4-issue VLIW, 8-wide int32 SIMD simulator with 3-cycle load latency and 8-bank SRAM; graded on bit-exact cycle count over unseen tensor shapes.',
+    spectral_compress: 'Write a self-contained lossless codec (≤4 s per 64 KB) for four independent binary stream families — coupled oscillators, 2D wave-PDE frames, order-3 Markov grammars, and bursty telemetry — graded on compressed bytes over unseen seeds.',
+    circuit_synth: 'Synthesize minimum-cost Boolean DAGs (gates + 4×depth) for dense 16×16/20×20 GF(2) linear layers, 6- and 7-bit nonlinear S-boxes, and arithmetic specs; graded by exact bit-sliced verification on held-out seeds.',
+  };
   const nTot = g.nodes.reduce((s, n) => s + n.n, 0);
   $('#geo-cap').innerHTML = abs
-    ? `<strong>${LABS[state.lab].name} on ${TSHORT[t]}</strong> (${nTot} natural runs). Concrete list cost, active wait time, and task metric. Crosshairs show ±1 SE in both axes; hollow dots are single runs.`
+    ? `<strong>${LABS[state.lab].name} on ${TSHORT[t]}</strong> (${nTot} natural runs). ${TBLURB[t]} Crosshairs show ±1 SE in both axes; hollow dots are single runs.`
     : `<strong>${LABS[state.lab].name} across ${g.used.length} open-ended tasks</strong> (${nTot} natural runs; excluding the saturated 107.0 SQL control). Origin = single high-effort pass (1× spend, 1× wait). Crosshairs show ±1 SE in both axes; hover any node for per-task numbers.`;
 }
 

@@ -1,5 +1,5 @@
 {
-  "n_core_deepseek": 101,
+  "n_core_deepseek": 103,
   "slices": {
     "effort_E": {
       "none": {
@@ -109,14 +109,14 @@
       },
       "max": {
         "vliw_kernel": {
-          "n": 2,
-          "mean": 97.73,
-          "sd": 5.4,
+          "n": 3,
+          "mean": 97.7,
+          "sd": 3.82,
           "ci_lo": 93.92,
           "ci_hi": 101.55,
-          "med_wtok_m": 0.808,
-          "med_list_usd": 1.09,
-          "med_wall_min": 70.0,
+          "med_wtok_m": 0.65,
+          "med_list_usd": 0.86,
+          "med_wall_min": 62.2,
           "confidence": "medium"
         },
         "spectral_compress": {
@@ -579,14 +579,14 @@
       "subagents": {
         "2": {
           "vliw_kernel": {
-            "n": 0,
-            "mean": 0.0,
+            "n": 1,
+            "mean": 97.75,
             "sd": 0.0,
-            "ci_lo": 0.0,
-            "ci_hi": 0.0,
-            "med_wtok_m": 0.0,
-            "med_list_usd": 0.0,
-            "med_wall_min": 0.0,
+            "ci_lo": 97.75,
+            "ci_hi": 97.75,
+            "med_wtok_m": 0.639,
+            "med_list_usd": 0.84,
+            "med_wall_min": 44.3,
             "confidence": "prototype_n1"
           },
           "spectral_compress": {
@@ -797,14 +797,14 @@
         },
         "max": {
           "vliw_kernel": {
-            "n": 2,
-            "mean": 97.73,
-            "sd": 5.4,
+            "n": 3,
+            "mean": 97.7,
+            "sd": 3.82,
             "ci_lo": 93.92,
             "ci_hi": 101.55,
-            "med_wtok_m": 0.808,
-            "med_list_usd": 1.09,
-            "med_wall_min": 70.0,
+            "med_wtok_m": 0.65,
+            "med_list_usd": 0.86,
+            "med_wall_min": 62.2,
             "confidence": "medium"
           },
           "spectral_compress": {
@@ -1155,9 +1155,9 @@
     }
   },
   "coverage": {
-    "n=0 (missing)": 14,
+    "n=0 (missing)": 13,
     "n=2..3 (moderate)": 18,
-    "n=1 (prototype)": 29,
+    "n=1 (prototype)": 30,
     "n>=4 (high_conf)": 5
   }
 }
