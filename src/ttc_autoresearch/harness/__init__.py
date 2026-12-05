@@ -96,8 +96,9 @@ BASE_TOOL_SCHEMAS: list[dict[str, Any]] = [
 class ToolDispatcher:
     """Executes base jail tools plus optional method-specific tools (Elo, subagents, swarm board)."""
 
-    def __init__(self, jail: GitJail):
+    def __init__(self, jail: GitJail, *, allowed_base_tools: set[str] | None = None):
         self.jail = jail
+        self.allowed_base_tools = allowed_base_tools
         self.extra_schemas: list[dict[str, Any]] = []
         self.extra_handlers: dict[str, Callable[[dict[str, Any]], str]] = {}
 
@@ -108,7 +109,12 @@ class ToolDispatcher:
 
     @property
     def schemas(self) -> list[dict[str, Any]]:
-        return BASE_TOOL_SCHEMAS + self.extra_schemas
+        base = (
+            [s for s in BASE_TOOL_SCHEMAS if s["function"]["name"] in self.allowed_base_tools]
+            if self.allowed_base_tools is not None
+            else BASE_TOOL_SCHEMAS
+        )
+        return base + self.extra_schemas
 
     def execute(self, name: str, raw_args: str | dict[str, Any]) -> tuple[str, bool]:
         """Execute a tool call. Returns (output_text, mutated_hint)."""
@@ -126,6 +132,9 @@ class ToolDispatcher:
                 return str(out), True
             except Exception as e:
                 return f"ERROR in {name}: {type(e).__name__}: {e}", False
+
+        if self.allowed_base_tools is not None and name not in self.allowed_base_tools:
+            return f"ERROR: tool {name!r} is disabled in delegate-only mode (delegate code edits to subagents).", False
 
         try:
             if name == "bash":

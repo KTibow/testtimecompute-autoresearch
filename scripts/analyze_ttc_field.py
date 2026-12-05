@@ -66,6 +66,8 @@ def parse_coords(r: dict[str, Any]) -> dict[str, Any] | None:
         M = "handoff"
     elif base.startswith("restarts_"):
         D = int(base.split("_")[1])
+        if D not in (2, 4):
+            return None
         M = "restart"
     elif base.startswith("swarm_notalk_"):
         W = int(base.split("_")[2])

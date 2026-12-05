@@ -77,6 +77,7 @@ class RunTracker:
         self._in_flight_grade = 0
         self._idle_grade_start: float | None = None
         self.usage = TokenUsage()
+        self.agent_usage: dict[str, TokenUsage] = {}
         self.llm_calls = 0
         self.tool_calls = 0
         self.curve: list[CurvePoint] = []
@@ -121,6 +122,9 @@ class RunTracker:
     def record_llm(self, agent_id: str, resp: LLMResponse, tag: str = "agent") -> None:
         with self._lock:
             self.usage.add(resp.usage)
+            if agent_id not in self.agent_usage:
+                self.agent_usage[agent_id] = TokenUsage()
+            self.agent_usage[agent_id].add(resp.usage)
             self.llm_calls += 1
             rec = {
                 "type": "llm",
@@ -268,11 +272,14 @@ def run_agent_session(
     stop_event: threading.Event | None = None,
     initial_messages: list[dict[str, Any]] | None = None,
     messages_out: list[dict[str, Any]] | None = None,
+    allowed_base_tools: set[str] | None = None,
+    max_wall_s: float | None = None,
 ) -> dict[str, Any]:
     """Run a single agent conversation naturally until it stops calling tools (NO turn caps!)."""
-    dispatcher = ToolDispatcher(jail)
+    dispatcher = ToolDispatcher(jail, allowed_base_tools=allowed_base_tools)
     for schema, fn in (extra_tools or []):
         dispatcher.register(schema, fn)
+    sess_t0 = time.monotonic()
 
     session_id = new_session_id()
     if initial_messages is not None:
@@ -296,6 +303,9 @@ def run_agent_session(
     while True:
         if stop_event is not None and stop_event.is_set():
             stop_reason = "external_stop"
+            break
+        if max_wall_s is not None and (time.monotonic() - sess_t0) >= max_wall_s:
+            stop_reason = "safety_wall_cap"
             break
 
         # Optional hook (e.g., inject unread message-board notifications in swarms!)

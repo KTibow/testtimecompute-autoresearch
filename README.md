@@ -98,6 +98,30 @@ Even with an objective code simulator verifying every published artifact, `swarm
 - **Offline Bubblewrap Git Jail (`src/ttc_autoresearch/jail.py`):** Every agent works in an isolated network-free, PID/IPC/UTS-namespaced git workspace with tamper-resistant host graders injected at `/tmp/grader_lib` and exact active wall-clock accounting (subtracting only idle-grading union intervals).
 - **Multi-turn Reasoning Round-Trip Audit (`docs/data/reasoning_roundtrip_audit.json`):** Auditing 19 InferHub routes revealed that `mv/` (Mistral Vibe) silently strips `reasoning_content` across multi-turn tool chains (`recall=False` on both `mv/deepseek-v4-1-flash-1017` and `mv/zai-glm-5-3`), while `ds/deepseek-flash`, `alicn/deepseek-v4.1-flash-1017`, `zai/glm-5.4`, `zai/glm-5.3-flash`, and `mm/MiniMax-M3.1-Flash` preserve interleaved reasoning cleanly.
 
+---
+
+## Pre-Registered Decision Rules (Frozen 2026-12-04)
+
+Written and frozen **before** running the `free_indep:8`, `restarts:8`, `subagents_delegate:4`, `subagents_fork:4`, `subagents_race:4`, `cascade:2x2`, and overnight `n=4` replication waves. Do not edit thresholds after data arrive.
+
+- **Inclusion rule:** Uncapped natural-stopping runs (`stop_reason in {"natural", "natural_declined_continue"}`), `best_hidden_score > 40`, excluding prompt-hinted `witness` ablations. (`subagents_delegate:4` additionally records safety-cap non-termination as an explicit failure outcome.)
+- **Minimum sample size to promote a claim from `Too Early`:**
+  - **Single-task claim:** `n >= 4` completed runs in **both** compared cells on that task (or `N >= 8` independent plain-prompt peers for `free_indep` U-statistic curves).
+  - **Pooled 3-task claim:** `n >= 3` completed runs per task (`N >= 9` total) in **both** compared cells across all 3 open-ended tasks (`vliw_kernel`, `spectral_compress`, `circuit_synth`).
+- **Statistical decision thresholds:**
+  - **Continuous score difference (`Δ`):** Two-sided Empirical-Bayes moderated *t*-test (`p < 0.05`) **and** pivotal pooled-residual 95% CI excluding `0`.
+  - **Binary insight rate (`found_swar` on `vliw_kernel`):** Two-sided Fisher's exact test (`p < 0.05`).
+  - **Null / equivalence claim:** Minimum `n` met, `p >= 0.10`, and 95% CI wholly within `[-2.0, +2.0]` pts. Otherwise status remains `Inconclusive`.
+- **Open claims governed by these rules:**
+  1. **Fresh restarts vs. same-context continue (`restarts:4` vs. `continue:4`):** Pooled 3-task `Δ > 0` (`p < 0.05`, 95% CI > 0).
+  2. **Depth scaling past 4 sessions (`restarts:8` vs. `restarts:4`):** Session-boundary paired gain `S8 − S4 > 0` across all 3 tasks (or positive slope across `D = 4 → 8`).
+  3. **Frontier tie (`restarts:4` vs. `subagents:4`):** Pooled 3-task two-sided test at `n >= 3/task`.
+  4. **Communication effect at `N = 2` and `N = 4` (`swarm_rogue_board:k` vs. `swarm_notalk:k` / `free_indep` U-stat):** Single-task (`vliw_kernel`) and pooled 3-task continuous `Δ` + VLIW `found_swar` Fisher's exact test.
+  5. **Per-turn effort ceiling (`reasoning:max` vs. `reasoning:high`):** Pooled 3-task `Δ > 0` at `n >= 4/task`.
+  6. **2D substitutability (`restarts:2 (low)` vs. `restarts:2 (high)`):** Pooled 3-task equivalence or difference at `n >= 3/task`.
+  7. **Subagent architectural ablations (`subagents_fork:4`, `subagents_race:4`, `subagents_delegate:4` vs. `subagents:4`):** Score `Δ`, active wall-time ratio, list-spend ratio, and (for `delegate:4`) natural termination rate.
+  8. **Parallel-restart cascade (`cascade:2x2`, `cascade_race:2x3`):** Pareto dominance over `restarts:4` on wall time and over `swarm_notalk:4` on hidden score.
+
 ## Reproducibility
 ```bash
 uv sync

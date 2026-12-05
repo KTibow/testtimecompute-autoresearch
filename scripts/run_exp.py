@@ -17,6 +17,7 @@ from ttc_autoresearch.harness.methods import (
     run_continue_nudge,
     run_elo_tool,
     run_elo_upfront,
+    run_free_indep,
     run_reasoning_effort,
     run_restarts,
     run_swarm,
@@ -70,7 +71,7 @@ def dispatch_method(
         return run_elo_upfront(client, task, model, run_dir, run_id, effort=effort, preset=param)
     if kind == "elo_tool":
         return run_elo_tool(client, task, model, run_dir, run_id, effort=effort, default_preset=param)
-    if kind in ("subagents", "subagents_fork", "subagents_race"):
+    if kind in ("subagents", "subagents_fork", "subagents_race", "subagents_delegate"):
         return run_subagents(
             client,
             task,
@@ -83,7 +84,10 @@ def dispatch_method(
             worker_effort=worker_effort,
             fork_context=(kind == "subagents_fork"),
             reactive_control=(kind == "subagents_race"),
+            delegate_only=(kind == "subagents_delegate"),
         )
+    if kind == "free_indep":
+        return run_free_indep(client, task, model, run_dir, run_id, n_agents=int(param), effort=effort)
     if kind in ("cascade", "cascade_race"):
         w_str, n_str = param.lower().split("x", 1)
         nw, wd = int(w_str), int(n_str)

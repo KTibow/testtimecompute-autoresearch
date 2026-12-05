@@ -70,11 +70,136 @@ def method_family(m: str) -> str:
         return "elo"
     if m.startswith("subagents"):
         return "subagents"
-    if m.startswith("swarm_notalk"):
+    if m.startswith("cascade"):
+        return "cascade"
+    if m.startswith("swarm_notalk") or m.startswith("free_indep"):
         return "swarm_indep"
     if m.startswith("swarm_"):
         return "swarm_comm"
     return "other"
+
+
+def fisher_exact_2x2(a: int, b: int, c: int, d: int) -> float:
+    """Exact two-sided Fisher's exact p-value for [[a, b], [c, d]] using math.comb."""
+    r1, r2 = a + b, c + d
+    c1, n = a + c, a + b + c + d
+    if n == 0:
+        return 1.0
+    denom = math.comb(n, c1)
+    if denom == 0:
+        return 1.0
+    p_obs = math.comb(r1, a) * math.comb(r2, c1 - a) / denom
+    lo = max(0, c1 - r2)
+    hi = min(r1, c1)
+    p_tot = 0.0
+    for k in range(lo, hi + 1):
+        pk = math.comb(r1, k) * math.comb(r2, c1 - k) / denom
+        if pk <= p_obs + 1e-12:
+            p_tot += pk
+    return min(1.0, p_tot)
+
+
+def exact_best_of_n_u_stat(vals: list[float], max_n: int = 8) -> dict[int, dict[str, float]]:
+    """Exact U-statistic expected max of N draws without replacement + jackknife SE."""
+    M = len(vals)
+    out: dict[int, dict[str, float]] = {}
+    if M == 0:
+        return out
+
+    def _u(arr: list[float], n: int) -> float:
+        s = sorted(arr)
+        m = len(s)
+        denom = math.comb(m, n)
+        return sum(math.comb(i, n - 1) * s[i] for i in range(n - 1, m)) / denom
+
+    for n in range(1, min(max_n, M) + 1):
+        est = _u(vals, n)
+        se = 0.0
+        if M > n:
+            loo = [_u(vals[:j] + vals[j + 1:], n) for j in range(M)]
+            mu_loo = sum(loo) / M
+            se = math.sqrt(((M - 1) / M) * sum((x - mu_loo) ** 2 for x in loo))
+        out[n] = {"mean": round(est, 3), "se": round(se, 3), "ci90_lo": round(est - 1.645 * se, 3), "ci90_hi": round(est + 1.645 * se, 3)}
+    return out
+
+
+SWAR_RE = re.compile(r"swar|16[-_ ]?bit|65536|<<\s*16|>>\s*20|k_bias|16384|packed.*half|two.*16|high\s+half")
+
+
+def extract_plain_indep_members(runs: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    """Extract all plain-prompt high-effort independent single-agent member outcomes per task."""
+    by_task: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for r in runs:
+        if model_family(r["model"]) != "DeepSeek-V4.1-Flash":
+            continue
+        m = r["_method_norm"]
+        if r["_effort"] != "high" or "witness" in m:
+            continue
+        if r["task"] == "mini_db":
+            continue
+        if m.startswith("free_indep_"):
+            for mem in (r.get("extra") or {}).get("members") or []:
+                if float(mem.get("best_hidden_score") or 0) > 40:
+                    by_task[r["task"]].append({
+                        "source": m,
+                        "run_id": r["run_id"],
+                        "member": mem.get("agent_id", ""),
+                        "hid": float(mem["best_hidden_score"]),
+                        "cost_list": float(mem.get("cost_list_usd") or 0.0),
+                        "wall_m": float(mem.get("wall_time_s") or 0.0) / 60.0,
+                        "found_swar": bool(mem.get("found_swar", False)),
+                    })
+            continue
+        if m == "reasoning_high":
+            hid = float(r.get("best_hidden_score") or 0.0)
+            if hid > 40:
+                art = classify_artifact(r)
+                by_task[r["task"]].append({
+                    "source": m,
+                    "run_id": r["run_id"],
+                    "member": "main",
+                    "hid": hid,
+                    "cost_list": float((r.get("usage") or {}).get("cost_list_usd") or 0.0),
+                    "wall_m": float(r.get("wall_time_s") or 0.0) / 60.0,
+                    "found_swar": bool(art.get("has_swar", False)),
+                })
+            continue
+        if m.startswith("swarm_notalk_"):
+            ev_path = r["_dir"] / "events.jsonl"
+            if not ev_path.exists():
+                continue
+            per_a: dict[str, dict[str, float]] = {}
+            for line in ev_path.read_text().splitlines():
+                if not line.strip():
+                    continue
+                e = json.loads(line)
+                aid = str(e.get("agent_id") or "")
+                if not aid.startswith("a"):
+                    continue
+                rec = per_a.setdefault(aid, {"hid": 0.0, "wall_s": 0.0})
+                if e.get("valid"):
+                    rec["hid"] = max(rec["hid"], float(e.get("hidden_score") or 0.0))
+                rec["wall_s"] = max(rec["wall_s"], float(e.get("wall_time_s") or 0.0))
+            n_peers = max(1, len(per_a))
+            avg_cost = float((r.get("usage") or {}).get("cost_list_usd") or 0.0) / n_peers
+            for aid, rec in sorted(per_a.items()):
+                if rec["hid"] <= 40:
+                    continue
+                f_swar = False
+                if r["task"] == "vliw_kernel":
+                    kp = r["_dir"] / f"ws_{aid}" / "kernel.py"
+                    if kp.exists():
+                        f_swar = bool(SWAR_RE.search(kp.read_text(errors="ignore").lower()))
+                by_task[r["task"]].append({
+                    "source": m,
+                    "run_id": r["run_id"],
+                    "member": aid,
+                    "hid": rec["hid"],
+                    "cost_list": avg_cost,
+                    "wall_m": rec["wall_s"] / 60.0,
+                    "found_swar": f_swar,
+                })
+    return by_task
 
 
 def analyze_trajectory(run: dict[str, Any]) -> dict[str, Any]:
@@ -259,6 +384,7 @@ def main() -> None:
             "wtok": float((r.get("usage") or {}).get("weighted_tokens") or 0.0),
             "cost_list": float((r.get("usage") or {}).get("cost_list_usd") or 0.0),
             "wall_m": float(r.get("wall_time_s") or 0.0) / 60.0,
+            "found_swar": bool(art.get("has_swar", False)) if r["task"] == "vliw_kernel" else None,
             "traj": traj,
             "artifact": art,
         })
@@ -329,19 +455,78 @@ def main() -> None:
                 f"med_wTok={np.median(wtoks):4.2f}M | methods={meths[:5]}"
             )
 
-    # 5. VLIW SWAR BREAKTHROUGH PROBABILITY BY METHOD CLASS (DeepSeek)
-    print("\n=== 5. VLIW REPRESENTATION-BREAKTHROUGH RATE (hid >= 99.0 / 16-bit SWAR) — DeepSeek ===")
-    vliw_ds = [e for e in unsat if e["task"] == "vliw_kernel" and e["lab"] == "DeepSeek-V4.1-Flash"]
+    # 5. VLIW SWAR BREAKTHROUGH PROBABILITY BY METHOD CLASS (DeepSeek) + FISHER'S EXACT TEST
+    print("\n=== 5. VLIW BINARY INSIGHT RATE (found_swar) + FISHER'S EXACT TEST — DeepSeek ===")
+    plain_members = extract_plain_indep_members(runs)
+    vliw_plain = plain_members.get("vliw_kernel", [])
+    base_swar_hits = sum(1 for x in vliw_plain if x["found_swar"])
+    base_swar_n = len(vliw_plain)
+    print(f"  Plain single-agent baseline (High + isolated peers): {base_swar_hits}/{base_swar_n} ({100*base_swar_hits/max(1,base_swar_n):.1f}%) found_swar")
+
+    vliw_ds = [e for e in unsat if e["task"] == "vliw_kernel" and e["lab"] == "DeepSeek-V4.1-Flash" and "witness" not in e["method"]]
     by_m = defaultdict(list)
     for e in vliw_ds:
         by_m[e["method"]].append(e)
-    for m, items in sorted(by_m.items(), key=lambda kv: -np.mean([x["hid"] for x in kv[1]])):
-        hits = sum(1 for x in items if x["hid"] >= 99.0)
+    swar_fisher: list[dict[str, Any]] = []
+    for m, items in sorted(by_m.items(), key=lambda kv: (-sum(1 for x in kv[1] if x["found_swar"]) / len(kv[1]), -np.mean([x["hid"] for x in kv[1]]))):
+        hits = sum(1 for x in items if x["found_swar"])
+        n_m = len(items)
+        p_vs_single = fisher_exact_2x2(hits, n_m - hits, base_swar_hits, base_swar_n - base_swar_hits)
         mean_h, lo, hi = bootstrap_ci([x["hid"] for x in items])
+        swar_fisher.append({
+            "method": m,
+            "found_swar": hits,
+            "n": n_m,
+            "rate": round(hits / n_m, 4),
+            "fisher_p_vs_single": round(p_vs_single, 4),
+            "mean_hid": round(mean_h, 2),
+        })
         print(
-            f"  {m:24s} (n={len(items)}) | breakthrough={hits}/{len(items)} | "
-            f"mean_hid={mean_h:6.2f} [95% CI {lo:5.1f}..{hi:5.1f}] | med_wTok={np.median([x['wtok']/1e6 for x in items]):4.2f}M"
+            f"  {m:24s} (n={n_m:2d}) | found_swar={hits}/{n_m} ({100*hits/n_m:5.1f}%) | Fisher p={p_vs_single:.4f} | "
+            f"mean_hid={mean_h:6.2f} | med_wTok={np.median([x['wtok']/1e6 for x in items]):4.2f}M"
         )
+
+    # Head-to-head Fisher tests (Board vs Indep, Restarts vs Continue)
+    pair_fisher: list[dict[str, Any]] = []
+    for label, ms_a, ms_b in [
+        ("Board vs Indep (W=2)", ["swarm_rogue_board_2"], ["swarm_notalk_2"]),
+        ("Board vs Indep (W=4)", ["swarm_rogue_board_4"], ["swarm_notalk_4"]),
+        ("Board vs Indep (all W)", ["swarm_rogue_board_2", "swarm_rogue_board_4", "swarm_rogue_board_8"], ["swarm_notalk_2", "swarm_notalk_4", "swarm_notalk_8"]),
+        ("Restarts vs Continue", ["restarts_2", "restarts_4", "restarts_8"], ["continue_2", "continue_4"]),
+    ]:
+        ia = [x for m in ms_a for x in by_m.get(m, [])]
+        ib = [x for m in ms_b for x in by_m.get(m, [])]
+        if ia and ib:
+            ha, hb = sum(1 for x in ia if x["found_swar"]), sum(1 for x in ib if x["found_swar"])
+            pf = fisher_exact_2x2(ha, len(ia) - ha, hb, len(ib) - hb)
+            pair_fisher.append({"label": label, "a": f"{ha}/{len(ia)}", "b": f"{hb}/{len(ib)}", "fisher_p": round(pf, 4)})
+            print(f"  Head-to-head {label:26s}: {ha}/{len(ia)} vs {hb}/{len(ib)} | Fisher p={pf:.4f}")
+
+    # 5b. EXACT U-STATISTIC EXPECTED BEST-OF-N (N=1..8) OVER PLAIN-PROMPT INDEPENDENT PEERS
+    print("\n=== 5b. EXACT U-STATISTIC BEST-OF-N (N=1..8) FROM PLAIN-PROMPT INDEPENDENT PEERS ===")
+    best_of_n_u: dict[str, Any] = {}
+    for t in ["vliw_kernel", "spectral_compress", "circuit_synth"]:
+        mems = plain_members.get(t, [])
+        if not mems:
+            continue
+        hids = [x["hid"] for x in mems]
+        walls = [x["wall_m"] for x in mems if x["wall_m"] > 0]
+        mean_cost = float(np.mean([x["cost_list"] for x in mems if x["cost_list"] > 0])) if any(x["cost_list"] > 0 for x in mems) else 0.0
+        u_hid = exact_best_of_n_u_stat(hids, max_n=8)
+        u_wall = exact_best_of_n_u_stat(walls, max_n=8) if walls else {}
+        k_swar = sum(1 for x in mems if x["found_swar"])
+        curve_n = {}
+        for n_sz, st in u_hid.items():
+            p_swar = (1.0 - math.comb(len(mems) - k_swar, n_sz) / math.comb(len(mems), n_sz)) if (t == "vliw_kernel" and len(mems) - k_swar >= n_sz) else (1.0 if (t == "vliw_kernel" and k_swar > 0) else None)
+            curve_n[str(n_sz)] = {
+                **st,
+                "exp_cost_list_usd": round(mean_cost * n_sz, 3),
+                "exp_wall_min": u_wall[n_sz]["mean"] if n_sz in u_wall else None,
+                "exp_swar_rate": round(p_swar, 4) if p_swar is not None else None,
+            }
+        best_of_n_u[t] = {"n_members": len(mems), "n_swar": k_swar if t == "vliw_kernel" else None, "best_of_n": curve_n}
+        summary_pts = " | ".join(f"N={n}:{v['mean']:.2f}±{v['se']:.2f}" for n, v in curve_n.items() if int(n) in (1, 2, 4, 8))
+        print(f"  {t:18s} (M={len(mems):2d} peers): {summary_pts}")
 
     # 6. SEQUENTIAL DEPTH vs PARALLEL WIDTH HEAD-TO-HEAD (DeepSeek, High Effort)
     print("\n=== 6. DEPTH (Sequential) vs WIDTH (Parallel) SCALING — DeepSeek (effort=high) ===")
@@ -379,6 +564,10 @@ def main() -> None:
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     OUT_JSON.write_text(json.dumps({
         "n_runs": len(enriched),
+        "swar_baseline": {"found_swar": base_swar_hits, "n": base_swar_n},
+        "swar_fisher": swar_fisher,
+        "swar_pair_fisher": pair_fisher,
+        "best_of_n_u_stat": best_of_n_u,
         "runs": enriched,
     }, indent=2))
     print(f"\nSaved mechanistic analysis dataset to {OUT_JSON.relative_to(ROOT)}")

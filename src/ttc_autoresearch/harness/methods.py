@@ -5,8 +5,11 @@ from __future__ import annotations
 import concurrent.futures
 import copy
 import json
+import math
+import re
 import shutil
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -141,6 +144,7 @@ def run_restarts(
     handoff_entries: list[str] = []
 
     sessions = []
+    session_boundaries: list[dict[str, Any]] = []
     last_stop = "natural"
     for s in range(1, n_sessions + 1):
         aid = f"s{s}"
@@ -221,7 +225,23 @@ def run_restarts(
             if kept:
                 best_sha = jail.head_commit()
 
-    return tracker.save_summary(last_stop, {"sessions": sessions})
+        bnd_pt = tracker.checkpoint_and_grade(aid, jail, f"session_{s}_boundary", force=True)
+        u_now = tracker.usage.to_dict()
+        session_boundaries.append({
+            "session": s,
+            "kept": kept,
+            "session_public_score": round(cur_pub, 4),
+            "public_score": round(bnd_pt.public_score, 4) if bnd_pt else round(best_pub, 4),
+            "hidden_score": round(bnd_pt.hidden_score, 4) if bnd_pt else round(max(0.0, tracker.best_hidden), 4),
+            "best_hidden_so_far": round(max(0.0, tracker.best_hidden), 4),
+            "cumulative_cost_list_usd": round(float(u_now.get("cost_list_usd") or 0.0), 4),
+            "cumulative_weighted_tokens": int(u_now.get("weighted_tokens") or 0),
+            "cumulative_wall_s": round(tracker.active_wall_time_s(), 2),
+            "turns": res.get("turns", 0),
+            "stop_reason": last_stop,
+        })
+
+    return tracker.save_summary(last_stop, {"sessions": sessions, "session_boundaries": session_boundaries})
 
 
 # ---------------------------------------------------------------------------
@@ -387,6 +407,8 @@ def run_subagents(
     worker_effort: str | None = None,
     fork_context: bool = False,
     reactive_control: bool = False,
+    delegate_only: bool = False,
+    max_wall_s: float | None = None,
 ) -> dict[str, Any]:
     worker_models = [m.strip() for m in (worker_model or model).split(",") if m.strip()]
     w_eff = worker_effort or effort
@@ -397,15 +419,19 @@ def run_subagents(
         "worker_effort": w_eff,
         "fork_context": fork_context,
         "reactive_control": reactive_control,
+        "delegate_only": delegate_only,
+        "max_wall_s": max_wall_s,
     }
-    if fork_context:
+    if delegate_only:
+        method_name = f"subagents_delegate_{max_workers}"
+    elif fork_context:
         method_name = f"subagents_fork_{max_workers}"
     elif reactive_control:
         method_name = f"subagents_race_{max_workers}"
     else:
         method_name = f"subagents_{max_workers}"
     if worker_model or (worker_effort and worker_effort != effort):
-        method_name = f"{method_name}_het" if (fork_context or reactive_control) else f"subagents_het_{max_workers}"
+        method_name = f"{method_name}_het" if (fork_context or reactive_control or delegate_only) else f"subagents_het_{max_workers}"
     tracker = RunTracker(run_id, task, model, method_name, config, run_dir)
     root_jail = _init_workspace(run_dir, task, "workspace")
     tracker.checkpoint_and_grade("orchestrator", root_jail, "init", force=True)
@@ -734,14 +760,38 @@ def run_subagents(
             ),
         ])
 
+    if delegate_only:
+        def eval_public_handler(_args: dict[str, Any]) -> str:
+            ev = root_jail.exec("python3 eval_public.py", timeout_s=60.0)
+            return f"[exit={ev.returncode}]\n{ev.combined_output[:4000]}"
+
+        extra_tools.append((
+            {
+                "type": "function",
+                "function": {
+                    "name": "run_eval_public",
+                    "description": "Run `python3 eval_public.py` in your root workspace to verify the current adopted solution.",
+                    "parameters": {"type": "object", "properties": {}},
+                },
+            },
+            eval_public_handler,
+        ))
+
     extra_guidance = (
-        " Your subagents are FORKED with your full conversation history so far (they inherit everything you have read and analyzed)."
-        if fork_context
+        " You are in DELEGATE-ONLY mode: you cannot edit files or run arbitrary shell commands directly. "
+        "Inspect the problem with `read_file`/`list_files`, verify with `run_eval_public`, delegate all coding "
+        "and optimization to subagents via `spawn_subagent`/`wait_subagents`, and integrate verified wins via `adopt_subagent_files`. "
+        "Stop and present your final verified result once further delegation yields diminishing returns."
+        if delegate_only
         else (
-            " `wait_subagents` wakes up as soon as ANY worker finishes (mode='any'), so you can immediately integrate strong work, "
-            "`stop_subagent` slow stragglers, or `message_subagent` a finished worker to refine its solution without starting from scratch."
-            if reactive_control
-            else ""
+            " Your subagents are FORKED with your full conversation history so far (they inherit everything you have read and analyzed)."
+            if fork_context
+            else (
+                " `wait_subagents` wakes up as soon as ANY worker finishes (mode='any'), so you can immediately integrate strong work, "
+                "`stop_subagent` slow stragglers, or `message_subagent` a finished worker to refine its solution without starting from scratch."
+                if reactive_control
+                else ""
+            )
         )
     )
     orch_prompt = (
@@ -763,6 +813,8 @@ def run_subagents(
             agent_id="orchestrator",
             extra_tools=extra_tools,
             before_turn_hook=_capture_orch_context if fork_context else None,
+            allowed_base_tools={"read_file", "list_files"} if delegate_only else None,
+            max_wall_s=(max_wall_s if max_wall_s is not None else (10800.0 if delegate_only else None)),
         )
     finally:
         for ev in list(sub_stops.values()):
@@ -1276,3 +1328,101 @@ def run_cascade(
             break
 
     return tracker.save_summary(agg_stop, {"waves": wave_logs})
+
+
+# ---------------------------------------------------------------------------
+# 8. Plain-Prompt Independent Best-of-N Batch (`free_indep:8`)
+#    Runs N isolated single agents with the exact plain task prompt (zero mention
+#    of teammates), logs per-member score/spend/wall/found_swar, and computes the
+#    exact U-statistic expected best-of-k curve for k = 1..N.
+# ---------------------------------------------------------------------------
+_SWAR_PATTERN = re.compile(r"swar|16[-_ ]?bit|65536|<<\s*16|>>\s*20|k_bias|16384|packed.*half|two.*16|high\s+half")
+
+
+def run_free_indep(
+    client: InferHubClient,
+    task: ResearchTask,
+    model: str,
+    run_dir: Path,
+    run_id: str,
+    *,
+    n_agents: int = 8,
+    effort: str = "high",
+    max_concurrent: int = 4,
+) -> dict[str, Any]:
+    config = {"effort": effort, "n_agents": n_agents, "plain_prompt": True, "max_concurrent": max_concurrent}
+    tracker = RunTracker(run_id, task, model, f"free_indep_{n_agents}", config, run_dir)
+    jails: dict[str, GitJail] = {}
+    for i in range(1, n_agents + 1):
+        aid = f"m{i}"
+        j = GitJail(run_dir / f"ws_{aid}", author_name=aid)
+        j.init_repo(task.starter_files())
+        jails[aid] = j
+    tracker.checkpoint_and_grade("m1", jails["m1"], "init", force=True)
+
+    def _run_member(idx: int) -> dict[str, Any]:
+        aid = f"m{idx}"
+        j = jails[aid]
+        t0 = time.monotonic()
+        res = run_agent_session(
+            client=client,
+            tracker=tracker,
+            jail=j,
+            model=model,
+            reasoning_effort=effort,
+            user_prompt=task.prompt(),
+            agent_id=aid,
+        )
+        wall_s = max(0.0, time.monotonic() - t0)
+        tracker.checkpoint_and_grade(aid, j, "member_final", force=True)
+        # Per-member best public & hidden scores across its own checkpoints
+        with tracker._lock:
+            pts = [p for p in tracker.curve if p.agent_id == aid and p.valid]
+            u_dict = tracker.agent_usage[aid].to_dict() if aid in tracker.agent_usage else {}
+        best_pub = max((p.public_score for p in pts), default=0.0)
+        best_hid = max((p.hidden_score for p in pts), default=0.0)
+        found_swar = None
+        if task.name == "vliw_kernel":
+            kp = j.workspace_dir / "kernel.py"
+            found_swar = bool(kp.exists() and _SWAR_PATTERN.search(kp.read_text(errors="ignore").lower()))
+        return {
+            "agent_id": aid,
+            "best_public_score": round(best_pub, 4),
+            "best_hidden_score": round(best_hid, 4),
+            "cost_list_usd": round(float(u_dict.get("cost_list_usd") or 0.0), 4),
+            "cost_actual_usd": round(float(u_dict.get("cost_actual_usd") or 0.0), 5),
+            "weighted_tokens": int(u_dict.get("weighted_tokens") or 0),
+            "wall_time_s": round(wall_s, 2),
+            "turns": res.get("turns", 0),
+            "stop_reason": res.get("stop_reason", "natural"),
+            "found_swar": found_swar,
+        }
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(n_agents, max_concurrent)) as pool:
+        futs = [pool.submit(_run_member, i) for i in range(1, n_agents + 1)]
+        members = [f.result() for f in futs]
+
+    # Exact U-statistic expected best-of-k for k = 1..M across cleanly stopped members
+    clean = [m for m in members if m["stop_reason"] in ("natural", "natural_declined_continue") and m["best_hidden_score"] > 0]
+    hids_sorted = sorted(m["best_hidden_score"] for m in clean)
+    M = len(hids_sorted)
+    avg_list = (sum(m["cost_list_usd"] for m in clean) / M) if M else 0.0
+    expected_best_of_n: dict[str, dict[str, float]] = {}
+    for k in range(1, M + 1):
+        denom = math.comb(M, k)
+        exp_hid = sum(math.comb(i, k - 1) * hids_sorted[i] for i in range(k - 1, M)) / denom
+        expected_best_of_n[str(k)] = {
+            "expected_hidden": round(exp_hid, 3),
+            "expected_cost_list_usd": round(avg_list * k, 4),
+        }
+
+    # Copy best member into canonical workspace folder
+    best_aid = tracker.best_agent_id if tracker.best_agent_id in jails else "m1"
+    final_ws = run_dir / "workspace"
+    if final_ws.exists():
+        shutil.rmtree(final_ws)
+    shutil.copytree(jails[best_aid].workspace_dir, final_ws)
+
+    stops = [m["stop_reason"] for m in members]
+    agg_stop = next((s for s in stops if "spend_limit" in s or "api_error" in s), "natural")
+    return tracker.save_summary(agg_stop, {"members": members, "expected_best_of_n": expected_best_of_n})
