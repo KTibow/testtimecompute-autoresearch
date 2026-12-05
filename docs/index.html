@@ -513,11 +513,13 @@ function buildGeo(labKey, taskKey) {
     if (!rs.length) return null;
     const hs = rs.map(r => r.best_hidden);
     const ps = rs.map(r => physVal(t, r));
+    const cs = rs.map(r => Math.max(1e-4, r.cost_list_usd));
+    const ws = rs.map(r => Math.max(0.1, r.active_wall_min));
     return {
       h: mean(hs), hSe: se(hs),
       phys: mean(ps), physSe: se(ps),
-      c: med(rs.map(r => r.cost_list_usd)),
-      w: med(rs.map(r => r.active_wall_min)),
+      c: gmean(cs), cLogSe: se(cs.map(Math.log)),
+      w: gmean(ws), wLogSe: se(ws.map(Math.log)),
       n: rs.length,
     };
   };
@@ -531,13 +533,15 @@ function buildGeo(labKey, taskKey) {
     // Skip partial (single-task) N=8 nodes on the All-3 view to keep the global chart clean
     if (!isSingle && per.length < used.length && (nd.id === 'I8' || nd.id === 'B8')) return null;
     const one = isSingle ? per[0].c : null;
-    const pooledSe = Math.sqrt(per.reduce((s, x) => s + x.c.hSe ** 2, 0)) / per.length;
+    const pool = fn => Math.sqrt(per.reduce((s, x) => s + fn(x.c) ** 2, 0)) / per.length;
     return {
       ...nd, per,
       dh: mean(per.map(x => x.c.h - base[x.t].h)),
-      dhSe: pooledSe,
+      dhSe: pool(c => c.hSe),
       cr: gmean(per.map(x => x.c.c / base[x.t].c)),
       wr: gmean(per.map(x => x.c.w / base[x.t].w)),
+      cLogSe: pool(c => c.cLogSe),
+      wLogSe: pool(c => c.wLogSe),
       absC: one ? one.c : null, absW: one ? one.w : null,
       absY: one ? one.phys : null, absYSe: one ? one.physSe : 0,
       n: per.reduce((s, x) => s + x.c.n, 0),
@@ -568,11 +572,13 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': panelTitle }, host);
   const abs = g.isSingle;
   const xKey = abs ? (mode === 'cost' ? 'absC' : 'absW') : (mode === 'cost' ? 'cr' : 'wr');
+  const xErr = n => mode === 'cost' ? n.cLogSe : n.wLogSe;
   const yVal = n => abs ? n.absY : n.dh;
   const yErr = n => abs ? n.absYSe : n.dhSe;
-  const xs = g.nodes.map(n => n[xKey]).filter(v => v > 0);
-  const lo = abs ? Math.min(...xs) / 1.45 : Math.min(0.65, Math.min(...xs) / 1.25);
-  const hi = abs ? Math.max(...xs) * 1.5 : Math.max(4.5, Math.max(...xs) * 1.38);
+  const xsLo = g.nodes.filter(n => n[xKey] > 0).map(n => n[xKey] * Math.exp(-xErr(n)));
+  const xsHi = g.nodes.filter(n => n[xKey] > 0).map(n => n[xKey] * Math.exp(xErr(n)));
+  const lo = abs ? Math.min(...xsLo) / 1.35 : Math.min(0.65, Math.min(...xsLo) / 1.2);
+  const hi = abs ? Math.max(...xsHi) * 1.4 : Math.max(4.5, Math.max(...xsHi) * 1.32);
   const x0 = Math.log2(lo), x1 = Math.log2(hi);
   const X = v => m.l + (Math.log2(v) - x0) / (x1 - x0) * (W - m.l - m.r);
   const Y = v => m.t + (yDom[1] - v) / (yDom[1] - yDom[0]) * (H - m.t - m.b);
@@ -644,15 +650,20 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
     el('line', attrs, svg);
   });
 
-  // Subtle vertical ±1 SE whiskers + dots
+  // Subtle 2D ±1 SE crosshairs (score + log spend/time) + dots
   const placed = [];
   g.nodes.forEach(n => {
     const [cx, cy] = P(n);
     const fv = FAM[n.fam];
-    const err = yErr(n);
-    if (err > 0.05) {
-      const y1 = Math.max(m.t, Y(yVal(n) + err)), y2 = Math.min(H - m.b, Y(yVal(n) - err));
-      el('line', { x1: cx, x2: cx, y1, y2, style: `stroke:${fv.col}`, 'stroke-width': 1.5, opacity: 0.42 }, svg);
+    const yerr = yErr(n), xerr = xErr(n);
+    if (yerr > 0.05) {
+      const y1 = Math.max(m.t, Y(yVal(n) + yerr)), y2 = Math.min(H - m.b, Y(yVal(n) - yerr));
+      el('line', { x1: cx, x2: cx, y1, y2, style: `stroke:${fv.col}`, 'stroke-width': 1.5, 'stroke-linecap': 'round', opacity: 0.42 }, svg);
+    }
+    if (xerr > 0.02) {
+      const xv = n[xKey];
+      const x1p = Math.max(m.l, X(xv * Math.exp(-xerr))), x2p = Math.min(W - m.r, X(xv * Math.exp(xerr)));
+      el('line', { x1: x1p, x2: x2p, y1: cy, y2: cy, style: `stroke:${fv.col}`, 'stroke-width': 1.5, 'stroke-linecap': 'round', opacity: 0.42 }, svg);
     }
     const grp = el('g', {}, svg);
     el('circle', { cx, cy, r: 12, fill: 'transparent' }, grp);
@@ -742,8 +753,8 @@ function drawGeo() {
 
   const nTot = g.nodes.reduce((s, n) => s + n.n, 0);
   $('#geo-cap').innerHTML = abs
-    ? `<strong>${LABS[state.lab].name} on ${TSHORT[t]}</strong> (${nTot} natural runs). Concrete list cost, active wait time, and task metric. Whiskers show ±1 SE; hollow dots are single runs; hover any node for details.`
-    : `<strong>${LABS[state.lab].name} across ${g.used.length} open-ended tasks</strong> (${nTot} natural runs; excluding the saturated 107.0 SQL control). Origin = single high-effort pass (1× spend, 1× wait). Whiskers show ±1 SE; hover any node for per-task numbers.`;
+    ? `<strong>${LABS[state.lab].name} on ${TSHORT[t]}</strong> (${nTot} natural runs). Concrete list cost, active wait time, and task metric. Crosshairs show ±1 SE in both axes; hollow dots are single runs.`
+    : `<strong>${LABS[state.lab].name} across ${g.used.length} open-ended tasks</strong> (${nTot} natural runs; excluding the saturated 107.0 SQL control). Origin = single high-effort pass (1× spend, 1× wait). Crosshairs show ±1 SE in both axes; hover any node for per-task numbers.`;
 }
 
 /* ============ SECTION 1: 4D COORDINATE SLICES ============ */
