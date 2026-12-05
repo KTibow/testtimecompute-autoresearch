@@ -79,8 +79,10 @@ def main() -> None:
         for d in sorted(dirs):
             e = last_event(d)
             ev_path = d / "events.jsonl"
-            if ev_path.exists() and (now - ev_path.stat().st_mtime) > args.since_min * 60 and not (d / "summary.json").exists():
-                continue  # stale leftovers from older sweeps
+            tr_path = d / "transcript.jsonl"
+            last_act = max((p.stat().st_mtime for p in (ev_path, tr_path) if p.exists()), default=0.0)
+            if last_act and (now - last_act) > args.since_min * 60 and not (d / "summary.json").exists():
+                continue  # stale leftovers from older sweeps (no checkpoint AND no LLM/tool activity)
             parts = d.name.split("__")
             group = f"{parts[0]}/{parts[-2]}"
             short = f"{parts[0]}/{parts[-2]}/{parts[-1]}"
