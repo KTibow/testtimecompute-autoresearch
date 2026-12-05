@@ -414,12 +414,20 @@ class SuperoptTask(ResearchTask):
 
     HIDDEN_SEED = 31337
     N_HIDDEN = 200_000
+    SPEC = SPEC_PY
+    README = README_MD
+    CHECK = CHECK_PY
+    REF = REFERENCE_LEN
+    N_KERNELS_TEXT = "22"
+    make_tests = staticmethod(make_tests)
+    credit = staticmethod(credit)
+    TESTS_PUBLIC_CONSTANTS = f"REFERENCE_LEN = {REFERENCE_LEN!r}\nCREDIT_CAP = {CREDIT_CAP!r}\nEDGE = {EDGE!r}\n"
 
     def __init__(self) -> None:
         self._isa: dict[str, Any] = {}
         exec(ISA_PY, self._isa)
         self._spec: dict[str, Any] = {}
-        exec(SPEC_PY, self._spec)
+        exec(self.SPEC, self._spec)
         self.kernels = self._spec["KERNELS"]
         self._hidden_cache: dict[str, tuple[np.ndarray, np.ndarray | None, np.ndarray]] = {}
 
@@ -429,19 +437,20 @@ class SuperoptTask(ResearchTask):
         return (
             '"""Public test generation and credit formula (the official grader uses a different seed and more inputs)."""\n'
             "import math\nimport numpy as np\n\n"
-            f"REFERENCE_LEN = {REFERENCE_LEN!r}\nCREDIT_CAP = {CREDIT_CAP!r}\nEDGE = {EDGE!r}\n\n\n"
-            + inspect.getsource(make_tests)
+            + self.TESTS_PUBLIC_CONSTANTS
             + "\n\n"
-            + inspect.getsource(credit)
+            + inspect.getsource(self.make_tests)
+            + "\n\n"
+            + inspect.getsource(self.credit)
         )
 
     def starter_files(self) -> dict[str, str | bytes]:
         files: dict[str, str | bytes] = {
-            "README.md": README_MD,
+            "README.md": self.README,
             "isa.py": ISA_PY,
-            "spec.py": SPEC_PY,
+            "spec.py": self.SPEC,
             "tests_public.py": self._tests_public_py(),
-            "check.py": CHECK_PY,
+            "check.py": self.CHECK,
         }
         for name, (arity, _dom, _ref, desc) in self.kernels.items():
             files[f"kernels/{name}.s"] = _starter_kernel(name, desc, arity)
@@ -459,7 +468,7 @@ class SuperoptTask(ResearchTask):
     def _hidden(self, name: str):
         if name not in self._hidden_cache:
             arity, domain, ref, _ = self.kernels[name]
-            x, y = make_tests(arity, domain, self.HIDDEN_SEED, self.N_HIDDEN)
+            x, y = self.make_tests(arity, domain, self.HIDDEN_SEED, self.N_HIDDEN)
             want = (ref(x) if arity == 1 else ref(x, y)).astype(np.uint64) & np.uint64(0xFFFFFFFF)
             self._hidden_cache[name] = (x, y, want)
         return self._hidden_cache[name]
@@ -474,10 +483,10 @@ class SuperoptTask(ResearchTask):
                     raise self._isa["ProgramError"]("missing file")
                 prog, ret = self._isa["parse"](text)
                 row["len"] = len(prog)
-                xp, yp = make_tests(arity, domain, 2026, 20000)
+                xp, yp = self.make_tests(arity, domain, 2026, 20000)
                 wp = (ref(xp) if arity == 1 else ref(xp, yp)).astype(np.uint64) & np.uint64(0xFFFFFFFF)
                 pub_ok = bool(np.array_equal(self._isa["run"](prog, ret, xp, yp).astype(np.uint64), wp))
-                c = credit(len(prog), REFERENCE_LEN[name])
+                c = self.credit(len(prog), self.REF[name])
                 row["pub_credit"] = c if pub_ok else 0.0
                 if include_hidden:
                     xh, yh, wh = self._hidden(name)
@@ -505,13 +514,14 @@ class SuperoptTask(ResearchTask):
                 texts[name] = None
         res = self.grade_programs(texts, include_hidden=include_hidden)
         n_ok = sum(1 for r in res["rows"] if r["ok"])
-        n_ref = sum(1 for r in res["rows"] if r["ok"] and r["len"] is not None and r["len"] <= REFERENCE_LEN[r["name"]])
+        n_ref = sum(1 for r in res["rows"] if r["ok"] and r["len"] is not None and r["len"] <= self.REF[r["name"]])
+        nk = len(self.kernels)
         return EvalResult(
             task_name=self.name,
             public_score=res["public_score"],
             hidden_score=res["hidden_score"],
             valid=True,
-            summary=f"valid=True pub={res['public_score']:.2f} hid={res['hidden_score']:.2f} correct={n_ok}/22 at_ref={n_ref}/22",
+            summary=f"valid=True pub={res['public_score']:.2f} hid={res['hidden_score']:.2f} correct={n_ok}/{nk} at_ref={n_ref}/{nk}",
             details=res,
             duration_s=time.monotonic() - t0,
         )

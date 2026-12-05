@@ -6,8 +6,10 @@ from ttc_autoresearch.evals import ResearchTask
 from ttc_autoresearch.evals.circuit_synth import CircuitSynthTask
 from ttc_autoresearch.evals.mini_db import MiniDbTask
 from ttc_autoresearch.evals.reverse_engineer import ReverseEngineerTask
+from ttc_autoresearch.evals.reverse_engineer_v2 import ReverseEngineerV2Task
 from ttc_autoresearch.evals.spectral_compress import SpectralCompressTask
 from ttc_autoresearch.evals.superopt import SuperoptTask
+from ttc_autoresearch.evals.superopt_v2 import SuperoptV2Task
 from ttc_autoresearch.evals.vliw_kernel import VliwKernelTask
 
 TASKS: dict[str, ResearchTask] = {
@@ -17,6 +19,8 @@ TASKS: dict[str, ResearchTask] = {
     "mini_db": MiniDbTask(),
     "reverse_engineer": ReverseEngineerTask(),
     "superopt": SuperoptTask(),
+    "reverse_engineer_v2": ReverseEngineerV2Task(),
+    "superopt_v2": SuperoptV2Task(),
 }
 
 

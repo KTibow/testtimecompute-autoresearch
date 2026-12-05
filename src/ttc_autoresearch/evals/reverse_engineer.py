@@ -266,8 +266,8 @@ PUBLIC_SEED = 1234
 HIDDEN_SEED = 98765
 
 
-def _gen_inputs(name: str, seed: int, n: int) -> list[list[int]]:
-    _, vmax, lmin, lmax, _ = ITEMS[name]
+def _gen_inputs(name: str, seed: int, n: int, items: dict | None = None) -> list[list[int]]:
+    _, vmax, lmin, lmax, _ = (items or ITEMS)[name]
     rng = random.Random(f"{name}:{seed}")
     return [[rng.randint(0, vmax) for _ in range(rng.randint(lmin, lmax))] for _ in range(n)]
 
@@ -302,10 +302,10 @@ def trivial_baselines(public: dict[str, list[list[Any]]], ref: dict[str, list[li
     return out
 
 
-def build_traces(seed: int, n: int) -> dict[str, list[list[Any]]]:
+def build_traces(seed: int, n: int, items: dict | None = None) -> dict[str, list[list[Any]]]:
     out = {}
-    for name, (fn, *_rest) in ITEMS.items():
-        out[name] = [[xs, fn(list(xs))] for xs in _gen_inputs(name, seed, n)]
+    for name, (fn, *_rest) in (items or ITEMS).items():
+        out[name] = [[xs, fn(list(xs))] for xs in _gen_inputs(name, seed, n, items)]
     return out
 
 
@@ -316,20 +316,20 @@ def build_traces(seed: int, n: int) -> dict[str, list[list[Any]]]:
 README_MD = r'''# Legacy Function Recovery
 
 We are retiring an old service. Its source code is lost, but production logging captured input/output traces
-for 28 of its internal functions (`f01` .. `f28`). Each function takes a list of small non-negative integers
+for {N} of its internal functions (`{FIRST}` .. `{LAST}`). Each function takes a list of small non-negative integers
 and returns either an integer or a list of integers. The functions are deterministic and pure.
 
 `traces/fNN.json` holds 120 logged calls per function as `[[input_list, output], ...]`.
 
 ## Your job
-Re-implement each function in `solution.py` (`def f01(xs): ...` through `def f28(xs): ...`).
+Re-implement each function in `solution.py` (`def {FIRST}(xs): ...` through `def {LAST}(xs): ...`).
 
 ## Scoring
 - Each function is graded on **400 fresh inputs** drawn from the same input distribution as its trace
   (same value range, same length range), but never seen in the logs.
 - Per-function accuracy = fraction of fresh inputs answered exactly. It is chance-corrected against trivial
   strategies (always returning the most common logged output, returning the input unchanged):
-  credit = (accuracy - trivial) / (1 - trivial), floored at 0. Final score = mean credit over the 28 functions x 100.
+  credit = (accuracy - trivial) / (1 - trivial), floored at 0. Final score = mean credit over the {N} functions x 100.
 - Looking up logged inputs earns essentially nothing on fresh inputs: you need the actual rule.
 - A function that raises, returns the wrong type, or takes more than ~2 s for its 400 calls scores 0.
 - Functions vary a lot in difficulty. Partial credit is real: a rule that is right on most inputs still scores.
@@ -337,9 +337,11 @@ Re-implement each function in `solution.py` (`def f01(xs): ...` through `def f28
 - Only the Python standard library is guaranteed.
 '''
 
-STARTER_SOLUTION_PY = "\"\"\"Re-implementations of the legacy functions f01..f28. Each takes list[int].\"\"\"\n\n" + "\n\n".join(
-    f"def {name}(xs):\n    raise NotImplementedError" for name in ITEMS
-) + "\n"
+def starter_solution_py(items: dict) -> str:
+    names = list(items)
+    return f"\"\"\"Re-implementations of the legacy functions {names[0]}..{names[-1]}. Each takes list[int].\"\"\"\n\n" + "\n\n".join(
+        f"def {name}(xs):\n    raise NotImplementedError" for name in names
+    ) + "\n"
 
 CHECK_PY = r'''"""Public checker: exact-match rate of solution.py on the logged traces."""
 import json, os, sys, traceback
@@ -461,9 +463,13 @@ class ReverseEngineerTask(ResearchTask):
     description = "Recover 28 undocumented deterministic functions from logged I/O traces; graded on fresh hidden inputs."
     decomposability = "highly_decomposable"
 
+    items = ITEMS
+    public_seed = PUBLIC_SEED
+    hidden_seed = HIDDEN_SEED
+
     def __init__(self) -> None:
-        self._public = build_traces(PUBLIC_SEED, N_PUBLIC)
-        self._hidden = build_traces(HIDDEN_SEED, N_HIDDEN)
+        self._public = build_traces(self.public_seed, N_PUBLIC, self.items)
+        self._hidden = build_traces(self.hidden_seed, N_HIDDEN, self.items)
         self._base = {
             "public": trivial_baselines(self._public, self._public),
             "hidden": trivial_baselines(self._public, self._hidden),
@@ -471,8 +477,9 @@ class ReverseEngineerTask(ResearchTask):
 
     def starter_files(self) -> dict[str, str | bytes]:
         files: dict[str, str | bytes] = {
-            "README.md": README_MD,
-            "solution.py": STARTER_SOLUTION_PY,
+            "README.md": README_MD.replace("{N}", str(len(self.items)))
+            .replace("{FIRST}", next(iter(self.items))).replace("{LAST}", list(self.items)[-1]),
+            "solution.py": starter_solution_py(self.items),
             "check.py": CHECK_PY,
         }
         for name, rows in self._public.items():
@@ -482,7 +489,7 @@ class ReverseEngineerTask(ResearchTask):
     def prompt(self) -> str:
         return (
             "You are a software engineer working inside an offline git repository at `/workspace`.\n"
-            "Read `README.md`. The source of 28 legacy functions is lost; `traces/` holds logged input/output calls for each.\n"
+            f"Read `README.md`. The source of {len(self.items)} legacy functions is lost; `traces/` holds logged input/output calls for each.\n"
             "Re-implement every function in `solution.py` so it matches the original behaviour on fresh inputs "
             "(the hidden grader uses 400 unseen inputs per function from the same distribution).\n"
             "Run `python3 check.py` (or `python3 check.py f07 f13` for details) to measure exact-match rates on the logs, "
@@ -507,10 +514,10 @@ class ReverseEngineerTask(ResearchTask):
 
     def grade(self, jail: GitJail, include_hidden: bool = True) -> EvalResult:
         t0 = time.monotonic()
-        items_spec = {n: [v[1], v[2], v[3]] for n, v in ITEMS.items()}
-        splits = {"public": (PUBLIC_SEED, N_PUBLIC, self._public)}
+        items_spec = {n: [v[1], v[2], v[3]] for n, v in self.items.items()}
+        splits = {"public": (self.public_seed, N_PUBLIC, self._public)}
         if include_hidden:
-            splits["hidden"] = (HIDDEN_SEED, N_HIDDEN, self._hidden)
+            splits["hidden"] = (self.hidden_seed, N_HIDDEN, self._hidden)
         preds_all: dict[str, dict[str, Any]] = {}
         err = None
         for split, (seed, n, ref) in splits.items():
@@ -550,14 +557,14 @@ class ReverseEngineerTask(ResearchTask):
         n_solved = sum(1 for v in hid_per.values() if v >= 0.999)
         tiers: dict[int, list[float]] = {}
         for name, v in hid_per.items():
-            tiers.setdefault(ITEMS[name][4], []).append(v)
+            tiers.setdefault(self.items[name][4], []).append(v)
         tstr = ", ".join(f"T{t}:{100*sum(v)/len(v):.0f}" for t, v in sorted(tiers.items()))
         return EvalResult(
             task_name=self.name,
             public_score=pub_s,
             hidden_score=hid_s,
             valid=valid,
-            summary=f"valid={valid} pub={pub_s:.2f} hid={hid_s:.2f} solved={n_solved}/28 ({tstr})"
+            summary=f"valid={valid} pub={pub_s:.2f} hid={hid_s:.2f} solved={n_solved}/{len(self.items)} ({tstr})"
             + (f" err={err or imp_err}" if not valid else ""),
             details={
                 "public": pub_per, "hidden": hid_per, "public_acc": pub_acc, "hidden_acc": hid_acc,
