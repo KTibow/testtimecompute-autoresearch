@@ -35,7 +35,22 @@ TASKS: dict[str, ResearchTask] = {
 }
 
 
+# Tasks under construction: imported lazily by get_task(name) so their modules can be developed independently.
+OPTIONAL_TASKS: dict[str, tuple[str, str]] = {
+    "riscv_emu": ("ttc_autoresearch.evals.riscv_emu", "RiscvEmuTask"),
+    "spec_impl": ("ttc_autoresearch.evals.spec_impl", "SpecImplTask"),
+    "scheme_interp": ("ttc_autoresearch.evals.scheme_interp", "SchemeInterpTask"),
+    "data_analysis": ("ttc_autoresearch.evals.data_analysis", "DataAnalysisTask"),
+    "jq_full": ("ttc_autoresearch.evals.jq_full", "JqFullTask"),
+}
+
+
 def get_task(name: str) -> ResearchTask:
+    if name not in TASKS and name in OPTIONAL_TASKS:
+        import importlib
+
+        mod, cls = OPTIONAL_TASKS[name]
+        TASKS[name] = getattr(importlib.import_module(mod), cls)()
     if name not in TASKS:
-        raise KeyError(f"Unknown task {name!r}; available: {list(TASKS)}")
+        raise KeyError(f"Unknown task {name!r}; available: {list(TASKS) + list(OPTIONAL_TASKS)}")
     return TASKS[name]
