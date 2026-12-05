@@ -1,0 +1,19 @@
+q1 = mul x, 0xCCCD
+q1 = shr q1, 19
+t = mul q1, 10
+d1 = sub x, t
+q2 = mul q1, 0xCCCD
+q2 = shr q2, 19
+t = mul q2, 10
+d2 = sub q1, t
+q3 = mul q2, 0xCCCD
+q3 = shr q3, 19
+t = mul q3, 10
+d3 = sub q2, t
+d2 = shl d2, 4
+d3 = shl d3, 8
+q3 = shl q3, 12
+r = or d1, d2
+r = or r, d3
+r = or r, q3
+ret r

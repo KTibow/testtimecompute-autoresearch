@@ -426,11 +426,31 @@ for name, (vmax, lmin, lmax) in spec["items"].items():
     inputs[name] = [[rng.randint(0, vmax) for _ in range(rng.randint(lmin, lmax))] for _ in range(spec["n"])]
 digest = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
 out = {"__digest__": digest}
-try:
-    import solution
-except BaseException as e:
-    print("__PRED_JSON__" + json.dumps({"__import_error__": f"{type(e).__name__}: {e}"}))
-    sys.exit(0)
+if spec.get("layout") == "per_file":
+    import importlib.util
+    sys.path.insert(0, "/workspace/solutions")
+    _fns = {}
+    for name in inputs:
+        try:
+            _sp = importlib.util.spec_from_file_location(f"sol_{name}", f"/workspace/solutions/{name}.py")
+            _m = importlib.util.module_from_spec(_sp)
+            _sp.loader.exec_module(_m)
+            _fns[name] = getattr(_m, name, None)
+        except BaseException:
+            _fns[name] = None
+
+    class _NS:
+        pass
+
+    solution = _NS()
+    for _k, _v in _fns.items():
+        setattr(solution, _k, _v)
+else:
+    try:
+        import solution
+    except BaseException as e:
+        print("__PRED_JSON__" + json.dumps({"__import_error__": f"{type(e).__name__}: {e}"}))
+        sys.exit(0)
 signal.signal(signal.SIGALRM, _alarm)
 for name, xs_list in inputs.items():
     fn = getattr(solution, name, None)
@@ -464,6 +484,7 @@ class ReverseEngineerTask(ResearchTask):
     decomposability = "highly_decomposable"
 
     items = ITEMS
+    layout = "single_file"
     public_seed = PUBLIC_SEED
     hidden_seed = HIDDEN_SEED
 
@@ -521,7 +542,7 @@ class ReverseEngineerTask(ResearchTask):
         preds_all: dict[str, dict[str, Any]] = {}
         err = None
         for split, (seed, n, ref) in splits.items():
-            inp = {"items": items_spec, "seed": seed, "n": n}
+            inp = {"items": items_spec, "seed": seed, "n": n, "layout": self.layout}
             want_digest = hashlib.sha256(
                 json.dumps({k: [r[0] for r in rows] for k, rows in ref.items()}, sort_keys=True).encode()
             ).hexdigest()

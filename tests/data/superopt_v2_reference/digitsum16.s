@@ -1,0 +1,21 @@
+q1 = mul x, 0xCCCD
+q1 = shr q1, 19
+t = mul q1, 10
+d1 = sub x, t
+q2 = mul q1, 0xCCCD
+q2 = shr q2, 19
+t = mul q2, 10
+d2 = sub q1, t
+q3 = mul q2, 0xCCCD
+q3 = shr q3, 19
+t = mul q3, 10
+d3 = sub q2, t
+q4 = mul q3, 0xCCCD
+q4 = shr q4, 19
+t = mul q4, 10
+d4 = sub q3, t
+s = add d1, d2
+s = add s, d3
+s = add s, d4
+s = add s, q4
+ret s

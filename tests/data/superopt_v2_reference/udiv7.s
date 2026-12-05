@@ -1,0 +1,19 @@
+a0 = and x, 0xFFFF
+a1 = shr x, 16
+p00 = mul a0, 18725
+p01 = mul a0, 9362
+p10 = mul a1, 18725
+p11 = mul a1, 9362
+m = shr p00, 16
+m = add m, p01
+m2 = and m, 0xFFFF
+m2 = add m2, p10
+h = shr m, 16
+h = add h, p11
+t = shr m2, 16
+h = add h, t
+d = sub x, h
+d = shr d, 1
+d = add d, h
+q = shr d, 2
+ret q

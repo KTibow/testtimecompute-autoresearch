@@ -1,0 +1,24 @@
+x = shr x, 1
+t = shr x, 1
+x = or x, t
+t = shr x, 2
+x = or x, t
+t = shr x, 4
+x = or x, t
+t = shr x, 8
+x = or x, t
+t = shr x, 16
+x = or x, t
+t = shr x, 1
+t = and t, 0x55555555
+x = sub x, t
+t = shr x, 2
+t = and t, 0x33333333
+x = and x, 0x33333333
+x = add x, t
+t = shr x, 4
+x = add x, t
+x = and x, 0x0F0F0F0F
+x = mul x, 0x01010101
+x = shr x, 24
+ret x
