@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import concurrent.futures
+import copy
 import json
 import shutil
 import threading
@@ -384,6 +385,8 @@ def run_subagents(
     max_workers: int = 4,
     worker_model: str | None = None,
     worker_effort: str | None = None,
+    fork_context: bool = False,
+    reactive_control: bool = False,
 ) -> dict[str, Any]:
     worker_models = [m.strip() for m in (worker_model or model).split(",") if m.strip()]
     w_eff = worker_effort or effort
@@ -392,10 +395,17 @@ def run_subagents(
         "max_workers": max_workers,
         "worker_models": worker_models,
         "worker_effort": w_eff,
+        "fork_context": fork_context,
+        "reactive_control": reactive_control,
     }
-    method_name = f"subagents_{max_workers}"
+    if fork_context:
+        method_name = f"subagents_fork_{max_workers}"
+    elif reactive_control:
+        method_name = f"subagents_race_{max_workers}"
+    else:
+        method_name = f"subagents_{max_workers}"
     if worker_model or (worker_effort and worker_effort != effort):
-        method_name = f"subagents_het_{max_workers}"
+        method_name = f"{method_name}_het" if (fork_context or reactive_control) else f"subagents_het_{max_workers}"
     tracker = RunTracker(run_id, task, model, method_name, config, run_dir)
     root_jail = _init_workspace(run_dir, task, "workspace")
     tracker.checkpoint_and_grade("orchestrator", root_jail, "init", force=True)
@@ -406,8 +416,50 @@ def run_subagents(
     sub_futures: dict[str, concurrent.futures.Future] = {}
     sub_jails: dict[str, GitJail] = {}
     sub_meta: dict[str, dict[str, Any]] = {}
+    sub_stops: dict[str, threading.Event] = {}
+    sub_msgs: dict[str, list[dict[str, Any]]] = {}
+    orch_msgs_snap: list[dict[str, Any]] = []
     sub_lock = threading.Lock()
     sub_counter = [0]
+
+    def _capture_orch_context(_turn: int, messages: list[dict[str, Any]]) -> str | None:
+        if fork_context:
+            with sub_lock:
+                orch_msgs_snap[:] = copy.deepcopy(messages)
+        return None
+
+    def _run_worker(sid: str, role: str, sub_task: str, w_model: str, sj: GitJail, init_msgs: list[dict[str, Any]] | None, stop_ev: threading.Event, msg_store: list[dict[str, Any]]) -> dict[str, Any]:
+        if init_msgs is not None:
+            w_prompt = (
+                f"You are now forked subagent `{sid}` (Role: {role}) working in your own isolated git clone at `/workspace`.\n"
+                f"Do NOT attempt to spawn subagents; implement and verify directly using standard file/shell tools.\n"
+                f"=== YOUR ASSIGNED SUBTASK ===\n{sub_task}\n\n"
+                f"Test with `python3 eval_public.py`, commit cleanly, and return a concise technical report with files modified and exact public scores."
+            )
+        else:
+            w_prompt = (
+                f"You are subagent `{sid}` (Role: {role}) spawned by the lead orchestrator.\n"
+                f"Your isolated copy of the git repo is at `/workspace`.\n"
+                f"=== ORIGINAL BENCHMARK ===\n{task.description}\n\n"
+                f"=== YOUR ASSIGNED SUBTASK ===\n{sub_task}\n\n"
+                f"Implement, test with `python3 eval_public.py`, commit your changes cleanly, and return a concise "
+                f"technical report including files modified and exact public scores achieved."
+            )
+        r = run_agent_session(
+            client=client,
+            tracker=tracker,
+            jail=sj,
+            model=w_model,
+            reasoning_effort=w_eff,
+            user_prompt=w_prompt,
+            agent_id=sid,
+            stop_event=stop_ev,
+            initial_messages=init_msgs,
+            messages_out=msg_store if reactive_control else None,
+        )
+        ev = sj.exec("python3 eval_public.py", timeout_s=45.0)
+        r["eval_public"] = ev.stdout[:1200] if ev.returncode == 0 else ev.combined_output[:800]
+        return r
 
     def spawn_handler(args: dict[str, Any]) -> str:
         role = str(args["role"])
@@ -423,37 +475,46 @@ def run_subagents(
             root_jail.snapshot_commit(f"pre-spawn {sid}")
             sj = root_jail.clone_to(sub_root / sid, branch=sid)
             sub_jails[sid] = sj
-            sub_meta[sid] = {"role": role, "task": sub_task, "model": w_model, "effort": w_eff}
+            stop_ev = threading.Event()
+            sub_stops[sid] = stop_ev
+            msg_store: list[dict[str, Any]] = []
+            sub_msgs[sid] = msg_store
+            fork_snap = copy.deepcopy(orch_msgs_snap) if (fork_context and orch_msgs_snap) else None
+            sub_meta[sid] = {"role": role, "task": sub_task, "model": w_model, "effort": w_eff, "forked": fork_snap is not None}
 
-        def _worker() -> dict[str, Any]:
-            w_prompt = (
-                f"You are subagent `{sid}` (Role: {role}) spawned by the lead orchestrator.\n"
-                f"Your isolated copy of the git repo is at `/workspace`.\n"
-                f"=== ORIGINAL BENCHMARK ===\n{task.description}\n\n"
-                f"=== YOUR ASSIGNED SUBTASK ===\n{sub_task}\n\n"
-                f"Implement, test with `python3 eval_public.py`, commit your changes cleanly, and return a concise "
-                f"technical report including files modified and exact public scores achieved."
-            )
-            r = run_agent_session(
-                client=client,
-                tracker=tracker,
-                jail=sj,
-                model=w_model,
-                reasoning_effort=w_eff,
-                user_prompt=w_prompt,
-                agent_id=sid,
-            )
-            ev = sj.exec("python3 eval_public.py", timeout_s=45.0)
-            r["eval_public"] = ev.stdout[:1200] if ev.returncode == 0 else ev.combined_output[:800]
-            return r
-
-        fut = pool.submit(_worker)
+        fut = pool.submit(_run_worker, sid, role, sub_task, w_model, sj, fork_snap, stop_ev, msg_store)
         with sub_lock:
             sub_futures[sid] = fut
         return f"Spawned subagent `{sid}` (role={role}) in parallel. You may spawn more or call wait_subagents."
 
     def wait_handler(args: dict[str, Any]) -> str:
         ids = args.get("subagent_ids") or list(sub_futures.keys())
+        mode = str(args.get("mode") or ("any" if reactive_control else "all")).lower()
+        if reactive_control and mode == "any":
+            valid = [(sid, sub_futures[sid]) for sid in ids if sid in sub_futures]
+            if not valid:
+                return "(no subagents)"
+            done_sids = [sid for sid, fut in valid if fut.done()]
+            if not done_sids:
+                pending_futs = [fut for _, fut in valid]
+                concurrent.futures.wait(pending_futs, return_when=concurrent.futures.FIRST_COMPLETED)
+                done_sids = [sid for sid, fut in valid if fut.done()]
+            still_running = [sid for sid, fut in valid if not fut.done()]
+            out_lines = []
+            for sid in done_sids:
+                r = sub_futures[sid].result()
+                out_lines.append(
+                    f"=== {sid} ({sub_meta[sid]['role']}) | DONE | turns={r['turns']} stop={r['stop_reason']} ===\n"
+                    f"Report: {r['final_text'][:1200]}\n"
+                    f"eval_public: {r.get('eval_public', '')[:600]}"
+                )
+            if still_running:
+                out_lines.append(
+                    f"STILL RUNNING: {still_running} (you may adopt/inspect finished work, call stop_subagent to cancel stragglers, "
+                    f"message_subagent to iterate with a finished worker, or wait_subagents again)."
+                )
+            return "\n\n".join(out_lines)
+
         out_lines = []
         for sid in ids:
             fut = sub_futures.get(sid)
@@ -467,6 +528,58 @@ def run_subagents(
                 f"eval_public: {r.get('eval_public', '')[:600]}"
             )
         return "\n\n".join(out_lines) if out_lines else "(no subagents)"
+
+    def stop_sub_handler(args: dict[str, Any]) -> str:
+        sid = str(args["subagent_id"])
+        ev = sub_stops.get(sid)
+        if not ev:
+            return f"ERROR: unknown subagent {sid}"
+        ev.set()
+        return f"Signaled stop for `{sid}` (will exit cleanly at next turn boundary)."
+
+    def message_sub_handler(args: dict[str, Any]) -> str:
+        sid = str(args["subagent_id"])
+        msg = str(args["message"])
+        with sub_lock:
+            fut = sub_futures.get(sid)
+            sj = sub_jails.get(sid)
+            meta = sub_meta.get(sid)
+            if not fut or not sj or not meta:
+                return f"ERROR: unknown subagent {sid}"
+            if not fut.done():
+                return f"ERROR: subagent `{sid}` is still running. Wait for it or stop_subagent first."
+            saved = copy.deepcopy(sub_msgs.get(sid) or [])
+            if not saved:
+                return f"ERROR: no saved transcript for `{sid}`."
+            active = sum(1 for f in sub_futures.values() if not f.done())
+            if active >= max_workers:
+                return f"ERROR: {active} subagents already running (max_workers={max_workers})."
+            new_ev = threading.Event()
+            sub_stops[sid] = new_ev
+            msg_store = sub_msgs[sid]
+            meta["resumes"] = meta.get("resumes", 0) + 1
+
+        def _resume() -> dict[str, Any]:
+            r = run_agent_session(
+                client=client,
+                tracker=tracker,
+                jail=sj,
+                model=meta["model"],
+                reasoning_effort=w_eff,
+                user_prompt=msg,
+                agent_id=sid,
+                stop_event=new_ev,
+                initial_messages=saved,
+                messages_out=msg_store,
+            )
+            ev = sj.exec("python3 eval_public.py", timeout_s=45.0)
+            r["eval_public"] = ev.stdout[:1200] if ev.returncode == 0 else ev.combined_output[:800]
+            return r
+
+        new_fut = pool.submit(_resume)
+        with sub_lock:
+            sub_futures[sid] = new_fut
+        return f"Resumed `{sid}` with follow-up message in its existing workspace. Call wait_subagents when ready."
 
     def adopt_handler(args: dict[str, Any]) -> str:
         sid = str(args["subagent_id"])
@@ -528,11 +641,18 @@ def run_subagents(
                 "type": "function",
                 "function": {
                     "name": "wait_subagents",
-                    "description": "Wait for spawned subagents to finish and receive their reports and eval_public results.",
+                    "description": (
+                        "Wait for spawned subagents to finish and receive their reports and eval_public results."
+                        + (" Defaults to mode='any' (wakes as soon as any worker finishes so you don't stall on stragglers)." if reactive_control else "")
+                    ),
                     "parameters": {
                         "type": "object",
                         "properties": {
                             "subagent_ids": {"type": "array", "items": {"type": "string"}},
+                            **(
+                                {"mode": {"type": "string", "enum": ["any", "all"], "description": "'any' returns as soon as >=1 finishes (default); 'all' waits for every listed worker."}}
+                                if reactive_control else {}
+                            ),
                         },
                     },
                 },
@@ -577,11 +697,58 @@ def run_subagents(
         ),
     ]
 
+    if reactive_control:
+        extra_tools.extend([
+            (
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "stop_subagent",
+                        "description": "Cancel a slow or redundant running subagent mid-flight so you don't waste time/cost on stragglers.",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {"subagent_id": {"type": "string"}},
+                            "required": ["subagent_id"],
+                        },
+                    },
+                },
+                stop_sub_handler,
+            ),
+            (
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "message_subagent",
+                        "description": "Resume a finished subagent from its saved conversation transcript with a targeted follow-up or fix request.",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "subagent_id": {"type": "string"},
+                                "message": {"type": "string"},
+                            },
+                            "required": ["subagent_id", "message"],
+                        },
+                    },
+                },
+                message_sub_handler,
+            ),
+        ])
+
+    extra_guidance = (
+        " Your subagents are FORKED with your full conversation history so far (they inherit everything you have read and analyzed)."
+        if fork_context
+        else (
+            " `wait_subagents` wakes up as soon as ANY worker finishes (mode='any'), so you can immediately integrate strong work, "
+            "`stop_subagent` slow stragglers, or `message_subagent` a finished worker to refine its solution without starting from scratch."
+            if reactive_control
+            else ""
+        )
+    )
     orch_prompt = (
         f"{task.prompt()}\n\n"
         f"You are the LEAD ORCHESTRATOR and may delegate parallel workstreams to up to {max_workers} concurrent helper "
         f"subagents using `spawn_subagent`, inspect/compare their results with `wait_subagents` and `read_subagent_file`, "
-        f"and integrate the best modules/approaches with `adopt_subagent_files`. "
+        f"and integrate the best modules/approaches with `adopt_subagent_files`.{extra_guidance} "
         f"If delegating parallel hypotheses or separable subsystems can raise quality or save time, use your subagents wisely!"
     )
 
@@ -595,8 +762,11 @@ def run_subagents(
             user_prompt=orch_prompt,
             agent_id="orchestrator",
             extra_tools=extra_tools,
+            before_turn_hook=_capture_orch_context if fork_context else None,
         )
     finally:
+        for ev in list(sub_stops.values()):
+            ev.set()
         pool.shutdown(wait=True)
 
     return tracker.save_summary(

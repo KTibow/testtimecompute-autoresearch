@@ -266,6 +266,8 @@ def run_agent_session(
     continue_message: str = "Continue.",
     grade_each_mutation: bool = True,
     stop_event: threading.Event | None = None,
+    initial_messages: list[dict[str, Any]] | None = None,
+    messages_out: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Run a single agent conversation naturally until it stops calling tools (NO turn caps!)."""
     dispatcher = ToolDispatcher(jail)
@@ -273,10 +275,15 @@ def run_agent_session(
         dispatcher.register(schema, fn)
 
     session_id = new_session_id()
-    messages: list[dict[str, Any]] = [
-        {"role": "system", "content": system_prompt},
-        {"role": "user", "content": user_prompt},
-    ]
+    if initial_messages is not None:
+        messages: list[dict[str, Any]] = [dict(m) for m in initial_messages]
+        if user_prompt:
+            messages.append({"role": "user", "content": user_prompt})
+    else:
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ]
 
     turn = 0
     nudges_used = 0
@@ -397,6 +404,9 @@ def run_agent_session(
 
     # Ensure final workspace state is graded & committed
     tracker.checkpoint_and_grade(agent_id, jail, "session_end", force=True)
+    if messages_out is not None:
+        messages_out.clear()
+        messages_out.extend(messages)
     return {
         "agent_id": agent_id,
         "turns": turn,

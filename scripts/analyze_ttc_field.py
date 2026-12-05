@@ -51,7 +51,7 @@ def parse_coords(r: dict[str, Any]) -> dict[str, Any] | None:
             break
 
     # Skip special one-off ablations from the clean core tensor (tracked separately)
-    if any(k in base for k in ("witness", "elo_", "rebase", "hetero", "_het_")):
+    if any(k in base for k in ("witness", "elo_", "rebase", "hetero", "_het_", "subagents_fork", "subagents_race")):
         return None
 
     E = eff

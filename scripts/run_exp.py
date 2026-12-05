@@ -69,7 +69,7 @@ def dispatch_method(
         return run_elo_upfront(client, task, model, run_dir, run_id, effort=effort, preset=param)
     if kind == "elo_tool":
         return run_elo_tool(client, task, model, run_dir, run_id, effort=effort, default_preset=param)
-    if kind == "subagents":
+    if kind in ("subagents", "subagents_fork", "subagents_race"):
         return run_subagents(
             client,
             task,
@@ -80,6 +80,8 @@ def dispatch_method(
             max_workers=int(param),
             worker_model=worker_model,
             worker_effort=worker_effort,
+            fork_context=(kind == "subagents_fork"),
+            reactive_control=(kind == "subagents_race"),
         )
     if kind.startswith("swarm_"):
         arch = kind[len("swarm_"):]
