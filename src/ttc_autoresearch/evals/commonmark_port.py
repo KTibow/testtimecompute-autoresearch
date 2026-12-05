@@ -114,13 +114,20 @@ class _Norm(HTMLParser):
 
 
 def normalize_html(s):
+    import re as _re
     p = _Norm()
     try:
         p.feed(s)
+        # HTMLParser buffers an incomplete trailing tag (e.g. "<div id=\"foo\"\n*hi*\n") and drops it on close();
+        # keep that text verbatim (whitespace-collapsed) so such outputs cannot all normalise to "".
+        leftover = p.rawdata
+        n_before = len(p.out)
         p.close()
+        tail = "".join(p.out[n_before:])
     except Exception:
         return s.strip()
-    return "".join(p.out).strip()
+    out = "".join(p.out[:n_before]) + (tail if tail.strip() else _re.sub(r"\s+", " ", leftover))
+    return out.strip()
 '''
 
 RUNNER_PY = r'''

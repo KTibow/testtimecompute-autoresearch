@@ -73,5 +73,9 @@ def test_grader_files_hold_no_expected_outputs(tmp_path, task):
         "            pass\n"
         "    return ''\n"))
     ev = task.grade(j)
-    n_empty = sum(1 for e in task.hidden if not e["html"].strip())  # returning "" is genuinely right for these
+    from ttc_autoresearch.evals.commonmark_port import NORMALIZE_PY
+
+    ns: dict = {}
+    exec(NORMALIZE_PY, ns)
+    n_empty = sum(1 for e in task.hidden if ns["normalize_html"](e["html"]) == "")  # "" is genuinely right here
     assert ev.hidden_score <= 100.0 * n_empty / len(task.hidden) + 1e-9, ev.summary
