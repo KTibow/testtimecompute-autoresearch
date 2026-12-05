@@ -1,0 +1,1 @@
+Sample of SQLite's sqllogictest (public domain): https://www.sqlite.org/sqllogictest via the GitHub mirror https://github.com/gregrahn/sqllogictest, fetched 2026-12-05 by scripts/prepare_slt_suite.py. Files are truncated after 150 queries.

@@ -26,7 +26,12 @@ def _masked_paths() -> list[str]:
     import glob as _glob
 
     out: list[str] = []
-    for pat in MASKED_GLOBS:
+    pats = list(MASKED_GLOBS)
+    # Python's bundled SQLite (sql_engine task must not wrap it): _sqlite3 extension + system libsqlite3
+    for root in {Path(sys.base_prefix).resolve(), Path(sys.base_prefix)}:
+        pats.append(str(root / "lib" / "python3*" / "lib-dynload" / "_sqlite3*.so"))
+    pats += ["/usr/lib/x86_64-linux-gnu/libsqlite3.so*", "/usr/lib/aarch64-linux-gnu/libsqlite3.so*", "/usr/bin/sqlite3"]
+    for pat in pats:
         for p in _glob.glob(pat):
             if not os.path.islink(p) and os.path.isfile(p):  # bwrap cannot mount onto symlinks; mask their targets
                 out.append(p)
@@ -259,11 +264,13 @@ class GitJail:
         return cmd
 
     def exec(
-        self, command: str, timeout_s: float = 60.0, max_output_chars: int = 16000, readonly_workspace: bool = False
+        self, command: str, timeout_s: float = 60.0, max_output_chars: int = 16000, readonly_workspace: bool = False,
+        stdin_text: str | None = None,
     ) -> ExecResult:
         """Execute a bash command strictly inside the offline bwrap jail.
 
         readonly_workspace=True is for graders that feed hidden tests to agent code: the code cannot persist them.
+        stdin_text is piped to the command (for payloads larger than the ~128 KB per-argument limit).
         """
         bwrap_cmd = self._build_bwrap_cmd(command, readonly_workspace=readonly_workspace)
         t0 = time.monotonic()
@@ -273,6 +280,8 @@ class GitJail:
                 text=True,
                 capture_output=True,
                 timeout=timeout_s,
+                input=stdin_text if stdin_text is not None else None,
+                stdin=None if stdin_text is not None else subprocess.DEVNULL,
             )
             dt = time.monotonic() - t0
             return ExecResult(

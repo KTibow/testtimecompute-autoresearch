@@ -11,6 +11,7 @@ from ttc_autoresearch.evals.reverse_engineer import ReverseEngineerTask
 from ttc_autoresearch.evals.reverse_engineer_v2 import ReverseEngineerV2CompleteTask, ReverseEngineerV2Task
 from ttc_autoresearch.evals.reverse_engineer_v3 import ReverseEngineerV3Task
 from ttc_autoresearch.evals.spectral_compress import SpectralCompressTask
+from ttc_autoresearch.evals.sql_engine import SqlEngineTask
 from ttc_autoresearch.evals.superopt import SuperoptTask
 from ttc_autoresearch.evals.superopt_v2 import SuperoptV2Task
 from ttc_autoresearch.evals.superopt_v3 import SuperoptV3Task
@@ -30,6 +31,7 @@ TASKS: dict[str, ResearchTask] = {
     "superopt_v3": SuperoptV3Task(),
     "jq_port": JqPortTask(),
     "commonmark_port": CommonMarkPortTask(),
+    "sql_engine": SqlEngineTask(),
 }
 
 

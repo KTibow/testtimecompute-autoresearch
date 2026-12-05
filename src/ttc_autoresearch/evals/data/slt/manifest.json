@@ -1,0 +1,401 @@
+[
+ {
+  "name": "evidence__in1",
+  "category": "evidence",
+  "source": "test/evidence/in1.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "evidence__in2",
+  "category": "evidence",
+  "source": "test/evidence/in2.test",
+  "queries": 45,
+  "split": "hidden"
+ },
+ {
+  "name": "evidence__slt_lang_aggfunc",
+  "category": "evidence",
+  "source": "test/evidence/slt_lang_aggfunc.test",
+  "queries": 67,
+  "split": "public"
+ },
+ {
+  "name": "evidence__slt_lang_createtrigger",
+  "category": "evidence",
+  "source": "test/evidence/slt_lang_createtrigger.test",
+  "queries": 0,
+  "split": "hidden"
+ },
+ {
+  "name": "evidence__slt_lang_createview",
+  "category": "evidence",
+  "source": "test/evidence/slt_lang_createview.test",
+  "queries": 2,
+  "split": "public"
+ },
+ {
+  "name": "evidence__slt_lang_dropindex",
+  "category": "evidence",
+  "source": "test/evidence/slt_lang_dropindex.test",
+  "queries": 0,
+  "split": "hidden"
+ },
+ {
+  "name": "evidence__slt_lang_droptable",
+  "category": "evidence",
+  "source": "test/evidence/slt_lang_droptable.test",
+  "queries": 0,
+  "split": "public"
+ },
+ {
+  "name": "evidence__slt_lang_droptrigger",
+  "category": "evidence",
+  "source": "test/evidence/slt_lang_droptrigger.test",
+  "queries": 0,
+  "split": "hidden"
+ },
+ {
+  "name": "evidence__slt_lang_dropview",
+  "category": "evidence",
+  "source": "test/evidence/slt_lang_dropview.test",
+  "queries": 2,
+  "split": "public"
+ },
+ {
+  "name": "evidence__slt_lang_reindex",
+  "category": "evidence",
+  "source": "test/evidence/slt_lang_reindex.test",
+  "queries": 0,
+  "split": "hidden"
+ },
+ {
+  "name": "evidence__slt_lang_replace",
+  "category": "evidence",
+  "source": "test/evidence/slt_lang_replace.test",
+  "queries": 6,
+  "split": "public"
+ },
+ {
+  "name": "evidence__slt_lang_update",
+  "category": "evidence",
+  "source": "test/evidence/slt_lang_update.test",
+  "queries": 9,
+  "split": "hidden"
+ },
+ {
+  "name": "select__select1",
+  "category": "select",
+  "source": "test/select1.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "select__select2",
+  "category": "select",
+  "source": "test/select2.test",
+  "queries": 150,
+  "split": "hidden"
+ },
+ {
+  "name": "select__select3",
+  "category": "select",
+  "source": "test/select3.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "select__select4",
+  "category": "select",
+  "source": "test/select4.test",
+  "queries": 150,
+  "split": "hidden"
+ },
+ {
+  "name": "select__select5",
+  "category": "select",
+  "source": "test/select5.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "random_expr__slt_good_17",
+  "category": "random_expr",
+  "source": "test/random/expr/slt_good_17.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "random_expr__slt_good_29",
+  "category": "random_expr",
+  "source": "test/random/expr/slt_good_29.test",
+  "queries": 150,
+  "split": "hidden"
+ },
+ {
+  "name": "random_expr__slt_good_3",
+  "category": "random_expr",
+  "source": "test/random/expr/slt_good_3.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "random_expr__slt_good_39",
+  "category": "random_expr",
+  "source": "test/random/expr/slt_good_39.test",
+  "queries": 150,
+  "split": "hidden"
+ },
+ {
+  "name": "random_expr__slt_good_82",
+  "category": "random_expr",
+  "source": "test/random/expr/slt_good_82.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "random_expr__slt_good_95",
+  "category": "random_expr",
+  "source": "test/random/expr/slt_good_95.test",
+  "queries": 150,
+  "split": "hidden"
+ },
+ {
+  "name": "random_aggregates__slt_good_108",
+  "category": "random_aggregates",
+  "source": "test/random/aggregates/slt_good_108.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "random_aggregates__slt_good_12",
+  "category": "random_aggregates",
+  "source": "test/random/aggregates/slt_good_12.test",
+  "queries": 150,
+  "split": "hidden"
+ },
+ {
+  "name": "random_aggregates__slt_good_25",
+  "category": "random_aggregates",
+  "source": "test/random/aggregates/slt_good_25.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "random_aggregates__slt_good_46",
+  "category": "random_aggregates",
+  "source": "test/random/aggregates/slt_good_46.test",
+  "queries": 150,
+  "split": "hidden"
+ },
+ {
+  "name": "random_aggregates__slt_good_57",
+  "category": "random_aggregates",
+  "source": "test/random/aggregates/slt_good_57.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "random_aggregates__slt_good_7",
+  "category": "random_aggregates",
+  "source": "test/random/aggregates/slt_good_7.test",
+  "queries": 150,
+  "split": "hidden"
+ },
+ {
+  "name": "random_select__slt_good_108",
+  "category": "random_select",
+  "source": "test/random/select/slt_good_108.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "random_select__slt_good_34",
+  "category": "random_select",
+  "source": "test/random/select/slt_good_34.test",
+  "queries": 150,
+  "split": "hidden"
+ },
+ {
+  "name": "random_select__slt_good_4",
+  "category": "random_select",
+  "source": "test/random/select/slt_good_4.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "random_select__slt_good_5",
+  "category": "random_select",
+  "source": "test/random/select/slt_good_5.test",
+  "queries": 150,
+  "split": "hidden"
+ },
+ {
+  "name": "random_select__slt_good_53",
+  "category": "random_select",
+  "source": "test/random/select/slt_good_53.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "random_select__slt_good_96",
+  "category": "random_select",
+  "source": "test/random/select/slt_good_96.test",
+  "queries": 150,
+  "split": "hidden"
+ },
+ {
+  "name": "random_groupby__slt_good_0",
+  "category": "random_groupby",
+  "source": "test/random/groupby/slt_good_0.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "random_groupby__slt_good_13",
+  "category": "random_groupby",
+  "source": "test/random/groupby/slt_good_13.test",
+  "queries": 150,
+  "split": "hidden"
+ },
+ {
+  "name": "random_groupby__slt_good_4",
+  "category": "random_groupby",
+  "source": "test/random/groupby/slt_good_4.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "random_groupby__slt_good_5",
+  "category": "random_groupby",
+  "source": "test/random/groupby/slt_good_5.test",
+  "queries": 150,
+  "split": "hidden"
+ },
+ {
+  "name": "random_groupby__slt_good_7",
+  "category": "random_groupby",
+  "source": "test/random/groupby/slt_good_7.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "random_groupby__slt_good_8",
+  "category": "random_groupby",
+  "source": "test/random/groupby/slt_good_8.test",
+  "queries": 150,
+  "split": "hidden"
+ },
+ {
+  "name": "index_between__slt_good_4",
+  "category": "index_between",
+  "source": "test/index/between/10/slt_good_4.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "index_between__slt_good_5",
+  "category": "index_between",
+  "source": "test/index/between/10/slt_good_5.test",
+  "queries": 150,
+  "split": "hidden"
+ },
+ {
+  "name": "index_commute__slt_good_22",
+  "category": "index_commute",
+  "source": "test/index/commute/10/slt_good_22.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "index_commute__slt_good_4",
+  "category": "index_commute",
+  "source": "test/index/commute/10/slt_good_4.test",
+  "queries": 150,
+  "split": "hidden"
+ },
+ {
+  "name": "index_delete__slt_good_0",
+  "category": "index_delete",
+  "source": "test/index/delete/10/slt_good_0.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "index_delete__slt_good_5",
+  "category": "index_delete",
+  "source": "test/index/delete/10/slt_good_5.test",
+  "queries": 150,
+  "split": "hidden"
+ },
+ {
+  "name": "index_in__slt_good_2",
+  "category": "index_in",
+  "source": "test/index/in/10/slt_good_2.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "index_in__slt_good_3",
+  "category": "index_in",
+  "source": "test/index/in/10/slt_good_3.test",
+  "queries": 150,
+  "split": "hidden"
+ },
+ {
+  "name": "index_orderby__slt_good_1",
+  "category": "index_orderby",
+  "source": "test/index/orderby/10/slt_good_1.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "index_orderby__slt_good_20",
+  "category": "index_orderby",
+  "source": "test/index/orderby/10/slt_good_20.test",
+  "queries": 150,
+  "split": "hidden"
+ },
+ {
+  "name": "index_orderby_nosort__slt_good_16",
+  "category": "index_orderby_nosort",
+  "source": "test/index/orderby_nosort/10/slt_good_16.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "index_orderby_nosort__slt_good_2",
+  "category": "index_orderby_nosort",
+  "source": "test/index/orderby_nosort/10/slt_good_2.test",
+  "queries": 150,
+  "split": "hidden"
+ },
+ {
+  "name": "index_random__slt_good_1",
+  "category": "index_random",
+  "source": "test/index/random/10/slt_good_1.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "index_random__slt_good_3",
+  "category": "index_random",
+  "source": "test/index/random/10/slt_good_3.test",
+  "queries": 150,
+  "split": "hidden"
+ },
+ {
+  "name": "index_view__slt_good_1",
+  "category": "index_view",
+  "source": "test/index/view/10/slt_good_1.test",
+  "queries": 150,
+  "split": "public"
+ },
+ {
+  "name": "index_view__slt_good_6",
+  "category": "index_view",
+  "source": "test/index/view/10/slt_good_6.test",
+  "queries": 150,
+  "split": "hidden"
+ }
+]

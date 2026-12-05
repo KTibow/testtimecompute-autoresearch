@@ -505,6 +505,8 @@ class InferHubClient:
         hdrs: dict[str, str],
         payload: dict[str, Any],
         read_idle_timeout_s: float = 75.0,
+        max_no_data_s: float = 600.0,
+        max_total_s: float = 1800.0,
     ) -> tuple[int, Any, float]:
         """Execute one streaming SSE chat completion; detects hung upstreams quickly while allowing long CoTs."""
         t0 = time.monotonic()
@@ -524,13 +526,21 @@ class InferHubClient:
                 model_returned: str | None = None
                 usage_raw: dict[str, Any] = {}
 
+                last_data_t = time.monotonic()
                 for raw_line in r.iter_lines():
+                    now = time.monotonic()
+                    # Heartbeats reset httpx's read-idle timer, so a stalled upstream behind a live proxy would
+                    # otherwise hang forever: cap time without real data and total time per call (chat() retries).
+                    if now - last_data_t > max_no_data_s or now - t0 > max_total_s:
+                        raise httpx.ReadTimeout(
+                            f"stream stalled ({now - last_data_t:.0f}s without data, {now - t0:.0f}s total) on {model}")
                     if not raw_line:
                         continue
                     line = raw_line.strip()
                     if line.startswith(":"):
                         # InferHub ': heartbeat' comment while waiting in sticky queue
                         continue
+                    last_data_t = now
                     if not line.startswith("data:"):
                         continue
                     data_str = line[5:].strip()
