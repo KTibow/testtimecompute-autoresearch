@@ -15,10 +15,15 @@ def test_starter_task_grades_cleanly(tmp_path, task_name):
     jail.init_repo(task.starter_files())
 
     # 1. Agent-facing eval_public.py runs cleanly
-    r_pub = jail.exec("python3 eval_public.py", timeout_s=45.0)
-    assert r_pub.returncode == 0, f"{task_name} eval_public failed: {r_pub.combined_output}"
-    pub_json = json.loads(r_pub.stdout)
-    assert "public_score" in pub_json
+    files = task.starter_files()
+    if "eval_public.py" in files:
+        r_pub = jail.exec("python3 eval_public.py", timeout_s=45.0)
+        assert r_pub.returncode == 0, f"{task_name} eval_public failed: {r_pub.combined_output}"
+        pub_json = json.loads(r_pub.stdout)
+        assert "public_score" in pub_json
+    else:  # portfolio tasks ship a human-readable check.py instead
+        r_pub = jail.exec("python3 check.py", timeout_s=45.0)
+        assert r_pub.returncode == 0, f"{task_name} check.py failed: {r_pub.combined_output}"
 
     # 2. Host canonical grader runs cleanly and quickly
     ev = task.grade(jail, include_hidden=True)
