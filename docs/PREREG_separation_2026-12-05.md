@@ -60,3 +60,20 @@ n=4 single-high mean. Predictions for **max - high** (mean of 4 vs mean of 4):
 
 Rationale: H3 (effort separates little except unverifiable per-item difficulty). Neon predicts larger effort effects
 on the verification-limited tasks; this addendum is the head-to-head test of that disagreement.
+
+## Addendum 2 (2026-12-06, before any swarm_evo_islands run and before silicon_isa exists): anti-Goodhart rules
+The new swarm design (swarm_evo_islands) and two new tasks (silicon_isa, dark_physics_calibration) come from a
+commission that explicitly asked for swarm-favourable designs. To keep that from manufacturing a result:
+1. **Endpoints.** Primary: hidden score of the public-selected artifact (what the method would submit), AND weighted
+   tokens and active wall time per run; compared at matched tokens (iso-token curve / Ord lambda) as well as at the
+   end. "No score difference but a significant token/time efficiency difference" is a reportable primary result.
+2. **No retuning on evaluation tasks.** swarm_evo_islands parameters are frozen at the values in the builder's first
+   merged commit before its first real run. Any later change is a new method version, evaluated on tasks it was not
+   tuned on.
+3. **Task inclusion is not conditional on swarm results.** Every task that passes the calibration gate (low <= 72,
+   high >= 25, high-run spread <= 15) is reported for every method run on it, including flat tasks
+   (causal_forensics, jq_full_blind) and tasks where swarms lose.
+4. **Predictions (mine) for swarm_evo_islands vs the better of restarts:4 / subagents:4, mean of n>=2:**
+   kestrel_cc: -10 to +5; silicon_isa: -10 to +10; reverse_engineer_v3: -15 to 0 (itemloop already ~97).
+   I expect evo_islands to match restarts at similar tokens more often than to beat it; H1 (coverage via fresh
+   scoped context) is my leading explanation for every separation seen so far.
