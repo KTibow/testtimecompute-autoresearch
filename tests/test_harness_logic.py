@@ -159,3 +159,60 @@ def test_subagents_heterogeneous_worker_pool(tmp_path, monkeypatch):
     assert by_id["sub_1_w1"] == ("m/alpha", "low")
     assert by_id["sub_2_w2"] == ("m/beta", "low")
 
+
+
+def test_itemloop_scopes_each_item_and_reverts_regressions(tmp_path, monkeypatch):
+    from ttc_autoresearch.evals import EvalResult, ResearchTask
+    import ttc_autoresearch.harness.methods as methods_mod
+
+    class ItemTask(ResearchTask):
+        name = "dummy_items"
+        decomposability = "test"
+        description = "dummy task with items"
+
+        def starter_files(self):
+            return {
+                "a.txt": "0", "b.txt": "0", "c.txt": "0",
+                "eval_public.py": (
+                    "import json; v=sum(float(open(f).read()) for f in ('a.txt','b.txt','c.txt')); "
+                    "print(json.dumps({'public_score': v}))\n"
+                ),
+            }
+
+        def work_items(self):
+            return [("a", "item a.txt"), ("b", "item b.txt"), ("c", "item c.txt")]
+
+        def prompt(self):
+            return "Raise every item."
+
+        def grade(self, jail, include_hidden=True):
+            v = sum(float(jail.read_file(f)) for f in ("a.txt", "b.txt", "c.txt"))
+            return EvalResult(task_name=self.name, public_score=v, hidden_score=v, valid=True, summary=f"v={v}")
+
+    seen = []
+
+    def fake_session(client, tracker, jail, model, reasoning_effort, user_prompt, agent_id, **kw):
+        seen.append((agent_id, user_prompt))
+        if agent_id == "i1":
+            jail.write_file("a.txt", "10")
+        elif agent_id == "i2":  # regresses a.txt while doing b: must be reverted
+            jail.write_file("a.txt", "0")
+            jail.write_file("b.txt", "5")
+        else:
+            jail.write_file("c.txt", "7")
+        jail.snapshot_commit(agent_id)
+        return {"stop_reason": "natural", "turns": 1, "final_text": "done"}
+
+    monkeypatch.setattr(methods_mod, "run_agent_session", fake_session)
+    summary = methods_mod.run_itemloop(None, ItemTask(), "test/model", tmp_path / "run", "dummy_itemloop", n_shards=0)
+    assert summary["method"] == "itemloop_all"
+    assert [a for a, _ in seen] == ["i1", "i2", "i3"]
+    assert "- item a.txt" in seen[0][1] and "item b.txt" not in seen[0][1]
+    assert "- item c.txt" in seen[2][1]
+    ws = tmp_path / "run" / "workspace"
+    assert (ws / "a.txt").read_text() == "10" and (ws / "b.txt").read_text() == "0" and (ws / "c.txt").read_text() == "7"
+
+    seen.clear()
+    s2 = methods_mod.run_itemloop(None, ItemTask(), "test/model", tmp_path / "run2", "dummy_itemloop2", n_shards=2)
+    assert s2["method"] == "itemloop_2" and len(seen) == 2
+    assert "- item a.txt" in seen[0][1] and "- item c.txt" in seen[0][1] and "- item b.txt" in seen[1][1]

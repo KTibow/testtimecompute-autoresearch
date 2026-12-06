@@ -245,6 +245,97 @@ def run_restarts(
 
 
 # ---------------------------------------------------------------------------
+# 3b. Scripted per-item loop (no orchestrator model) -- control for subagents
+# ---------------------------------------------------------------------------
+def _public_score(jail: GitJail, task: ResearchTask) -> float:
+    ev = jail.exec("python3 eval_public.py", timeout_s=45.0)
+    if ev.returncode == 0:
+        try:
+            return float(json.loads(ev.stdout).get("public_score", -1.0))
+        except Exception:
+            pass
+    try:
+        g = task.grade(jail, include_hidden=False)
+        if g.valid:
+            return float(g.public_score)
+    except Exception:
+        pass
+    return -1.0
+
+
+def run_itemloop(
+    client: InferHubClient,
+    task: ResearchTask,
+    model: str,
+    run_dir: Path,
+    run_id: str,
+    *,
+    effort: str = "high",
+    n_shards: int = 0,
+    revert_on_regression: bool = True,
+) -> dict[str, Any]:
+    """A plain for-loop over the task's work items: one fresh, item-scoped session per shard, run sequentially in the
+    shared workspace. No model plans, delegates or merges. n_shards=0 means one session per item.
+
+    Why (Neon's critique, 2026-12-05): subagents:4 beating single-high could come from orchestration, or merely from
+    fresh scoped contexts plus persistence. This control has the second without the first.
+    """
+    items_fn = getattr(task, "work_items", None)
+    if not callable(items_fn):
+        raise ValueError(f"task {task.name!r} defines no work_items(); itemloop needs a fixed item list")
+    items: list[tuple[str, str]] = list(items_fn())
+    k = len(items) if n_shards <= 0 else min(n_shards, len(items))
+    shards = [items[i::k] for i in range(k)]
+    method_name = "itemloop_all" if n_shards <= 0 else f"itemloop_{n_shards}"
+    config = {"effort": effort, "n_shards": k, "n_items": len(items), "revert_on_regression": revert_on_regression}
+    tracker = RunTracker(run_id, task, model, method_name, config, run_dir)
+    jail = _init_workspace(run_dir, task)
+    init_pt = tracker.checkpoint_and_grade("i1", jail, "init", force=True)
+    best_pub = init_pt.public_score if init_pt else 0.0
+    best_sha = jail.head_commit()
+
+    sessions, boundaries = [], []
+    last_stop = "natural"
+    for s, shard in enumerate(shards, start=1):
+        aid = f"i{s}"
+        scope = "\n".join(f"- {focus}" for _, focus in shard)
+        prompt = (
+            f"{task.prompt()}\n\n"
+            f"SCOPE: you are step {s} of {k} in a scripted loop over this task's items. Work ONLY on these items:\n"
+            f"{scope}\n"
+            "Other items are handled by other steps of the loop; do not edit their files. Earlier steps may already "
+            "have changed `/workspace` (see `git log --oneline`). Get your items as right as you can, verify with the "
+            "tools above, commit, and stop with a short summary."
+        )
+        res = run_agent_session(
+            client=client, tracker=tracker, jail=jail, model=model, reasoning_effort=effort,
+            user_prompt=prompt, agent_id=aid,
+        )
+        sessions.append(res)
+        last_stop = res["stop_reason"]
+        if "spend_limit" in last_stop:
+            break
+        cur_pub = _public_score(jail, task)
+        kept = cur_pub >= best_pub
+        if kept:
+            best_pub, best_sha = cur_pub, jail.head_commit()
+        elif revert_on_regression and best_sha:
+            jail._host_git("checkout", best_sha, "--", ".", check=False)
+            jail.snapshot_commit(f"revert({aid}): restore best public score {best_pub:.2f}")
+        pt = tracker.checkpoint_and_grade(aid, jail, f"item_step_{s}_boundary", force=True)
+        u = tracker.usage.to_dict()
+        boundaries.append({
+            "step": s, "items": [i for i, _ in shard], "kept": kept, "step_public_score": round(cur_pub, 4),
+            "hidden_score": round(pt.hidden_score, 4) if pt else round(max(0.0, tracker.best_hidden), 4),
+            "best_hidden_so_far": round(max(0.0, tracker.best_hidden), 4),
+            "cumulative_weighted_tokens": int(u.get("weighted_tokens") or 0),
+            "cumulative_wall_s": round(tracker.active_wall_time_s(), 2),
+            "turns": res.get("turns", 0), "stop_reason": res["stop_reason"],
+        })
+    return tracker.save_summary(last_stop, {"sessions": sessions, "item_steps": boundaries})
+
+
+# ---------------------------------------------------------------------------
 # 4a. Elo-Ranked Idea Pre-Planning (Upfront: light / medium / heavy)
 # ---------------------------------------------------------------------------
 ELO_PRESETS = {

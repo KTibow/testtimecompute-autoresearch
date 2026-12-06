@@ -187,6 +187,9 @@ class AccelKernelsTask(ResearchTask):
         files["tests/public_cases.json"] = json.dumps(manifest(self.public), indent=1) + "\n"
         return files
 
+    def work_items(self) -> list[tuple[str, str]]:
+        return [(k, f"kernel `{k}`: `solutions/{k}.s` (spec in `kestrel/kernels.py`)") for k in KERNEL_NAMES]
+
     def prompt(self) -> str:
         return PROMPT
 

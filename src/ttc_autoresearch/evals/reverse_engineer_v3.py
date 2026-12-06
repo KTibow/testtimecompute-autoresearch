@@ -181,6 +181,9 @@ class ReverseEngineerV3Task(ReverseEngineerV2Task):
             files[f"solutions/{n}.py"] = f"def {n}(xs):\n    raise NotImplementedError\n"
         return files
 
+    def work_items(self) -> list[tuple[str, str]]:
+        return [(n, f"`{n}`: `solutions/{n}.py` (traces in `traces/{n}.json`; `python3 check.py {n}`)") for n in self.items]
+
     def prompt(self) -> str:
         names = list(self.items)
         return (

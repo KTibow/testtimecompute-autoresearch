@@ -19,6 +19,7 @@ from ttc_autoresearch.harness.methods import (
     run_elo_upfront,
     run_free_indep,
     run_reasoning_effort,
+    run_itemloop,
     run_restarts,
     run_swarm,
     run_subagents,
@@ -42,6 +43,7 @@ def dispatch_method(
     #   reasoning:none | reasoning:low | reasoning:high | reasoning:max
     #   continue:1 | continue:2 | continue:4 | continue:8
     #   restarts:2 | restarts:4 | restarts:8
+    #   itemloop:all | itemloop:4   (scripted per-item fresh sessions; task must define work_items())
     #   elo_upfront:light | elo_upfront:medium | elo_upfront:heavy
     #   elo_tool:light | elo_tool:medium | elo_tool:heavy
     #   subagents:2 | subagents:4 | subagents:8
@@ -63,6 +65,8 @@ def dispatch_method(
         return run_continue_nudge(client, task, model, run_dir, run_id, effort=effort, n_continues=int(param))
     if kind == "restarts":
         return run_restarts(client, task, model, run_dir, run_id, effort=effort, n_sessions=int(param))
+    if kind == "itemloop":
+        return run_itemloop(client, task, model, run_dir, run_id, effort=effort, n_shards=0 if param == "all" else int(param))
     if kind == "restarts_handoff":
         return run_restarts(
             client, task, model, run_dir, run_id, effort=effort, n_sessions=int(param), structured_handoff=True
