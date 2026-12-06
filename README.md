@@ -19,9 +19,11 @@ Scores are the hidden score of the artifact each method would submit (its best p
 
 1. **Reasoning effort rarely matters.** Low, high and max effort fall within noise on almost every task we ran (see
    the effort chart). There are two exceptions:
-   - circuit_synth: max effort is **+8.9** over high (95% CI about +5 to +12).
    - silicon_isa: low effort scores **7.6** against high effort's **74.4**. Low-effort agents burn the finite bench
      budget on blind opcode sweeps and then validate against their own wrong model of the chip.
+   - Possibly circuit_synth: max effort is **+8.9** over high on the current provider route (n=3 vs 4, 95% CI about
+     +5 to +12), but only **+4.2** once three earlier runs on another route of the same model are included (one of
+     them a collapsed max-effort run). Treat it as fragile.
 
    The reverse_engineer family shows a consistent but non-significant low-effort penalty of 7-9 points.
 2. **Techniques separate only on coverage tasks**, where many independent items are more than one session finishes.

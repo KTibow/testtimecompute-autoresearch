@@ -426,7 +426,7 @@ const TSHORT = {
 const isEvo = m => m.startsWith('swarm_evo') && !/_e(none|low|medium|max)$/.test(m);
 
 $('#foot-meta').innerHTML = `Metric: hidden score of the artifact each method would submit (the checkpoint with the best <em>public</em> score). `
-  + `${RUNS.length} natural-stopping runs of DeepSeek V4.1 Flash (<code>mv/deepseek-v4-1-flash-1017</code>) on ${CORE.length} ${PORT ? 'many-item' : 'open-ended'} tasks. `
+  + `${RUNS.length} natural-stopping runs of DeepSeek V4.1 Flash (${PORT ? '<code>mv/deepseek-v4-1-flash-1017</code>' : '<code>ds/deepseek-flash</code> and <code>mv/deepseek-v4-1-flash-1017</code> routes'}) on ${CORE.length} ${PORT ? 'many-item' : 'open-ended'} tasks. `
   + `Prices are official list prices; wait = active wall time, grading excluded. Data exported ${D.generated.slice(0, 10)}.`;
 $('#suite-switch').innerHTML = PORT
   ? `Tasks: <strong>many-item task set (${CORE.length} tasks)</strong> · <a href="?suite=open">earlier open-ended tasks</a>`
@@ -441,7 +441,7 @@ $('#suite-switch').innerHTML = PORT
   const ladder = t => ['reasoning_high', 'restarts_4', 'itemloop_all', 'subagents_4'].map(m => f1(cm(t, m))).join(' → ');
   const tokR = ['reverse_engineer_v3', 'accel_kernels'].map(t => ct(t, 'itemloop_all') / ct(t, 'subagents_4')).filter(Number.isFinite);
   const items = [
-    `<strong>Effort rarely moves scores.</strong> Low, high and max effort are within noise on most tasks. Exceptions: <code>circuit_synth</code>, where max adds +9 points (95% CI about +5 to +13), and <code>silicon_isa</code>, where low effort scores ~8 vs ~74 at high because it burns the finite probe budget on blind sweeps.`,
+    `<strong>Effort rarely moves scores.</strong> Low, high and max effort are within noise on most tasks. Exceptions: <code>silicon_isa</code>, where low effort scores ~8 vs ~74 at high because it burns the finite probe budget on blind sweeps; and possibly <code>circuit_synth</code>, where max adds +9 on the current route (n=3 vs 4) but only +4 when three earlier runs on another provider route are included.`,
     `<strong>Separation appears on coverage tasks</strong> (many independent items). Single high → restarts ×4 → scripted for-loop → subagents ×4: <code>reverse_engineer_v3</code> ${ladder('reverse_engineer_v3')}; <code>accel_kernels</code> ${ladder('accel_kernels')}.`,
     `<strong>A scripted for-loop matches subagents at about half the tokens</strong> (${tokR.map(v => v.toFixed(2) + '×').join(', ')} of subagent tokens). One fresh session per known item, no orchestrator: the multi-agent win there is fresh scoped context, not coordination.`,
     `<strong>Swarms of 4 identical agents lose on coverage tasks</strong> (${f1(cm('reverse_engineer_v3', 'swarm_notalk_4'))} isolated, ${f1(cm('reverse_engineer_v3', 'swarm_rogue_board_4'))} shared board on <code>reverse_engineer_v3</code>). They solve the same easy items and stall on the same hard ones; merging their best per-item work adds only 0–11 points.`,

@@ -1,12 +1,12 @@
 {
-  "n_core_deepseek": 92,
+  "n_core_deepseek": 93,
   "prior_sd": {
     "vliw_kernel": 2.5,
     "spectral_compress": 2.2,
     "circuit_synth": 3.2,
     "reverse_engineer_v3": 7.973,
     "accel_kernels": 5.489,
-    "kestrel_cc": 5.0,
+    "kestrel_cc": 13.721,
     "detector_calibration": 5.0,
     "silicon_isa": 5.0,
     "riscv_emu_blind": 15.872,
@@ -178,9 +178,9 @@
           "n": 2,
           "mean": 63.88,
           "sd": 18.22,
-          "p05": 45.65,
+          "p05": 49.16,
           "p50": 63.88,
-          "p95": 82.1,
+          "p95": 78.59,
           "ci_lo": 45.65,
           "ci_hi": 82.1,
           "vals": [
@@ -328,9 +328,9 @@
           "n": 2,
           "mean": 69.73,
           "sd": 10.36,
-          "p05": 51.51,
+          "p05": 55.02,
           "p50": 69.73,
-          "p95": 87.96,
+          "p95": 84.45,
           "ci_lo": 51.51,
           "ci_hi": 87.96,
           "vals": [
@@ -2504,21 +2504,22 @@
             "confidence": "medium"
           },
           "kestrel_cc": {
-            "n": 1,
-            "mean": 82.41,
-            "sd": 0.0,
-            "p05": 64.19,
-            "p50": 72.05,
-            "p95": 100.63,
-            "ci_lo": 64.19,
-            "ci_hi": 100.63,
+            "n": 2,
+            "mean": 74.49,
+            "sd": 11.2,
+            "p05": 59.78,
+            "p50": 74.49,
+            "p95": 89.2,
+            "ci_lo": 56.27,
+            "ci_hi": 92.71,
             "vals": [
+              66.57,
               82.41
             ],
-            "med_wtok_m": 3.244,
-            "med_list_usd": 4.6,
-            "med_wall_min": 137.9,
-            "confidence": "prototype_n1"
+            "med_wtok_m": 2.536,
+            "med_list_usd": 3.57,
+            "med_wall_min": 116.6,
+            "confidence": "medium"
           },
           "detector_calibration": {
             "n": 0,
@@ -2651,9 +2652,9 @@
             "n": 2,
             "mean": 63.88,
             "sd": 18.22,
-            "p05": 45.65,
+            "p05": 49.16,
             "p50": 63.88,
-            "p95": 82.1,
+            "p95": 78.59,
             "ci_lo": 45.65,
             "ci_hi": 82.1,
             "vals": [
@@ -2801,9 +2802,9 @@
             "n": 2,
             "mean": 69.73,
             "sd": 10.36,
-            "p05": 51.51,
+            "p05": 55.02,
             "p50": 69.73,
-            "p95": 87.96,
+            "p95": 84.45,
             "ci_lo": 51.51,
             "ci_hi": 87.96,
             "vals": [
@@ -4176,9 +4177,9 @@
   },
   "coverage": {
     "n=0 (missing)": 140,
-    "n=2..3 (moderate)": 23,
+    "n=2..3 (moderate)": 24,
     "n>=4 (high_conf)": 9,
-    "n=1 (prototype)": 4
+    "n=1 (prototype)": 3
   },
   "tasks": [
     "reverse_engineer_v3",

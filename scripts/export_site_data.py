@@ -48,8 +48,10 @@ SUITES = {
         "models": ["mv/deepseek-v4-1-flash-1017"],
     },
     "open": {
+        # The earlier open-ended campaign ran mostly on the ds/ route of the same DeepSeek V4.1 Flash weights; keep both
+        # routes there (the many-item suite only ever used mv/).
         "tasks": ["vliw_kernel", "spectral_compress", "circuit_synth"],
-        "models": ["mv/deepseek-v4-1-flash-1017"],
+        "models": ["mv/deepseek-v4-1-flash-1017", "ds/deepseek-flash"],
     },
 }
 
