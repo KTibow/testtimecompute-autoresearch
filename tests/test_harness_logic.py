@@ -265,3 +265,29 @@ def test_subagent_adopt_copies_only_changed_files_and_flags_conflicts(tmp_path, 
     assert out["shared"] == "orchestrator shared\n"    # conflict skipped
     assert out["tests"] == "fuzzer\n"                  # genuine new work adopted
     assert "SKIPPED 1" in out["msg"] and "shared.py" in out["msg"]
+
+
+def test_governor_pauses_are_excluded_from_active_time(monkeypatch):
+    """Balance/hourly waits hold every model call; they must not count as a method's active wall time."""
+    import time as _t
+    import ttc_autoresearch.inferhub as ih
+    from ttc_autoresearch.inferhub import HourlySpendGovernor, governor_pause_overlap, record_governor_pause
+
+    monkeypatch.setattr(ih, "_PAUSES", [])
+    record_governor_pause(10.0, 20.0)
+    record_governor_pause(15.0, 25.0)          # overlapping intervals merge
+    record_governor_pause(40.0, 41.0)
+    assert ih._PAUSES == [(10.0, 25.0), (40.0, 41.0)]
+    assert governor_pause_overlap(0.0, 100.0) == 16.0
+    assert governor_pause_overlap(20.0, 40.5) == 5.5
+
+    # the governor records its own wait: balance below reserve for two checks, then OK
+    monkeypatch.setattr(ih, "_PAUSES", [])
+    gov = HourlySpendGovernor.__new__(HourlySpendGovernor)
+    gov.session_limit_usd, gov.min_balance_reserve_usd, gov.hourly_limit_usd, gov.key_id = 10.0, 0.3, 6.0, "k"
+    states = iter([0.1, 0.2, 5.0])
+    monkeypatch.setattr(gov, "sync_from_server", lambda force=False: {
+        "effective_1h_usd": 0.0, "session_spend_usd": 0.0, "account_balance_usd": next(states)}, raising=False)
+    monkeypatch.setattr(ih.time, "sleep", lambda s: None)
+    gov.check_allowed()
+    assert len(ih._PAUSES) == 1

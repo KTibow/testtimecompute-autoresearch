@@ -11,7 +11,7 @@ from typing import Any, Callable
 
 from ttc_autoresearch.evals import EvalResult, ResearchTask
 from ttc_autoresearch.harness import ToolDispatcher
-from ttc_autoresearch.inferhub import InferHubClient, LLMResponse, SpendLimitExceeded, TokenUsage, new_session_id
+from ttc_autoresearch.inferhub import InferHubClient, LLMResponse, SpendLimitExceeded, TokenUsage, new_session_id, governor_pause_overlap
 from ttc_autoresearch.jail import GitJail
 from ttc_autoresearch.services import HostService, start_task_service
 
@@ -140,10 +140,13 @@ class RunTracker:
             self._update_idle_grade_locked(now)
 
     def active_wall_time_s(self) -> float:
+        """Wall time minus grading overhead and minus spend-governor pauses (balance reserve / hourly cap), which hold
+        every model call and would otherwise inflate time-based comparisons."""
         with self._lock:
             now = time.monotonic()
             extra = (now - self._idle_grade_start) if self._idle_grade_start is not None else 0.0
-            return max(0.0, (now - self._t0) - (self._grader_overhead_s + extra))
+            paused = governor_pause_overlap(self._t0, now)
+            return max(0.0, (now - self._t0) - (self._grader_overhead_s + extra) - paused)
 
     def raw_wall_time_s(self) -> float:
         return max(0.0, time.monotonic() - self._t0)

@@ -141,6 +141,33 @@ class LLMResponse:
     raw_message: dict[str, Any] = field(default_factory=dict)
 
 
+_PAUSES_LOCK = threading.Lock()
+_PAUSES: list[tuple[float, float]] = []   # process-wide governor wait intervals (monotonic), merged
+
+
+def record_governor_pause(t0: float, t1: float) -> None:
+    """Remember that model calls in this process were held by the spend governor during [t0, t1]. Balance/hourly
+    pauses hold every call, so RunTracker subtracts their overlap from 'active' wall time."""
+    if t1 <= t0:
+        return
+    with _PAUSES_LOCK:
+        _PAUSES.append((t0, t1))
+        _PAUSES.sort()
+        merged: list[tuple[float, float]] = []
+        for a, b in _PAUSES:
+            if merged and a <= merged[-1][1]:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], b))
+            else:
+                merged.append((a, b))
+        _PAUSES[:] = merged
+
+
+def governor_pause_overlap(t0: float, t1: float) -> float:
+    """Seconds of recorded governor pauses inside [t0, t1]."""
+    with _PAUSES_LOCK:
+        return sum(max(0.0, min(b, t1) - max(a, t0)) for a, b in _PAUSES)
+
+
 class HourlySpendGovernor:
     """Enforces per-key rolling 1h spend limit against actual InferHub charges + account balance reserve."""
 
@@ -266,31 +293,40 @@ class HourlySpendGovernor:
             }
 
     def check_allowed(self, force_sync: bool = False, wait_on_hourly: bool = True, wait_on_balance: bool = True) -> None:
-        while True:
-            st = self.sync_from_server(force=force_sync)
-            eff_1h = float(st["effective_1h_usd"] or 0.0)
-            sess = float(st["session_spend_usd"] or 0.0)
-            bal = st["account_balance_usd"]
-            if sess >= self.session_limit_usd:
-                raise SpendLimitExceeded(
-                    f"Session spend limit reached: ${sess:.4f} >= ${self.session_limit_usd:.4f}"
-                )
-            if bal is not None and bal < self.min_balance_reserve_usd:
-                if not wait_on_balance:
+        pause_t0: float | None = None   # set while this call waits on the governor (balance reserve / hourly cap)
+        try:
+            while True:
+                st = self.sync_from_server(force=force_sync)
+                eff_1h = float(st["effective_1h_usd"] or 0.0)
+                sess = float(st["session_spend_usd"] or 0.0)
+                bal = st["account_balance_usd"]
+                if sess >= self.session_limit_usd:
                     raise SpendLimitExceeded(
-                        f"Account balance ${bal:.4f} below safety reserve ${self.min_balance_reserve_usd:.4f} (protecting shared account)"
+                        f"Session spend limit reached: ${sess:.4f} >= ${self.session_limit_usd:.4f}"
                     )
-                time.sleep(30.0)
+                if bal is not None and bal < self.min_balance_reserve_usd:
+                    if not wait_on_balance:
+                        raise SpendLimitExceeded(
+                            f"Account balance ${bal:.4f} below safety reserve ${self.min_balance_reserve_usd:.4f} (protecting shared account)"
+                        )
+                    if pause_t0 is None:
+                        pause_t0 = time.monotonic()
+                    time.sleep(30.0)
+                    force_sync = True
+                    continue
+                if eff_1h < self.hourly_limit_usd:
+                    return
+                if not wait_on_hourly:
+                    raise SpendLimitExceeded(
+                        f"Per-key hourly spend limit reached: ${eff_1h:.4f} >= ${self.hourly_limit_usd:.4f} (key {self.key_id})"
+                    )
+                if pause_t0 is None:
+                    pause_t0 = time.monotonic()
+                time.sleep(20.0)
                 force_sync = True
-                continue
-            if eff_1h < self.hourly_limit_usd:
-                return
-            if not wait_on_hourly:
-                raise SpendLimitExceeded(
-                    f"Per-key hourly spend limit reached: ${eff_1h:.4f} >= ${self.hourly_limit_usd:.4f} (key {self.key_id})"
-                )
-            time.sleep(20.0)
-            force_sync = True
+        finally:
+            if pause_t0 is not None:
+                record_governor_pause(pause_t0, time.monotonic())
 
 
 class InferHubClient:
