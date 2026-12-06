@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Test-Time Compute Scaling Laws</title>
+<title>Where Test-Time Compute Pays Off</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..800;1,14..32,400..600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
@@ -25,9 +25,11 @@
     /* Distinct per-lever Swiss palette */
     --effort: light-dark(#18181b, #e4e4e7);
     --restart: light-dark(#1d4ed8, #60a5fa);
+    --loop: light-dark(#0284c7, #7dd3fc);
     --cont: light-dark(#7c3aed, #c084fc);
     --indep: light-dark(#047857, #34d399);
     --board: light-dark(#d91b42, #fb7185);
+    --evo: light-dark(#c2410c, #fb923c);
     --sub: light-dark(#0f766e, #2dd4bf);
     --warn: light-dark(#b45309, #fbbf24);
 
@@ -36,13 +38,13 @@
   }
   * { box-sizing: border-box; }
   html { background: var(--bg); color: var(--ink); font-family: var(--sans); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
-  body { margin: 0; font-size: 15px; line-height: 1.56; }
+  body { margin: 0; font-size: 15px; line-height: 1.56; background: var(--bg); }
 
   .page { max-width: 1140px; margin: 0 auto; padding: 1.6rem 1.5rem 4.5rem; }
+  @media (max-width: 600px) { .page { padding: 1.2rem 1rem 3.5rem; } }
 
   /* 12-column Swiss + Margin-Note layout */
   .row { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 2rem; align-items: start; }
-  .row-wide { display: grid; grid-template-columns: minmax(0, 1fr); }
   @media (max-width: 880px) { .row { grid-template-columns: 1fr; gap: 0.9rem; } }
 
   h1 {
@@ -53,6 +55,7 @@
     line-height: 1.04;
     text-wrap: balance;
   }
+  h1 .sub { font-weight: 500; color: var(--muted); letter-spacing: -0.03em; }
 
   .margin-note {
     border-left: 2px solid var(--hair);
@@ -62,8 +65,13 @@
     color: var(--muted);
   }
   .margin-note strong { color: var(--ink2); font-weight: 600; }
-  .margin-note a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--hair); }
-  .margin-note a:hover { border-bottom-color: var(--ink); }
+
+  /* Findings list */
+  .findings { list-style: none; margin: 0.2rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.2rem 1.6rem; }
+  @media (max-width: 760px) { .findings { grid-template-columns: 1fr; } }
+  .findings li { border-top: 1px solid var(--hair); padding: 0.5rem 0 0.35rem; font-size: 0.9rem; line-height: 1.5; color: var(--ink2); }
+  .findings li strong { color: var(--ink); }
+  .findings li.pending { color: var(--muted); }
 
   /* Section chrome */
   section { margin-top: 2.6rem; border-top: 2px solid var(--rule); padding-top: 1.15rem; }
@@ -91,7 +99,7 @@
     margin-bottom: 0.7rem;
   }
   .ctrl-group { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-  .seg { display: inline-flex; border: 1.5px solid var(--rule); }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1.5px solid var(--rule); }
   .seg button {
     font: 700 11px/1 var(--mono);
     letter-spacing: 0.05em;
@@ -128,6 +136,7 @@
   .leg { display: inline-flex; align-items: center; gap: 0.35rem; transition: opacity 0.12s; }
   .leg[data-fam] { cursor: pointer; padding: 0.08rem 0.25rem; margin: -0.08rem -0.25rem; }
   .leg[data-fam]:hover { background: var(--subtle); }
+  .leg svg { width: 11px; height: 11px; display: inline-block; overflow: visible; }
   .sw { width: 15px; height: 2.5px; display: inline-block; }
   .sw-dash { width: 15px; height: 0; border-top: 2.5px dashed currentColor; display: inline-block; }
   .sw-hollow { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--muted); background: var(--card); display: inline-block; }
@@ -138,21 +147,27 @@
   #fig-hero[data-focus] .leg[data-fam] { opacity: 0.3; }
   #fig-hero[data-focus="effort"] .geo-item[data-fam="effort"],
   #fig-hero[data-focus="restart"] .geo-item[data-fam="restart"],
+  #fig-hero[data-focus="loop"] .geo-item[data-fam="loop"],
   #fig-hero[data-focus="cont"] .geo-item[data-fam="cont"],
   #fig-hero[data-focus="indep"] .geo-item[data-fam="indep"],
   #fig-hero[data-focus="board"] .geo-item[data-fam="board"],
+  #fig-hero[data-focus="evo"] .geo-item[data-fam="evo"],
   #fig-hero[data-focus="sub"] .geo-item[data-fam="sub"],
   #fig-hero[data-focus="effort"] .leg[data-fam="effort"],
   #fig-hero[data-focus="restart"] .leg[data-fam="restart"],
+  #fig-hero[data-focus="loop"] .leg[data-fam="loop"],
   #fig-hero[data-focus="cont"] .leg[data-fam="cont"],
   #fig-hero[data-focus="indep"] .leg[data-fam="indep"],
   #fig-hero[data-focus="board"] .leg[data-fam="board"],
+  #fig-hero[data-focus="evo"] .leg[data-fam="evo"],
   #fig-hero[data-focus="sub"] .leg[data-fam="sub"] { opacity: 1 !important; }
   #fig-hero[data-focus] .geo-spoke { opacity: 0.05 !important; }
   #fig-hero[data-focus="restart"] .geo-spoke[data-fam="restart"],
+  #fig-hero[data-focus="loop"] .geo-spoke[data-fam="loop"],
   #fig-hero[data-focus="cont"] .geo-spoke[data-fam="cont"],
   #fig-hero[data-focus="indep"] .geo-spoke[data-fam="indep"],
   #fig-hero[data-focus="board"] .geo-spoke[data-fam="board"],
+  #fig-hero[data-focus="evo"] .geo-spoke[data-fam="evo"],
   #fig-hero[data-focus="sub"] .geo-spoke[data-fam="sub"] { opacity: 0.88 !important; stroke-width: 2px !important; }
 
   .twin { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
@@ -168,71 +183,36 @@
   }
   figcaption strong { color: var(--ink2); }
 
-  /* Explicit Scaling Rates & Ord Lambda block */
-  .rates-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1.4rem; margin-top: 0.6rem; }
-  @media (max-width: 820px) { .rates-grid { grid-template-columns: 1fr; } }
-  .rate-card { background: var(--card); border: 1px solid var(--hair); padding: 0.95rem 1.05rem; }
-  .rate-card h3 { margin: 0 0 0.6rem; font: 700 11px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  /* Swarm scaling: slopes + Ord lambda */
+  .rates-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1.4rem; margin-top: 0.6rem; }
+  @media (max-width: 880px) { .rates-grid { grid-template-columns: 1fr; } }
+  .rate-card { background: var(--card); border: 1px solid var(--hair); padding: 0.95rem 1.05rem; min-width: 0; }
+  .rate-card h3 { margin: 0 0 0.6rem; font: 700 11px/1.35 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .rate-card h3 em { font-style: normal; color: var(--ink2); }
   .slope-row {
     display: grid;
-    grid-template-columns: 118px 1fr 76px 76px;
+    grid-template-columns: 148px minmax(0, 1fr) 60px 60px 30px;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.5rem;
     padding: 0.42rem 0;
     border-bottom: 1px solid var(--hair);
     font-size: 13px;
     font-variant-numeric: tabular-nums;
   }
   .slope-row:last-child { border-bottom: 0; }
+  @media (max-width: 600px) { .slope-row { grid-template-columns: 104px minmax(40px, 1fr) 50px 50px 22px; gap: 0.35rem; font-size: 12px; } }
   .sbar { height: 9px; background: var(--subtle); position: relative; }
-  .sbar i { display: block; height: 100%; position: absolute; top: 0; left: 0; }
+  .sbar i { display: block; height: 100%; position: absolute; top: 0; }
   .mono { font-family: var(--mono); font-size: 12px; }
+  .card-note { margin-top: 0.55rem; font-size: 12px; color: var(--muted); line-height: 1.45; }
 
   .ord-eq {
-    font: 600 0.92rem/1.4 var(--mono);
+    font: 600 0.86rem/1.4 var(--mono);
     background: var(--subtle);
     padding: 0.55rem 0.75rem;
     border-left: 3px solid var(--rule);
     margin-bottom: 0.7rem;
   }
-  .lam-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 0.6rem;
-    padding: 0.36rem 0;
-    border-bottom: 1px solid var(--hair);
-    font-size: 12.8px;
-  }
-  .lam-row:last-child { border-bottom: 0; }
-
-  /* Compact Verdict Strip with crisp colored chips */
-  .verdicts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; margin-top: 0.7rem; }
-  @media (max-width: 760px) { .verdicts { grid-template-columns: 1fr; } }
-  .v-card {
-    background: var(--card);
-    border: 1px solid var(--hair);
-    padding: 0.75rem 0.9rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-  .v-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
-  .chip {
-    display: inline-block;
-    font: 700 10px/1 var(--mono);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: 3px 6px;
-  }
-  .c-yes { background: color-mix(in srgb, var(--indep) 16%, transparent); color: var(--indep); }
-  .c-no  { background: color-mix(in srgb, var(--board) 16%, transparent); color: var(--board); }
-  .c-wait { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
-  .v-src { font: 500 11px/1 var(--mono); color: var(--muted); }
-  .v-src a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--hair); }
-  .v-src a:hover { color: var(--ink); border-bottom-color: var(--ink); }
-  .v-title { font-weight: 700; font-size: 0.91rem; color: var(--ink); line-height: 1.35; }
-  .v-stat { font: 500 11.5px/1.4 var(--mono); color: var(--ink2); }
 
   footer {
     margin-top: 2.8rem;
@@ -242,9 +222,10 @@
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 0.5rem 1.2rem;
-    font: 500 12px/1.4 var(--mono);
+    font: 500 12px/1.5 var(--mono);
     color: var(--muted);
   }
+  footer > span:first-child { max-width: 640px; }
   footer a { color: var(--ink2); text-decoration: none; border-bottom: 1px solid var(--hair); }
   footer a:hover { border-bottom-color: var(--ink); }
 
@@ -268,35 +249,38 @@
   .tip .s { color: #cbd5e1; font-family: var(--mono); font-size: 11px; }
   .tip table { width: 100%; border-collapse: collapse; margin-top: 0.35rem; font-family: var(--mono); font-size: 11px; }
   .tip td { padding: 1px 6px 1px 0; color: #e2e8f0; }
+  .tip td:last-child { padding-right: 0; text-align: right; color: #94a3b8; }
   .suite-switch { margin: -0.35rem 0 0.9rem; font-size: 12.5px; color: var(--muted); }
   .suite-switch a { color: var(--ink2); }
   .suite-switch strong { color: var(--ink); font-weight: 700; }
-  .tip td:last-child { padding-right: 0; text-align: right; color: #94a3b8; }
 </style>
 </head>
 <body>
 <div class="tip" id="tip"></div>
 
 <div class="page">
-  <h1>How Test-Time Compute Moves Score, Spend, and Time</h1>
+  <h1>Where test-time compute pays off <span class="sub">(one model, many tasks)</span></h1>
   <div class="suite-switch" id="suite-switch"></div>
+
+  <ul class="findings" id="findings"></ul>
 
   <!-- 01 · HERO TWO-PANEL SCALING MAP -->
   <figure id="fig-hero">
     <div class="bar">
       <div class="ctrl-group">
         <div class="seg" id="ctl-task" role="group" aria-label="Task"></div>
-        <div class="seg" id="ctl-lab" role="group" aria-label="Model"></div>
       </div>
-      <label class="chk"><input type="checkbox" id="ctl-var"/> Low / Max &times; scaffolding</label>
+      <label class="chk" id="ctl-var-wrap"><input type="checkbox" id="ctl-var"/> Low / Max &times; scaffolding</label>
     </div>
     <div class="legend" id="geo-legend">
-      <span class="leg" data-fam="effort" style="color:var(--effort)"><i class="sw-dash"></i>Effort</span>
-      <span class="leg" data-fam="restart"><i class="sw" style="background:var(--restart)"></i>Fresh restarts (scripted)</span>
+      <span class="leg" data-fam="effort" style="color:var(--effort)"><i class="sw-dash"></i>Effort (single agent)</span>
       <span class="leg" data-fam="cont" style="color:var(--cont)"><i class="sw-dash"></i>Same-context continue</span>
+      <span class="leg" data-fam="restart"><i class="sw" style="background:var(--restart)"></i>Fresh restarts (scripted)</span>
+      <span class="leg" data-fam="loop"><i class="sw" style="background:var(--loop)"></i>Scripted for-loop over items</span>
       <span class="leg" data-fam="indep"><i class="sw" style="background:var(--indep)"></i>Independent worktrees</span>
       <span class="leg" data-fam="board"><i class="sw" style="background:var(--board)"></i>Shared board</span>
-      <span class="leg" data-fam="sub"><i class="sw" style="background:var(--sub)"></i>Subagents (fresh clones)</span>
+      <span class="leg" data-fam="evo"><i class="sw" style="background:var(--evo)"></i>Evo islands</span>
+      <span class="leg" data-fam="sub"><i class="sw" style="background:var(--sub)"></i>Subagents (lead + fresh clones)</span>
       <span class="leg"><i class="sw-hollow"></i>n = 1</span>
     </div>
     <div class="twin">
@@ -306,55 +290,31 @@
     <figcaption id="geo-cap"></figcaption>
   </figure>
 
-  <!-- 02 · EXPLICIT SCALING RATES & ORD LAMBDA -->
+  <!-- 02 · SWARM SCALING -->
   <section>
-    <div class="sec-head"><span class="idx">02</span><h2>Scaling Slopes &amp; Parallel Efficiency (<span style="text-transform:none">&lambda;</span>)</h2></div>
+    <div class="sec-head"><span class="idx">02</span><h2>Swarm Scaling</h2></div>
+    <p class="claim" id="swarm-claim"></p>
     <div class="rates-grid">
       <div class="rate-card">
-        <h3>Score Gained per Doubling of Spend &amp; Wait (vs. Single High)</h3>
+        <h3>Points per doubling of spend &amp; wait, vs. single high &middot; <em id="slope-task"></em></h3>
         <div id="slope-list"></div>
+        <div class="card-note">Slope = &Delta;score / log<sub>2</sub>(spend ratio) against single high on the task(s) picked above. Methods costing under 1.1&times; are omitted.</div>
       </div>
-      <div class="rate-card" id="ord-card">
-        <h3>Ord's Parallel Scaling Parameter (<span style="text-transform:none">&lambda;</span>)</h3>
-        <div class="ord-eq">Effective compute &prop; N<sup>&lambda;</sup> &nbsp;&middot;&nbsp; &Delta;score &approx; m &middot; log<sub>2</sub>(spend)</div>
-        <div id="ord-list"></div>
+      <div class="rate-card">
+        <h3>Ord&rsquo;s parallel scaling exponent (<span style="text-transform:none">&lambda;</span>), every 4-agent run</h3>
+        <div class="ord-eq">N agents &asymp; one agent working N<sup>&lambda;</sup>&times; as long</div>
+        <div class="legend" id="lam-legend" style="margin-bottom:0.3rem"></div>
+        <div id="lam-chart"></div>
+        <div class="card-note" id="lam-note"></div>
       </div>
     </div>
-  </section>
-
-  <!-- 03 · WHY CURVES BEND: DISCRETE JUMPS & CHRONOLOGICAL EARLY STOP -->
-  <section id="sec-bend">
-    <div class="sec-head"><span class="idx">03</span><h2>Why Curves Bend</h2></div>
-    <div class="row">
-      <div>
-        <p class="claim">
-          <strong>Discrete representation jumps drive the variance.</strong> Every lab hits VLIW's <code>2,201c</code> 32-bit SIMD wall until a draw invents 16-bit lane packing (SWAR). When a model's prior assigns zero probability to the trick — Mistral Large 4 across 8 methods — <code>18.7&times;</code> more tokens buys zero gain.
-        </p>
-      </div>
-      <aside class="margin-note">
-        <strong>Goodharting isn't just prompt pressure.</strong> Target hints triggered public-file memorisation on DeepSeek (<code>pub 131.0 / hid 96.5</code>), and GLM-5.4 spontaneously invented the same base85+<code>lzma</code> exploit on 2/5 spectral runs with zero target prompt.
-      </aside>
-    </div>
-    <figure style="margin-top:0.6rem">
-      <div class="bar" style="margin-bottom:0.35rem">
-        <strong style="font-size:0.88rem;letter-spacing:-0.01em">VLIW compiler: every unhinted DeepSeek run, colored by final kernel representation</strong>
-        <div class="legend" style="margin:0">
-          <span class="leg"><i class="sw-dot" style="background:var(--muted)"></i>32-bit SIMD</span>
-          <span class="leg"><i class="sw-dot" style="background:var(--indep)"></i>16-bit SWAR</span>
-        </div>
-      </div>
-      <div id="swar-chart"></div>
-      <figcaption id="swar-cap"></figcaption>
-    </figure>
 
     <div class="row" style="margin-top:1.7rem">
       <div>
-        <p class="claim">
-          <strong>Uncapped swarms spend half their clock waiting on stragglers.</strong> Stopping causally when <strong>2 of 4 peers finish naturally</strong> gives up just <code>0.11</code> pts while finishing at <code>78%</code> of uncapped wall time (<code>&minus;17%</code> spend). Fixed wall-clock plateau timers are brittle and clip slow tasks.
-        </p>
+        <p class="claim" id="race-claim"></p>
       </div>
       <aside class="margin-note">
-        <strong>Chronological axis.</strong> Left-to-right runs forward in elapsed time from early stops (<code>50%</code> of uncapped clock) to full completion (<code>100%</code>). Peer-count racing scales automatically across fast and slow benchmarks.
+        <strong>Racing, not timers.</strong> Stopping when k of 4 peers have finished naturally adapts to fast and slow tasks; a fixed &ldquo;no gain for X minutes&rdquo; timer clips slow ones.
       </aside>
     </div>
     <figure style="margin-top:0.6rem">
@@ -362,46 +322,35 @@
         <div id="tail-chart"></div>
         <div id="stop-chart"></div>
       </div>
-      <figcaption>
-        <strong>Left:</strong> median share of tokens (solid) and wall time (hollow) spent after the last &ge; +0.2 pt gain across all unhinted runs.
-        <strong>Right:</strong> strictly causal (zero-hindsight) replay across 13 DeepSeek 4-agent swarms plotted chronologically by elapsed time.
-      </figcaption>
+      <figcaption id="tail-cap"></figcaption>
     </figure>
   </section>
 
-  <!-- 04 · VERDICTS & PRIOR WORK -->
+  <!-- 03 · EVERY RUN, PER METHOD -->
   <section>
-    <div class="sec-head"><span class="idx" id="idx-verdicts">04</span><h2>Verdicts &amp; Prior Work</h2></div>
-    <p class="claim" id="verdict-claim">Live bootstrap checks over all unhinted runs — separating established laws from pairs where we <strong>do not yet have statistical power to tell them apart</strong>.</p>
-    <div class="verdicts" id="verdicts"></div>
-  </section>
-
-  <!-- 05 · FULL 4-AXIS SLICE INSPECTOR -->
-  <section>
-    <div class="sec-head"><span class="idx" id="idx-field">05</span><h2>All Four Coordinates (DeepSeek)</h2></div>
+    <div class="sec-head"><span class="idx">03</span><h2>Every Run, Per Method</h2></div>
     <figure style="margin-top:0.6rem">
       <div class="bar">
-        <div class="seg" id="ctl-slice" role="group" aria-label="Coordinate slice"></div>
+        <div class="seg" id="ctl-slice" role="group" aria-label="Method slice"></div>
         <div class="legend" style="margin:0">
+          <span class="leg"><i class="sw-dot" style="background:var(--ink2);opacity:0.45"></i>one run</span>
+          <span class="leg"><i class="sw-dot" style="background:var(--ink)"></i>cell mean &middot; bar = 5th&ndash;95th</span>
           <span class="leg"><i class="sw-hollow"></i>n = 1</span>
-          <span class="leg"><i class="sw-dot" style="background:var(--ink)"></i>5th–50th–95th (90% CI)</span>
         </div>
       </div>
       <div id="field-chart"></div>
-      <figcaption>Dashed vertical line marks a single high-effort pass on each task. Faint dots show individual runs; bars show the pivotal 5th–95th (90%) confidence interval of each cell mean from a pooled-residual bootstrap across all reasoning-enabled cells on that task (zero Gaussian assumption, zero location bias, ~90% calibrated coverage at n = 2–4).</figcaption>
+      <figcaption id="field-cap"></figcaption>
     </figure>
   </section>
 
   <footer>
-    <span id="foot-meta">All prices official list rates; natural-stopping unhinted runs only.</span>
+    <span id="foot-meta"></span>
     <span>
-      <a href="data/benchmark_summary.json">benchmark_summary.json</a> &middot;
-      <a href="data/ttc_field.json" id="field-link">ttc_field.json</a> &middot;
-      <a href="data/mechanisms_summary.json">mechanisms_summary.json</a> &middot;
+      <a href="data/site_runs.json">site_runs.json</a> &middot;
+      <a href="data/ttc_field_portfolio.json">ttc_field_portfolio.json</a> &middot;
+      <a href="data/ttc_field.json">ttc_field.json</a> &middot;
       <a href="data/early_stop_replay.json">early_stop_replay.json</a> &middot;
-      <a href="data/literature_review_hydrogen.md">literature review</a> &middot;
-      <a href="https://github.com/KTibow/testtimecompute-autoresearch" target="_blank" rel="noopener">GitHub</a> &middot;
-      <a href="?suite=portfolio" id="foot-suite">portfolio tasks</a>
+      <a href="https://github.com/KTibow/testtimecompute-autoresearch" target="_blank" rel="noopener">GitHub</a>
     </span>
   </footer>
 </div>
@@ -419,15 +368,11 @@ function el(tag, attrs = {}, parent, text) {
 const med = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
 const gmean = a => a.length ? Math.exp(mean(a.map(x => Math.log(Math.max(1e-6, x))))) : 1;
-const se = a => {
-  if (a.length < 2) return 0;
-  const mu = mean(a);
-  return Math.sqrt(a.reduce((s, x) => s + (x - mu) ** 2, 0) / (a.length * (a.length - 1)));
-};
 const sgn = (v, d = 1) => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(d);
 const fx = v => v < 1 ? v.toFixed(2) + '×' : v < 10 ? v.toFixed(1) + '×' : Math.round(v) + '×';
 const usd = v => v < 10 ? '$' + v.toFixed(2) : '$' + Math.round(v);
 const mins = v => v < 90 ? Math.round(v) + 'm' : (v / 60).toFixed(1) + 'h';
+const mtok = v => (v / 1e6).toFixed(2) + 'M';
 
 const tip = $('#tip');
 function showTip(html, evt) {
@@ -456,52 +401,59 @@ function seg(host, items, cur, onChange) {
     host.appendChild(b);
   });
 }
+function niceStep(span, k = 4.5) { const raw = span / k, p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p; }
 
-const SUITE = new URLSearchParams(location.search).get('suite') === 'portfolio' ? 'portfolio' : 'core';
+/* ============ DATA ============ */
+const QS = new URLSearchParams(location.search);
+const SUITE = QS.get('suite') === 'open' ? 'open' : 'portfolio';
 const PORT = SUITE === 'portfolio';
-const [B, F, M, E] = await Promise.all([
-  fetch('data/benchmark_summary.json').then(r => r.json()),
+const [D, F, E] = await Promise.all([
+  fetch('data/site_runs.json').then(r => r.json()),
   fetch(PORT ? 'data/ttc_field_portfolio.json' : 'data/ttc_field.json').then(r => r.json()),
-  fetch('data/mechanisms_summary.json').then(r => r.json()),
   fetch('data/early_stop_replay.json').then(r => r.json()),
 ]);
 
-const ORIGINAL_TASKS = ['vliw_kernel', 'spectral_compress', 'circuit_synth', 'mini_db'];
-const nat = r => r.stop_reason === 'natural' || r.stop_reason === 'natural_declined_continue';
-const CORE = PORT ? (F.tasks || ['reverse_engineer_v3', 'superopt_v3']) : ['vliw_kernel', 'spectral_compress', 'circuit_synth'];
-const W2 = B.wave2_runs.filter(r => (PORT ? CORE : ORIGINAL_TASKS).includes(r.task));
-const TSHORT = PORT
-  ? { reverse_engineer_v3: 'Reverse-eng', superopt_v3: 'Superopt' }
-  : { vliw_kernel: 'VLIW', spectral_compress: 'Spectral', circuit_synth: 'Circuit' };
-// Portfolio tasks have no "collapsed run" regime: every natural run counts (old suite keeps its > 40 floor).
-const HFLOOR = PORT ? 0 : 40;
-const LABS_ALL = {
-  deepseek: { name: 'DeepSeek V4.1 Flash', test: r => r.model === 'ds/deepseek-flash' || r.model === 'mv/deepseek-v4-1-flash-1017' },
-  glm: { name: 'GLM-5.4', test: r => r.model === 'zai/glm-5.4' },
-  mistral: { name: 'Mistral Large 4', test: r => r.model === 'mv/mistral-large-4' },
+const CORE = D.suites[SUITE];
+// Earlier open-ended suite keeps its > 40 floor (collapsed no-thinking runs); portfolio tasks count every natural run.
+const HFLOOR = PORT ? -Infinity : 40;
+const RUNS = D.runs.filter(r => r.suite === SUITE && r.best_hidden > HFLOOR);
+const TSHORT = {
+  reverse_engineer_v3: 'Reverse-eng', accel_kernels: 'Accel kernels', kestrel_cc: 'Kestrel CC',
+  detector_calibration: 'Detector cal', silicon_isa: 'Silicon ISA', riscv_emu_blind: 'RISC-V emu',
+  jq_full_blind: 'jq port', causal_forensics: 'Causal forensics',
+  vliw_kernel: 'VLIW', spectral_compress: 'Spectral', circuit_synth: 'Circuit',
 };
-const LABS = PORT ? { deepseek: LABS_ALL.deepseek } : LABS_ALL;
+const isEvo = m => m.startsWith('swarm_evo') && !/_e(none|low|medium|max)$/.test(m);
 
-const natCount = W2.filter(r => nat(r) && !r.method.includes('witness')).length;
-$('#foot-meta').textContent = PORT
-  ? `${natCount} natural-stopping runs on the 2 portfolio tasks (${W2.length} total) · DeepSeek V4.1 Flash · official list prices.`
-  : `${natCount} unhinted natural-stopping runs (${W2.length} total) · 3 labs · official list prices.`;
+$('#foot-meta').innerHTML = `Metric: hidden score of the artifact each method would submit (the checkpoint with the best <em>public</em> score). `
+  + `${RUNS.length} natural-stopping runs of DeepSeek V4.1 Flash (<code>mv/deepseek-v4-1-flash-1017</code>) on ${CORE.length} ${PORT ? 'many-item' : 'open-ended'} tasks. `
+  + `Prices are official list prices; wait = active wall time, grading excluded. Data exported ${D.generated.slice(0, 10)}.`;
 $('#suite-switch').innerHTML = PORT
-  ? `Task suite: <a href="?">original 3 open-ended tasks</a> · <strong>portfolio tasks</strong> (many independent items per task; data still arriving)`
-  : `Task suite: <strong>original 3 open-ended tasks</strong> · <a href="?suite=portfolio">portfolio tasks</a>`;
-if (PORT) {
-  $('#field-link').href = 'data/ttc_field_portfolio.json';
-  $('#field-link').textContent = 'ttc_field_portfolio.json';
-  $('#foot-suite').href = '?';
-  $('#foot-suite').textContent = 'original tasks';
-  $('#sec-bend').style.display = 'none';
-  $('#ord-card').style.display = 'none';
-  $('#idx-verdicts').textContent = '03';
-  $('#idx-field').textContent = '04';
+  ? `Tasks: <strong>many-item task set (${CORE.length} tasks)</strong> · <a href="?suite=open">earlier open-ended tasks</a>`
+  : `Tasks: <a href="?">many-item task set</a> · <strong>earlier open-ended tasks (VLIW, spectral, circuit)</strong>`;
+
+/* ============ FINDINGS ============ */
+{
+  const P = D.runs.filter(r => r.suite === 'portfolio');
+  const cm = (t, m) => { const v = P.filter(r => r.task === t && r.method === m); return v.length ? mean(v.map(r => r.best_hidden)) : NaN; };
+  const ct = (t, m) => mean(P.filter(r => r.task === t && r.method === m).map(r => r.weighted_tokens));
+  const f1 = v => Number.isFinite(v) ? (v >= 99.95 ? '100' : v.toFixed(1)) : '—';
+  const ladder = t => ['reasoning_high', 'restarts_4', 'itemloop_all', 'subagents_4'].map(m => f1(cm(t, m))).join(' → ');
+  const tokR = ['reverse_engineer_v3', 'accel_kernels'].map(t => ct(t, 'itemloop_all') / ct(t, 'subagents_4')).filter(Number.isFinite);
+  const items = [
+    `<strong>Effort rarely moves scores.</strong> Low, high and max effort are within noise on most tasks. Exceptions: <code>circuit_synth</code>, where max adds +9 points (95% CI about +5 to +13), and <code>silicon_isa</code>, where low effort scores ~8 vs ~74 at high because it burns the finite probe budget on blind sweeps.`,
+    `<strong>Separation appears on coverage tasks</strong> (many independent items). Single high → restarts ×4 → scripted for-loop → subagents ×4: <code>reverse_engineer_v3</code> ${ladder('reverse_engineer_v3')}; <code>accel_kernels</code> ${ladder('accel_kernels')}.`,
+    `<strong>A scripted for-loop matches subagents at about half the tokens</strong> (${tokR.map(v => v.toFixed(2) + '×').join(', ')} of subagent tokens). One fresh session per known item, no orchestrator: the multi-agent win there is fresh scoped context, not coordination.`,
+    `<strong>Swarms of 4 identical agents lose on coverage tasks</strong> (${f1(cm('reverse_engineer_v3', 'swarm_notalk_4'))} isolated, ${f1(cm('reverse_engineer_v3', 'swarm_rogue_board_4'))} shared board on <code>reverse_engineer_v3</code>). They solve the same easy items and stall on the same hard ones; merging their best per-item work adds only 0–11 points.`,
+    `<strong>Tasks with any internal way to verify</strong> (tests, checksums, code reading) saturate for a single agent within an hour; <code>causal_forensics</code> and <code>jq_full_blind</code> are flat across all methods.`,
+    `<strong>Data still arriving:</strong> <code>kestrel_cc</code> (a compiler graded on unseen programs, no item list), <code>detector_calibration</code>, <code>silicon_isa</code>, and the new evo-islands swarm.`,
+  ];
+  $('#findings').innerHTML = items.map((h, i) => `<li${i === items.length - 1 ? ' class="pending"' : ''}>${h}</li>`).join('');
 }
 
 /* ============ HERO TWO-PANEL SCALING MAP ============ */
 const NODES = [
+  { id: 'N',  m: 'reasoning_none',       fam: 'effort',  short: 'None',           name: 'No thinking' },
   { id: 'L',  m: 'reasoning_low',        fam: 'effort',  short: 'Low',            name: 'Low effort' },
   { id: 'M',  m: 'reasoning_medium',     fam: 'effort',  short: 'Med',            name: 'Medium effort' },
   { id: 'H',  m: 'reasoning_high',       fam: 'effort',  short: 'High',           name: 'Single agent · high effort' },
@@ -510,12 +462,15 @@ const NODES = [
   { id: 'C4', m: 'continue_4',           fam: 'cont',    from: 'C2', short: 'Continue +4', name: 'Continue +4 nudges (same context)' },
   { id: 'R2', m: 'restarts_2',           fam: 'restart', from: 'H',  short: 'Restart ×2',  name: 'Fresh restart ×2 (scripted chain)' },
   { id: 'R4', m: 'restarts_4',           fam: 'restart', from: 'R2', short: 'Restart ×4',  name: 'Fresh restart ×4 (scripted chain)' },
+  { id: 'F4', m: 'itemloop_4',           fam: 'loop',    from: 'H',  short: 'Loop ×4 shards', name: 'Scripted loop: 4 fresh sessions, each given a quarter of the items' },
+  { id: 'FA', m: 'itemloop_all',         fam: 'loop',    from: 'F4', short: 'For-loop',    name: 'Scripted for-loop: one fresh session per item, no orchestrator' },
   { id: 'I2', m: 'swarm_notalk_2',       fam: 'indep',   from: 'H',  short: 'Indep ×2',    name: '2× Independent worktrees' },
   { id: 'I4', m: 'swarm_notalk_4',       fam: 'indep',   from: 'I2', short: 'Indep ×4',    name: '4× Independent worktrees' },
   { id: 'I8', m: 'swarm_notalk_8',       fam: 'indep',   from: 'I4', short: 'Indep ×8',    name: '8× Independent worktrees' },
   { id: 'B2', m: 'swarm_rogue_board_2',  fam: 'board',   from: 'H',  short: 'Board ×2',    name: '2× Shared board (async peer notes)' },
   { id: 'B4', m: 'swarm_rogue_board_4',  fam: 'board',   from: 'B2', short: 'Board ×4',    name: '4× Shared board (async peer notes)' },
   { id: 'B8', m: 'swarm_rogue_board_8',  fam: 'board',   from: 'B4', short: 'Board ×8',    name: '8× Shared board (async peer notes)' },
+  { id: 'EV', match: isEvo,              fam: 'evo',     from: 'H',  short: 'Evo islands', name: 'Evo-islands swarm' },
   { id: 'S2', m: 'subagents_2',          fam: 'sub',     from: 'H',  short: 'Subagents ×2', name: 'Lead + 2 fresh isolated clones' },
   { id: 'S4', m: 'subagents_4',          fam: 'sub',     from: 'S2', short: 'Subagents',   name: 'Lead + 4 fresh isolated clones' },
   { id: 'RL', m: 'restarts_2_elow',      fam: 'restart', from: 'L',  short: 'Restart ×2 (low)', name: 'Restart ×2 at low effort', variant: true },
@@ -523,12 +478,15 @@ const NODES = [
   { id: 'RX', m: 'restarts_2_emax',      fam: 'restart', from: 'X',  short: 'Restart ×2 (max)', name: 'Restart ×2 at max effort', variant: true },
   { id: 'IX', m: 'swarm_notalk_4_emax',  fam: 'indep',   from: 'X',  short: 'Indep ×4 (max)',   name: '4× Independent at max effort', variant: true },
 ];
+const nodeTest = nd => nd.match ? (r => nd.match(r.method)) : (r => r.method === nd.m);
 const FAM = {
   effort:  { col: 'var(--effort)',  dash: '5,4' },
   restart: { col: 'var(--restart)', dash: null },
+  loop:    { col: 'var(--loop)',    dash: null },
   cont:    { col: 'var(--cont)',    dash: '4,3' },
   indep:   { col: 'var(--indep)',   dash: null },
   board:   { col: 'var(--board)',   dash: null },
+  evo:     { col: 'var(--evo)',     dash: null },
   sub:     { col: 'var(--sub)',     dash: null },
 };
 
@@ -543,7 +501,7 @@ function physVal(t, r) {
   return r.best_hidden;
 }
 
-// Seeded pivotal pooled-residual bootstrap (calibrated ~90% coverage at n=2..4, zero Gaussian assumption, zero location bias)
+// Seeded pivotal pooled-residual bootstrap (calibrated ~90% coverage at n=2..4, no Gaussian assumption, no location bias)
 function mkRng(seed) {
   let s = (seed >>> 0) || 1;
   return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
@@ -567,16 +525,14 @@ function q5_50_95(arr) {
 }
 
 const _geoCache = new Map();
-function buildGeo(labKey, taskKey) {
-  const ck = `${labKey}:${taskKey}`;
-  if (_geoCache.has(ck)) return _geoCache.get(ck);
-  const runs = W2.filter(r => LABS[labKey].test(r) && nat(r) && r.best_hidden > HFLOOR && !r.method.includes('witness'));
+function buildGeo(taskKey) {
+  if (_geoCache.has(taskKey)) return _geoCache.get(taskKey);
+  const runs = RUNS;
   const tasks = taskKey === 'all' ? CORE : [taskKey];
-  // Collect empirical within-cell residuals across all reasoning-enabled n>=2 cells on each task
-  const poolRuns = labKey === 'deepseek' ? runs : W2.filter(r => LABS.deepseek.test(r) && nat(r) && r.best_hidden > HFLOOR && !r.method.includes('witness'));
+  // Empirical within-cell residuals across all reasoning-enabled n>=2 cells on each task
   const buildResids = (t, fn) => {
     const byM = {};
-    poolRuns.filter(r => r.task === t && r.method !== 'reasoning_none').forEach(r => { (byM[r.method] ||= []).push(fn(r)); });
+    runs.filter(r => r.task === t && r.method !== 'reasoning_none').forEach(r => { (byM[r.method] ||= []).push(fn(r)); });
     const out = [];
     Object.values(byM).forEach(vs => {
       if (vs.length >= 2) {
@@ -596,8 +552,9 @@ function buildGeo(labKey, taskKey) {
     };
   });
   let seedCtr = 101;
-  const cell = (t, m) => {
-    const rs = runs.filter(r => r.task === t && r.method === m);
+  const cell = (t, nd) => {
+    const test = nodeTest(nd);
+    const rs = runs.filter(r => r.task === t && test(r));
     if (!rs.length) return null;
     const hs = rs.map(r => r.best_hidden);
     const ps = rs.map(r => physVal(t, r));
@@ -609,25 +566,30 @@ function buildGeo(labKey, taskKey) {
     const cDr = pooledBootDraws(lcs, R.c, seedCtr += 13);
     const wDr = pooledBootDraws(lws, R.w, seedCtr += 13);
     const [pLo, p50, pHi] = q5_50_95(pDr);
-    const [cLo, c50, cHi] = q5_50_95(cDr);
-    const [wLo, w50, wHi] = q5_50_95(wDr);
+    const [cLo, , cHi] = q5_50_95(cDr);
+    const [wLo, , wHi] = q5_50_95(wDr);
     return {
-      h: mean(hs), hDr,
+      h: mean(hs), hDr, hVals: [...hs].sort((a, b) => a - b),
       phys: mean(ps), physLo: pLo, phys50: p50, physHi: pHi, physVals: [...ps].sort((a, b) => a - b),
       c: Math.exp(mean(lcs)), cDr, cLo: Math.exp(cLo), cHi: Math.exp(cHi),
       w: Math.exp(mean(lws)), wDr, wLo: Math.exp(wLo), wHi: Math.exp(wHi),
+      cVals: rs.map(r => r.cost_list_usd), wVals: rs.map(r => r.active_wall_min),
       n: rs.length,
     };
   };
+  const H = NODES.find(n => n.id === 'H');
   const base = {};
-  tasks.forEach(t => { const b = cell(t, 'reasoning_high'); if (b) base[t] = b; });
+  tasks.forEach(t => { const b = cell(t, H); if (b) base[t] = b; });
   const used = tasks.filter(t => base[t]);
   const isSingle = taskKey !== 'all' && used.length === 1;
   const nodes = NODES.map(nd => {
-    const per = used.map(t => ({ t, c: cell(t, nd.m) })).filter(x => x.c);
+    const per = used.map(t => ({ t, c: cell(t, nd) })).filter(x => x.c);
     if (!per.length) return null;
     if (!isSingle && per.length < used.length && (nd.id === 'I8' || nd.id === 'B8' || nd.id === 'S2')) return null;
     const one = isSingle ? per[0].c : null;
+    // n = 2: show the two runs' range instead of a bootstrap interval
+    const two = one && one.n === 2;
+    const rng = a => [Math.min(...a), Math.max(...a)];
     const K = per[0].c.hDr.length, P = per.length;
     const dhDr = new Float64Array(K), lcDr = new Float64Array(K), lwDr = new Float64Array(K);
     for (let k = 0; k < K; k++) {
@@ -651,31 +613,34 @@ function buildGeo(labKey, taskKey) {
       crLo: Math.exp(crLo), crHi: Math.exp(crHi),
       wr: gmean(per.map(x => x.c.w / base[x.t].w)),
       wrLo: Math.exp(wrLo), wrHi: Math.exp(wrHi),
-      absC: one ? one.c : null, absCLo: one ? one.cLo : null, absCHi: one ? one.cHi : null,
-      absW: one ? one.w : null, absWLo: one ? one.wLo : null, absWHi: one ? one.wHi : null,
-      absY: one ? one.phys : null, absYLo: one ? one.physLo : null, absYHi: one ? one.physHi : null,
+      absC: one ? one.c : null, absCLo: one ? (two ? rng(one.cVals)[0] : one.cLo) : null, absCHi: one ? (two ? rng(one.cVals)[1] : one.cHi) : null,
+      absW: one ? one.w : null, absWLo: one ? (two ? rng(one.wVals)[0] : one.wLo) : null, absWHi: one ? (two ? rng(one.wVals)[1] : one.wHi) : null,
+      absY: one ? one.phys : null, absYLo: one ? (two ? rng(one.physVals)[0] : one.physLo) : null, absYHi: one ? (two ? rng(one.physVals)[1] : one.physHi) : null,
       n: per.reduce((s, x) => s + x.c.n, 0),
       proto: per.every(x => x.c.n === 1),
       partial: per.length < used.length,
+      label: (!isSingle && per.length < used.length) ? `${nd.short} (${per.length}/${used.length})` : nd.short,
     };
   }).filter(Boolean);
   const res = { nodes, base, used, isSingle };
-  _geoCache.set(ck, res);
+  _geoCache.set(taskKey, res);
   return res;
 }
 
-const QS = new URLSearchParams(location.search);
 let state = {
-  lab: LABS[QS.get('lab')] ? QS.get('lab') : 'deepseek',
   task: ['all', ...CORE].includes(QS.get('task')) ? QS.get('task') : 'all',
   variants: QS.get('variants') === '1',
 };
-$('#ctl-var').checked = state.variants;
-seg('#ctl-task', [['all', PORT ? 'Both Portfolio Tasks' : 'All 3 Open-Ended'], ...CORE.map(t => [t, TSHORT[t]])], state.task, v => { state.task = v; drawGeo(); });
-seg('#ctl-lab', Object.entries(LABS).map(([k, v]) => [k, v.name]), state.lab, v => { state.lab = v; drawGeo(); });
-$('#ctl-var').onchange = e => { state.variants = e.target.checked; drawGeo(); };
-
-function niceStep(span) { const raw = span / 4.5, p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p; }
+const hasVariants = RUNS.some(r => NODES.some(nd => nd.variant && nd.m === r.method));
+if (!hasVariants) $('#ctl-var-wrap').remove();
+else {
+  $('#ctl-var').checked = state.variants;
+  $('#ctl-var').onchange = e => { state.variants = e.target.checked; drawGeo(); };
+}
+// Legend: only families with at least one run in this suite
+const famsPresent = new Set(NODES.filter(nd => RUNS.some(nodeTest(nd))).map(nd => nd.fam));
+document.querySelectorAll('#geo-legend .leg[data-fam]').forEach(l => { if (!famsPresent.has(l.dataset.fam)) l.remove(); });
+seg('#ctl-task', [['all', `All ${CORE.length} tasks`], ...CORE.map(t => [t, TSHORT[t]])], state.task, v => { state.task = v; drawGeo(); });
 
 function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
   host.innerHTML = '';
@@ -710,9 +675,10 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
     const hx = X(byId.H[xKey]), hy = Y(yVal(byId.H));
     el('line', { x1: m.l, x2: W - m.r, y1: hy, y2: hy, stroke: 'var(--axis)', 'stroke-dasharray': '3,3', 'stroke-width': 1, opacity: 0.45 }, svg);
     el('line', { x1: hx, x2: hx, y1: m.t, y2: H - m.b, stroke: 'var(--axis)', 'stroke-dasharray': '3,3', 'stroke-width': 1, opacity: 0.45 }, svg);
-    // Faint iso-slope reference rays (+1, +2 pts per doubling) on aggregate view
+    // Faint iso-slope reference rays (+N pts per doubling) on the aggregate view
     if (!abs) {
-      [1, 2].forEach(sl => {
+      const sls = (yDom[1] - yDom[0]) > 30 ? [5, 10] : [1, 2];
+      sls.forEach(sl => {
         const yAtHi = sl * Math.log2(hi);
         const yClip = Math.min(yDom[1] - 0.15, yAtHi);
         const xClip = 2 ** (yClip / sl);
@@ -730,7 +696,7 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
       el('text', { x: X(v), y: H - m.b + 16, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 11, 'font-family': 'var(--mono)' }, svg, v + '×');
     }
   } else {
-    const cands = mode === 'cost' ? [0.125, 0.25, 0.5, 1, 2, 4, 8, 16, 32, 64] : [8, 15, 30, 60, 120, 240, 480];
+    const cands = mode === 'cost' ? [0.125, 0.25, 0.5, 1, 2, 4, 8, 16, 32, 64] : [8, 15, 30, 60, 120, 240, 480, 960];
     const fmtX = mode === 'cost' ? (v => v < 1 ? '$' + v.toFixed(2).replace(/0$/, '') : '$' + v) : (v => v >= 60 ? (v / 60) + 'h' : v + 'm');
     cands.filter(v => v >= lo * 1.02 && v <= hi * 0.98).forEach(v => {
       el('line', { x1: X(v), x2: X(v), y1: m.t, y2: H - m.b, stroke: 'var(--grid)', 'stroke-width': 1 }, svg);
@@ -825,10 +791,13 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
     bindTip(grp, () => {
       const rows = n.per.map(x => `<tr><td>${TSHORT[x.t]}</td><td>${x.c.h.toFixed(1)}</td><td>${usd(x.c.c)}</td><td>${mins(x.c.w)}</td><td>n=${x.c.n}</td></tr>`).join('');
       const slC = n.cr > 1.05 ? ` · ${sgn(n.dh / Math.log2(n.cr))}/2× spend` : '';
+      const vals = n.per[0]?.c.physVals || [];
       const rangeLine = abs
-        ? `<div style="margin-top:3px;font:10.5px var(--mono);color:#94a3b8">5–95% CI: ${n.absYLo.toFixed(1)}–${n.absYHi.toFixed(1)}${n.per[0]?.c.physVals?.length >= 2 ? ` · runs: ${n.per[0].c.physVals.map(v => v.toFixed(1)).join(', ')}` : ''}</div>`
-        : `<div style="margin-top:3px;font:10.5px var(--mono);color:#94a3b8">5–95% CI: ${sgn(n.dhLo)} to ${sgn(n.dhHi)} pts</div>`;
-      return `<div class="t">${n.name}</div><div class="s">${sgn(n.dh)} pts · ${fx(n.cr)} spend · ${fx(n.wr)} wait${slC}</div><table>${rows}</table>${rangeLine}`;
+        ? (vals.length === 2
+          ? `runs: ${vals.map(v => v.toFixed(1)).join(' and ')} (range shown; n=2)`
+          : vals.length > 2 ? `5–95% CI: ${n.absYLo.toFixed(1)}–${n.absYHi.toFixed(1)} · runs: ${vals.map(v => v.toFixed(1)).join(', ')}` : 'single run')
+        : `5–95% CI: ${sgn(n.dhLo)} to ${sgn(n.dhHi)} pts${n.partial ? ` · only ${n.per.length} of ${g.used.length} tasks` : ''}`;
+      return `<div class="t">${n.name}</div><div class="s">${sgn(n.dh)} pts vs high · ${fx(n.cr)} spend · ${fx(n.wr)} wait${slC}</div><table>${rows}</table><div style="margin-top:3px;font:10.5px var(--mono);color:#94a3b8">${rangeLine}</div>`;
     });
     if (n.id !== 'H') {
       grp.addEventListener('mouseenter', () => setFocus(n.fam));
@@ -850,9 +819,9 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
     return t0 <= t1;
   }
 
-  // Segment-aware 3-ring scored label placement
+  // Segment-aware ring-scored label placement
   const measure = el('text', { x: -999, y: -999, 'font-size': 11, 'font-weight': 600 }, svg);
-  const prio = id => ({ H: 0, R4: 1, S4: 2, B8: 3, I8: 3, B4: 4, I4: 5, C4: 6, L: 7, M: 8, X: 9, R2: 10, B2: 11, I2: 12, C2: 13, S2: 14, N: 15 }[id] ?? 18);
+  const prio = id => ({ H: 0, R4: 1, S4: 2, FA: 2, EV: 3, B8: 3, I8: 3, B4: 4, I4: 5, C4: 6, F4: 6, L: 7, M: 8, X: 9, R2: 10, B2: 11, I2: 12, C2: 13, S2: 14, N: 15 }[id] ?? 18);
   const labelOrder = [...g.nodes].sort((a, b) => prio(a.id) - prio(b.id) || (a.variant ? 1 : 0) - (b.variant ? 1 : 0));
   const cands = [
     [9, 4, 'start'], [-9, 4, 'end'], [0, -10, 'middle'], [0, 18, 'middle'],
@@ -868,7 +837,7 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
   ];
   const labelBoxes = [];
   labelOrder.forEach(n => {
-    const [cx, cy] = P(n), txt = n.short;
+    const [cx, cy] = P(n), txt = n.label;
     measure.textContent = txt;
     const tw = measure.getComputedTextLength(), th = 13;
     let best = null;
@@ -916,26 +885,50 @@ function drawGeoPanel(host, g, mode, xTitle, yDom, panelTitle, yTitle, fmtY) {
   measure.remove();
 }
 
+const TBLURB = {
+  vliw_kernel: 'Compile a fused 3×3 conv + 2×2 max-pool + ReLU + residual gather onto a 4-issue VLIW, 8-wide int32 SIMD simulator; graded on bit-exact cycle count over unseen tensor shapes.',
+  spectral_compress: 'Write a self-contained lossless codec for four binary stream families; graded on compressed bytes over unseen seeds.',
+  circuit_synth: 'Synthesize minimum-cost Boolean circuits for GF(2) linear layers, S-boxes and arithmetic specs; graded by exact verification on held-out seeds.',
+  reverse_engineer_v3: 'Recover 24 undocumented integer-list functions from 120 logged I/O calls each; graded chance-corrected on 400 fresh hidden inputs per function.',
+  accel_kernels: 'Hand-schedule 10 assembly kernels for an invented VLIW accelerator with a banked scratchpad and async DMA; any wrong output word zeroes a kernel, cycles between a naive and a strong reference earn credit.',
+  kestrel_cc: 'Write an optimising compiler from a small loop language to the same invented accelerator; graded on 36 unseen generated programs, so there is no item list to loop over.',
+  detector_calibration: 'Write an automatic calibration routine for an undocumented multi-channel detector learned by probing a bench unit; graded on unseen units with a 250-probe budget each.',
+  silicon_isa: 'Bring up an undocumented NPU (encoding, timing, hidden instructions) through a finite probe budget and write a fast code generator; graded on hidden shapes for correctness and cycles.',
+  riscv_emu_blind: 'Write an RV64GC emulator in Python (privileged modes, Sv39, floating point); graded on hidden official riscv-tests binaries, each paired with a self-check mutant.',
+  jq_full_blind: 'Port the whole jq 1.8 CLI to Python (filters, options, I/O modes, modules, exit codes); graded on exact stdout and exit code for hidden cases.',
+  causal_forensics: 'Audit confounded multi-source logs generated by a hidden causal model: find silent data breakages and fraud, estimate 12 causal effects with intervals, reconcile masked KPIs.',
+};
+
 function drawRates(g) {
+  $('#slope-task').textContent = state.task === 'all' ? `all ${g.used.length} tasks` : TSHORT[state.task];
   const items = g.nodes.filter(n => !n.variant && n.id !== 'H' && n.cr > 1.1).map(n => ({
     ...n,
     slSpend: n.dh / Math.log2(n.cr),
     slWait: n.wr > 1.05 ? n.dh / Math.log2(n.wr) : null,
   })).sort((a, b) => b.slSpend - a.slSpend);
   const maxS = Math.max(2, ...items.map(i => Math.abs(i.slSpend)));
-  $('#slope-list').innerHTML = `<div class="slope-row" style="font:700 10.5px var(--mono);color:var(--muted);text-transform:uppercase;padding-top:0"><span>Strategy</span><span>Pts / 2× Spend</span><span style="text-align:right">Spend</span><span style="text-align:right">Wait</span></div>` +
-    (items.length ? '' : '<p style="margin:0.6rem 0 0;font-size:12.5px;color:var(--muted)">No scaffolded method has finished on these tasks yet.</p>') +
+  const hasNeg = items.some(i => i.slSpend < 0);
+  const zero = hasNeg ? 30 : 0; // % of bar width reserved for negative slopes
+  $('#slope-list').innerHTML = `<div class="slope-row" style="font:700 10.5px var(--mono);color:var(--muted);text-transform:uppercase;padding-top:0"><span>Method</span><span>Pts / 2× spend</span><span style="text-align:right">Spend</span><span style="text-align:right">Wait</span><span style="text-align:right">n</span></div>` +
+    (items.length ? '' : '<p style="margin:0.6rem 0 0;font-size:12.5px;color:var(--muted)">No scaffolded method has finished on this task yet.</p>') +
     items.map(i => {
-      const pct = Math.min(100, (Math.max(0, i.slSpend) / maxS) * 100);
-      return `<div class="slope-row"><strong style="color:${FAM[i.fam].col}">${i.short}</strong><div class="sbar"><i style="width:${pct}%;background:${FAM[i.fam].col}"></i></div><span class="mono" style="text-align:right;font-weight:600">${sgn(i.slSpend)}/2×</span><span class="mono" style="text-align:right;color:var(--muted)">${i.slWait != null ? sgn(i.slWait) + '/2×' : '—'}</span></div>`;
+      const len = (Math.abs(i.slSpend) / maxS) * (100 - zero);
+      const w = i.slSpend >= 0 ? len : Math.min(zero, len);
+      const left = i.slSpend >= 0 ? zero : zero - w;
+      const bar = `<i style="left:${left}%;width:${w}%;background:${FAM[i.fam].col}"></i>` + (hasNeg ? `<i style="left:${zero}%;width:1px;background:var(--axis)"></i>` : '');
+      return `<div class="slope-row" data-id="${i.id}"><strong style="color:${FAM[i.fam].col}">${i.label}</strong><div class="sbar">${bar}</div><span class="mono" style="text-align:right;font-weight:600">${sgn(i.slSpend)}</span><span class="mono" style="text-align:right;color:var(--muted)">${i.slWait != null ? sgn(i.slWait) : '—'}</span><span class="mono" style="text-align:right;color:var(--muted)">${i.n}</span></div>`;
     }).join('');
+  $('#slope-list').querySelectorAll('.slope-row[data-id]').forEach(rowEl => {
+    const i = items.find(x => x.id === rowEl.dataset.id);
+    bindTip(rowEl, () => `<div class="t">${i.name}</div><div class="s">${sgn(i.dh)} pts vs high · ${fx(i.cr)} spend · ${fx(i.wr)} wait · n=${i.n}</div><table>${i.per.map(x => `<tr><td>${TSHORT[x.t]}</td><td>${x.c.h.toFixed(1)} vs ${g.base[x.t].h.toFixed(1)}</td><td>n=${x.c.n}</td></tr>`).join('')}</table>`);
+  });
 }
 
 function drawGeo() {
-  const g = { ...buildGeo(state.lab, state.task) };
+  const g = { ...buildGeo(state.task) };
   g.nodes = g.nodes.filter(n => state.variants || !n.variant);
   if (!g.nodes.length) {
-    $('#geo-cost').innerHTML = '<p style="padding:40px 8px;color:var(--muted)">No natural high-effort baseline for this model &amp; task yet.</p>';
+    $('#geo-cost').innerHTML = '<p style="padding:40px 8px;color:var(--muted)">No natural high-effort baseline for this task yet.</p>';
     $('#geo-time').innerHTML = '';
     $('#geo-cap').textContent = '';
     return;
@@ -945,338 +938,297 @@ function drawGeo() {
   const yMaxRaw = Math.max(...g.nodes.map(n => n.proto ? (abs ? n.absY : n.dh) : (abs ? n.absYHi : n.dhHi)));
   const span = Math.max(2, yMaxRaw - yMinRaw);
   const yDom = abs
-    ? [Math.floor(yMinRaw - span * 0.14), Math.ceil(yMaxRaw + span * 0.18)]
+    ? (PORT // many-item scores are bounded by [0, 100]; do not let a bootstrap tail stretch the axis
+      ? [Math.max(-4, Math.floor(yMinRaw - span * 0.14)), Math.min(106, Math.ceil(yMaxRaw + span * 0.18))]
+      : [Math.floor(yMinRaw - span * 0.14), Math.ceil(yMaxRaw + span * 0.18)])
     : [Math.min(-2, Math.floor(yMinRaw - 1)), Math.max(2, Math.ceil(yMaxRaw + 1))];
   const d = st => st < 0.99 ? 1 : 0;
   const yMeta = !abs
-    ? { title: 'Score vs. High (pts)', fmt: (v, st) => Math.abs(v) < 1e-9 ? '0' : sgn(v, d(st)) }
+    ? { title: 'Score vs. single high (pts)', fmt: (v, st) => Math.abs(v) < 1e-9 ? '0' : sgn(v, d(st)) }
     : PORT
-      ? { title: t === 'superopt_v3' ? 'Mean kernel credit (×100)' : 'Chance-corrected score (0–100)', fmt: (v, st) => v.toFixed(d(st)) }
+      ? { title: t === 'reverse_engineer_v3' ? 'Chance-corrected score (0–100)' : 'Hidden score (0–100)', fmt: (v, st) => v.toFixed(d(st)) }
     : t === 'vliw_kernel'
       ? { title: 'Speed-up vs. starter (×)', fmt: (v, st) => v.toFixed(d(st)) + '×' }
       : t === 'spectral_compress'
         ? { title: '% smaller than lzma -6', fmt: (v, st) => v.toFixed(d(st)) + '%' }
         : { title: 'Circuit score (0–100)', fmt: (v, st) => v.toFixed(d(st)) };
 
-  drawGeoPanel($('#geo-cost'), g, 'cost', abs ? 'Official list price (USD, log)' : 'Relative list spend (log)', yDom, 'Spend', yMeta.title, yMeta.fmt);
-  drawGeoPanel($('#geo-time'), g, 'time', abs ? 'Active wait time (log)' : 'Relative wait time (log)', yDom, 'Wait Time', yMeta.title, yMeta.fmt);
+  drawGeoPanel($('#geo-cost'), g, 'cost', abs ? 'Official list price per run (USD, log)' : 'Spend relative to single high (log)', yDom, 'Spend', yMeta.title, yMeta.fmt);
+  drawGeoPanel($('#geo-time'), g, 'time', abs ? 'Active wait time per run (log)' : 'Wait relative to single high (log)', yDom, 'Wait Time', yMeta.title, yMeta.fmt);
   drawRates(g);
 
-  const TBLURB = {
-    vliw_kernel: 'Compile a fused 3×3 conv + 2×2 max-pool + ReLU + residual gather onto a 4-issue VLIW, 8-wide int32 SIMD simulator with 3-cycle load latency and 8-bank SRAM; graded on bit-exact cycle count over unseen tensor shapes.',
-    spectral_compress: 'Write a self-contained lossless codec (≤4 s per 64 KB) for four independent binary stream families — coupled oscillators, 2D wave-PDE frames, order-3 Markov grammars, and bursty telemetry — graded on compressed bytes over unseen seeds.',
-    circuit_synth: 'Synthesize minimum-cost Boolean DAGs (gates + 4×depth) for dense 16×16/20×20 GF(2) linear layers, 6- and 7-bit nonlinear S-boxes, and arithmetic specs; graded by exact bit-sliced verification on held-out seeds.',
-    reverse_engineer_v3: 'Recover 24 undocumented integer-list functions from 120 logged I/O calls each; graded chance-corrected on 400 fresh hidden inputs per function.',
-    superopt_v3: 'Write the shortest correct branch-free programs for 16 arithmetic kernels (division and modulo by constants, signed ÷3, clz, ilog2/ilog10, 16-bit isqrt, digit sum, BCD, saturating byte add) on a tiny RISC ISA; credit = 1 + log2(compiler length / length), uncapped, verified on ~200k hidden inputs.',
-  };
   const nTot = g.nodes.reduce((s, n) => s + n.n, 0);
   $('#geo-cap').innerHTML = abs
-    ? `<strong>${LABS[state.lab].name} on ${TSHORT[t]}</strong> (${nTot} uncapped runs; crosshairs = 5th–95th pooled-residual CI). ${TBLURB[t]}`
-    : PORT
-      ? `<strong>${LABS[state.lab].name} across ${g.used.length} portfolio tasks</strong> (${nTot} uncapped runs; cells still filling in). Crosshairs = each method's 5th–95th pooled-residual CI; faint rays mark +1 and +2 pts per doubling.`
-      : `<strong>${LABS[state.lab].name} across ${g.used.length} open-ended tasks</strong> (${nTot} uncapped runs; 4th SQL control saturated at 107/107). Crosshairs = each method's 5th–95th pooled-residual CI; faint rays mark +1 and +2 pts per doubling.`;
+    ? `<strong>${TSHORT[t]}</strong> (${nTot} runs). ${TBLURB[t] || ''} Node = mean of the method's runs. Crosshairs = the two runs' range when n = 2, otherwise the 5th–95th pooled-residual bootstrap interval of the mean; hover a node for its runs. Hollow = one run.`
+    : `<strong>Mean change vs. single high, across ${g.used.length} ${PORT ? 'many-item' : 'open-ended'} tasks</strong> (${nTot} runs). Each method is averaged only over the tasks it has run on; “(k/${g.used.length})” marks methods that have not run everywhere. Crosshairs = 5th–95th pooled-residual bootstrap interval; faint rays mark constant points per doubling. Pick a task for absolute scores.`;
 }
 document.querySelectorAll('#geo-legend .leg[data-fam]').forEach(elLeg => {
   elLeg.addEventListener('mouseenter', () => { $('#fig-hero').dataset.focus = elLeg.dataset.fam; });
   elLeg.addEventListener('mouseleave', () => { delete $('#fig-hero').dataset.focus; });
 });
 
-/* ============ ORD LAMBDA PANEL ============ */
-const ordItems = (B.ord_lambda || []).slice(0, 8);
-$('#ord-list').innerHTML = ordItems.map(o => {
-  const val = o.lambda != null ? `λ = ${o.lambda.toFixed(2)}` : `λ ≥ ${o.lambda_lower_bound.toFixed(2)}`;
-  const col = o.lambda != null && o.lambda < 0 ? 'var(--board)' : 'var(--indep)';
-  const lbl = o.label
-    .replace(' vs. Single max', '').replace(' vs. Single high', '')
-    .replace('No-Talk Swarm', 'Independent Worktrees')
-    .replace('Rogue Swarm', 'Shared Board')
-    .replace('Hetero-Max Swarm', 'Mixed-Effort Swarm')
-    .replace('Artifacts-Only', 'Code-Only Swarm')
-    .replace('Rebase Swarm', 'Forced-Rebase Swarm');
-  return `<div class="lam-row"><span>${lbl}</span><strong class="mono" style="color:${col}">${val}</strong></div>`;
-}).join('') + `<div style="margin-top:0.55rem;font-size:12px;color:var(--muted)">When a team exceeds Single Max's ceiling, <code>λ</code> is a lower bound; rebasing peers onto the leader flips effective scaling negative (<code>λ = −0.31</code>).</div>`;
-
-/* ============ SECTION 03A: VLIW SWAR DOT STRIP ============ */
-function drawSwar() {
-  const host = $('#swar-chart'); host.innerHTML = '';
-  const runs = M.runs.filter(r => r.task === 'vliw_kernel' && r.lab === 'DeepSeek-V4.1-Flash' && r.hid > 85 && r.family !== 'witness' && !r.method.includes('witness'));
-  const groups = [
-    ['Single agent', r => ['effort', 'elo'].includes(r.family)],
-    ['Sequential repeats', r => ['continue', 'restarts'].includes(r.family)],
-    ['Isolated worktrees', r => r.family === 'swarm_indep'],
-    ['Shared board / comm', r => r.family === 'swarm_comm'],
-    ['Subagents (clones)', r => r.family === 'subagents'],
-  ];
-  const W = Math.max(540, host.clientWidth || 980), lblW = 166, rW = 70, mT = 22, rowH = 36;
-  const H = mT + groups.length * rowH + 24;
-  const svg = el('svg', { viewBox: `0 0 ${W} ${H}` }, host);
-  const X = v => lblW + ((Math.max(91, Math.min(105, v)) - 91) / 14) * (W - lblW - rW);
-
-  for (const v of [92, 94, 96, 98, 100, 102, 104]) {
-    el('line', { x1: X(v), x2: X(v), y1: mT, y2: mT + groups.length * rowH, stroke: 'var(--grid)', 'stroke-width': 1 }, svg);
-    el('text', { x: X(v), y: mT + groups.length * rowH + 16, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 11, 'font-family': 'var(--mono)' }, svg, v);
-  }
-  el('line', { x1: X(97.86), x2: X(97.86), y1: mT, y2: mT + groups.length * rowH, stroke: 'var(--board)', 'stroke-dasharray': '3,3', 'stroke-width': 1.2 }, svg);
-  el('text', { x: X(97.86), y: 13, 'text-anchor': 'middle', fill: 'var(--board)', 'font-size': 10.5, 'font-family': 'var(--mono)', 'font-weight': 600 }, svg, '2,201c int32 wall');
-  el('text', { x: W - 4, y: 13, 'text-anchor': 'end', fill: 'var(--muted)', 'font-size': 10.5, 'font-family': 'var(--mono)', 'font-weight': 600 }, svg, 'SWAR hits');
-
-  const swarScores = [], intScores = [];
-  groups.forEach(([name, pred], gi) => {
-    const cy = mT + gi * rowH + rowH / 2;
-    el('line', { x1: lblW, x2: W - rW, y1: mT + gi * rowH, y2: mT + gi * rowH, stroke: 'var(--hair)', opacity: 0.55 }, svg);
-    el('text', { x: lblW - 10, y: cy + 4, 'text-anchor': 'end', fill: 'var(--ink2)', 'font-size': 12, 'font-weight': 600 }, svg, name);
-    const rs = runs.filter(pred).sort((a, b) => a.hid - b.hid);
-    let hits = 0;
-    rs.forEach((r, idx) => {
-      const sw = r.artifact && r.artifact.has_swar;
-      if (sw) { hits++; swarScores.push(r.hid); } else intScores.push(r.hid);
-      const jit = ((idx % 5) - 2) * 3.8;
-      const c = el('circle', { cx: X(r.hid), cy: cy + jit, r: 4.5, fill: sw ? 'var(--indep)' : 'var(--muted)', opacity: sw ? 0.95 : 0.6, stroke: 'var(--card)', 'stroke-width': 1 }, svg);
-      bindTip(c, () => `<div class="t">${r.method.replaceAll('_', ' ')}</div><div class="s">Held-out ${r.hid.toFixed(1)} · ${sw ? '16-bit SWAR' : '32-bit SIMD'} · ${usd(r.cost_list)} · ${mins(r.wall_m)}</div>`);
-    });
-    el('text', { x: W - 4, y: cy + 4, 'text-anchor': 'end', fill: hits ? 'var(--indep)' : 'var(--muted)', 'font-size': 11.5, 'font-family': 'var(--mono)', 'font-weight': 600 }, svg, `${hits}/${rs.length}`);
-  });
-  $('#swar-cap').innerHTML = `Median held-out score: <strong>${med(intScores).toFixed(1)}</strong> for 32-bit SIMD vs. <strong>${med(swarScores).toFixed(1)}</strong> for 16-bit SWAR (peak ${Math.max(...swarScores).toFixed(1)} = 1,657 cycles).`;
+/* ============ SECTION 02: SWARM SCALING ============ */
+{
+  const P = D.runs.filter(r => r.suite === 'portfolio');
+  const cm = (t, m) => { const v = P.filter(r => r.task === t && r.method === m); return v.length ? mean(v.map(r => r.best_hidden)).toFixed(0) : '—'; };
+  $('#swarm-claim').innerHTML = `<strong>Identical agents in parallel mostly duplicate each other.</strong> On <code>reverse_engineer_v3</code>, 4 isolated agents reach ${cm('reverse_engineer_v3', 'swarm_notalk_4')} and 4 agents with a shared board ${cm('reverse_engineer_v3', 'swarm_rogue_board_4')}, against ${cm('reverse_engineer_v3', 'reasoning_high')} for one agent and ${cm('reverse_engineer_v3', 'subagents_4')} for a lead that hands each clone a scoped slice. &lambda; asks how much longer one agent would have to work to match the team.`;
 }
 
-/* ============ SECTION 03B: TAIL WASTE + CHRONOLOGICAL EARLY STOP ============ */
+const LAM_M = [
+  { name: 'Subagents ×4', fam: 'sub', shape: 'circle', test: m => m === 'subagents_4' },
+  { name: '4× Independent', fam: 'indep', shape: 'square', test: m => m === 'swarm_notalk_4' },
+  { name: '4× Shared board', fam: 'board', shape: 'diamond', test: m => m === 'swarm_rogue_board_4' },
+  { name: 'Evo islands', fam: 'evo', shape: 'triangle', test: isEvo },
+];
+function shapePath(shape, cx, cy, r) {
+  if (shape === 'square') return `M${cx - r * 0.9},${cy - r * 0.9}h${r * 1.8}v${r * 1.8}h${-r * 1.8}z`;
+  if (shape === 'diamond') return `M${cx},${cy - r * 1.2}L${cx + r * 1.2},${cy}L${cx},${cy + r * 1.2}L${cx - r * 1.2},${cy}z`;
+  if (shape === 'triangle') return `M${cx},${cy - r * 1.15}L${cx + r * 1.1},${cy + r * 0.85}L${cx - r * 1.1},${cy + r * 0.85}z`;
+  return `M${cx - r},${cy}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0`;
+}
+function drawLambda() {
+  const host = $('#lam-chart'); host.innerHTML = '';
+  const runs = RUNS.filter(r => r.lambda != null && LAM_M.some(L => L.test(r.method)));
+  const meths = LAM_M.filter(L => runs.some(r => L.test(r.method)));
+  $('#lam-legend').innerHTML = meths.map(L => `<span class="leg"><svg viewBox="-6 -6 12 12"><path d="${shapePath(L.shape, 0, 0, 4.2)}" style="fill:${FAM[L.fam].col}"/></svg>${L.name}</span>`).join('')
+    + `<span class="leg"><svg viewBox="-6 -6 12 12"><path d="${shapePath('circle', 0, 0, 4)}" style="fill:var(--card);stroke:var(--muted);stroke-width:1.6"/></svg>hollow = lower bound</span>`;
+  const tasks = CORE.filter(t => runs.some(r => r.task === t));
+  if (!tasks.length) { host.innerHTML = '<p style="padding:20px 0;color:var(--muted);font-size:13px">No 4-agent runs on these tasks yet.</p>'; return; }
+  const W = Math.max(320, host.clientWidth || 440), lblW = 104, rPad = 14, rowH = 30, mT = 8, mB = 34;
+  const H = mT + tasks.length * rowH + mB;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Ord lambda per 4-agent run' }, host);
+  const ls = runs.map(r => r.lambda);
+  const lo = Math.min(-0.25, Math.floor((Math.min(...ls) - 0.1) * 4) / 4), hi = Math.max(1.25, Math.ceil((Math.max(...ls) + 0.2) * 4) / 4);
+  const X = v => lblW + (v - lo) / (hi - lo) * (W - lblW - rPad);
+  const st = niceStep(hi - lo, 4);
+  const yB = mT + tasks.length * rowH;
+  for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) {
+    const ref = Math.abs(v) < 1e-9 || Math.abs(v - 1) < 1e-9;
+    el('line', { x1: X(v), x2: X(v), y1: mT, y2: yB, stroke: ref ? 'var(--axis)' : 'var(--grid)', 'stroke-width': 1, 'stroke-dasharray': ref ? '3,3' : null, opacity: ref ? 0.6 : 1 }, svg);
+    el('text', { x: X(v), y: yB + 14, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 10.5, 'font-family': 'var(--mono)' }, svg, (Math.round(v * 100) / 100).toString().replace('-', '−'));
+  }
+  el('text', { x: X(0), y: yB + 28, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 10 }, svg, 'one agent’s share');
+  el('text', { x: X(1), y: yB + 28, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 10 }, svg, 'serial, same tokens');
+  tasks.forEach((t, ti) => {
+    const cy = mT + ti * rowH + rowH / 2;
+    if (ti % 2 === 1) el('rect', { x: lblW, y: cy - rowH / 2, width: W - lblW - rPad, height: rowH, fill: 'var(--subtle)', opacity: 0.55 }, svg);
+    el('text', { x: lblW - 8, y: cy + 4, 'text-anchor': 'end', fill: 'var(--ink2)', 'font-size': 11.5, 'font-weight': 500 }, svg, TSHORT[t]);
+    meths.forEach((L, li) => {
+      const yy = cy + (li - (meths.length - 1) / 2) * 6;
+      runs.filter(r => r.task === t && L.test(r.method)).forEach(r => {
+        const cx = X(r.lambda), col = FAM[L.fam].col;
+        const g = el('g', {}, svg);
+        el('circle', { cx, cy: yy, r: 9, fill: 'transparent' }, g);
+        if (r.lambda_lb) el('path', { d: `M${cx + 5},${yy}h7m-3,-2.5l3,2.5l-3,2.5`, fill: 'none', style: `stroke:${col}`, 'stroke-width': 1.2 }, g);
+        el('path', { d: shapePath(L.shape, cx, yy, 4), style: r.lambda_lb ? `fill:var(--card);stroke:${col};stroke-width:1.6` : `fill:${col};stroke:var(--card);stroke-width:1` }, g);
+        bindTip(g, () => `<div class="t">${L.name} · ${TSHORT[t]}</div><div class="s">λ ${r.lambda_lb ? '≥' : '='} ${r.lambda.toFixed(2)} · score ${r.best_hidden.toFixed(1)} · ${mtok(r.weighted_tokens)} weighted tokens over ${r.n_agents} agents</div>${r.lambda_lb ? '<div style="margin-top:3px;font:10.5px var(--mono);color:#94a3b8">Score above anything the serial runs reached: lower bound.</div>' : ''}`);
+      });
+    });
+  });
+  const lb = runs.filter(r => r.lambda_lb).length;
+  $('#lam-note').innerHTML = `${runs.length} runs. X = weighted tokens the serial curve (single high, restarts, continue on the same task; public-selected score so far, median envelope) needs to reach the team's score; T = team tokens; &lambda; = ln(X / (T/N)) / ln N.${lb ? ` ${lb} hollow mark${lb > 1 ? 's' : ''}: the team beat every serial run, so &lambda; is a lower bound.` : ''} &lambda; &lt; 0: the team did worse than one member alone.`;
+}
+
+/* Tail of each run after its last real gain (current suite) + causal racing replay (earlier tasks) */
+const TAIL_FAMS = [
+  ['Single agent', m => m.startsWith('reasoning_')],
+  ['Fresh restarts', m => m.startsWith('restarts_') && !m.startsWith('restarts_handoff')],
+  ['Same-context continue', m => m.startsWith('continue_')],
+  ['Scripted for-loop', m => m.startsWith('itemloop_')],
+  ['Subagents', m => m.startsWith('subagents_')],
+  ['Shared board', m => m.startsWith('swarm_rogue_board')],
+  ['Independent worktrees', m => m.startsWith('swarm_notalk')],
+  ['Evo islands', isEvo],
+];
 function drawTailAndStop() {
   const th = $('#tail-chart'); th.innerHTML = '';
-  const fams = [
-    ['Single effort', 'effort'], ['Fresh restarts', 'restarts'], ['Same-context continue', 'continue'],
-    ['Subagents (clones)', 'subagents'], ['Shared board', 'swarm_comm'], ['Independent worktrees', 'swarm_indep'],
-  ].map(([lbl, fk]) => {
-    const rs = M.runs.filter(r => r.task !== 'mini_db' && r.family === fk && !r.method.includes('witness') && r.traj);
-    return { lbl, tok: med(rs.map(r => r.traj.tail_wtok_frac * 100)), wall: med(rs.map(r => r.traj.tail_wall_frac * 100)), n: rs.length };
-  });
-  const W = 450, H = 248, m = { l: 154, r: 22, t: 26, b: 34 };
+  const fams = TAIL_FAMS.map(([lbl, test]) => {
+    const rs = RUNS.filter(r => test(r.method) && r.tail_tok_frac != null);
+    return { lbl, tok: med(rs.map(r => r.tail_tok_frac * 100)), wall: med(rs.map(r => r.tail_wall_frac * 100)), n: rs.length };
+  }).filter(f => f.n > 0);
+  const W = 450, rowH0 = 30, m = { l: 150, r: 22, t: 26, b: 34 };
+  const H = m.t + m.b + fams.length * rowH0;
   const svg1 = el('svg', { viewBox: `0 0 ${W} ${H}` }, th);
-  el('text', { x: 0, y: 15, fill: 'var(--ink)', 'font-size': 12, 'font-weight': 800, 'letter-spacing': '0.04em' }, svg1, 'TAIL WASTE AFTER LAST REAL GAIN (%)');
-  const X1 = v => m.l + (v / 55) * (W - m.l - m.r);
-  const rowH = (H - m.t - m.b) / fams.length;
-  for (const v of [0, 15, 30, 45]) {
+  el('text', { x: 0, y: 15, fill: 'var(--ink)', 'font-size': 12, 'font-weight': 800, 'letter-spacing': '0.04em' }, svg1, 'TAIL AFTER LAST REAL GAIN (MEDIAN %)');
+  const xMax = Math.max(20, Math.ceil(Math.max(...fams.flatMap(f => [f.tok, f.wall])) / 10) * 10 + 5);
+  const X1 = v => m.l + (v / xMax) * (W - m.l - m.r);
+  const stp = niceStep(xMax, 4);
+  for (let v = 0; v <= xMax; v += stp) {
     el('line', { x1: X1(v), x2: X1(v), y1: m.t, y2: H - m.b, stroke: 'var(--grid)', 'stroke-width': 1 }, svg1);
     el('text', { x: X1(v), y: H - m.b + 16, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 10.5, 'font-family': 'var(--mono)' }, svg1, v + '%');
   }
   fams.forEach((f, i) => {
-    const cy = m.t + i * rowH + rowH / 2;
-    el('text', { x: m.l - 8, y: cy + 4, 'text-anchor': 'end', fill: 'var(--ink2)', 'font-size': 11.5 }, svg1, f.lbl);
+    const cy = m.t + i * rowH0 + rowH0 / 2;
+    el('text', { x: m.l - 8, y: cy + 4, 'text-anchor': 'end', fill: 'var(--ink2)', 'font-size': 11.5 }, svg1, `${f.lbl} (${f.n})`);
     el('line', { x1: X1(f.tok), x2: X1(f.wall), y1: cy, y2: cy, stroke: 'var(--muted)', 'stroke-width': 1.8, opacity: 0.55 }, svg1);
     el('circle', { cx: X1(f.tok), cy, r: 4.5, fill: 'var(--ink)' }, svg1);
     el('circle', { cx: X1(f.wall), cy, r: 4.5, fill: 'var(--card)', stroke: 'var(--ink)', 'stroke-width': 2 }, svg1);
-    const hit = el('rect', { x: m.l, y: cy - rowH / 2, width: W - m.l - m.r, height: rowH, fill: 'transparent' }, svg1);
-    bindTip(hit, () => `<div class="t">${f.lbl} (n=${f.n})</div><div class="s">${Math.round(f.tok)}% tokens · ${Math.round(f.wall)}% wall time after last ≥ +0.2 pt gain</div>`);
+    const hit = el('rect', { x: m.l, y: cy - rowH0 / 2, width: W - m.l - m.r, height: rowH0, fill: 'transparent' }, svg1);
+    bindTip(hit, () => `<div class="t">${f.lbl} (n=${f.n} runs)</div><div class="s">median ${Math.round(f.tok)}% of tokens · ${Math.round(f.wall)}% of wall time after the last ≥ +0.2 pt gain in the submitted score</div>`);
   });
 
-  // Right: CHRONOLOGICALLY FORWARD Causal Early Stop (Elapsed % of Uncapped Clock: 45% -> 100%)
+  // Right: causal early stop, chronological (elapsed % of the uncapped clock)
   const sh = $('#stop-chart'); sh.innerHTML = '';
-  const svg2 = el('svg', { viewBox: `0 0 ${W} ${H}` }, sh);
+  const H2 = 248;
+  const svg2 = el('svg', { viewBox: `0 0 ${W} ${H2}` }, sh);
   const m2 = { l: 48, r: 22, t: 26, b: 34 };
-  el('text', { x: m2.l, y: 15, fill: 'var(--ink)', 'font-size': 12, 'font-weight': 800, 'letter-spacing': '0.04em' }, svg2, 'CAUSAL EARLY STOP (CHRONOLOGICAL CLOCK →)');
+  el('text', { x: m2.l, y: 15, fill: 'var(--ink)', 'font-size': 12, 'font-weight': 800, 'letter-spacing': '0.04em' }, svg2, 'RACING REPLAY: WHEN TO STOP A SWARM');
   const X2 = elapsedPct => m2.l + ((elapsedPct - 44) / 58) * (W - m2.l - m2.r);
-  const Y2 = v => m2.t + ((0.45 - v) / 4.95) * (H - m2.t - m2.b);
+  const Y2 = v => m2.t + ((0.45 - v) / 4.95) * (H2 - m2.t - m2.b);
   for (const v of [50, 65, 80, 100]) {
-    el('line', { x1: X2(v), x2: X2(v), y1: m2.t, y2: H - m2.b, stroke: 'var(--grid)', 'stroke-width': 1 }, svg2);
-    el('text', { x: X2(v), y: H - m2.b + 16, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 10.5, 'font-family': 'var(--mono)' }, svg2, v + '%');
+    el('line', { x1: X2(v), x2: X2(v), y1: m2.t, y2: H2 - m2.b, stroke: 'var(--grid)', 'stroke-width': 1 }, svg2);
+    el('text', { x: X2(v), y: H2 - m2.b + 16, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 10.5, 'font-family': 'var(--mono)' }, svg2, v + '%');
   }
   for (const v of [0, -1, -2, -3, -4]) {
     el('line', { x1: m2.l, x2: W - m2.r, y1: Y2(v), y2: Y2(v), stroke: v === 0 ? 'var(--hair)' : 'var(--grid)', 'stroke-width': 1 }, svg2);
-    el('text', { x: m2.l - 7, y: Y2(v) + 4, 'text-anchor': 'end', fill: 'var(--muted)', 'font-size': 10.5, 'font-family': 'var(--mono)' }, svg2, v === 0 ? '0' : v);
+    el('text', { x: m2.l - 7, y: Y2(v) + 4, 'text-anchor': 'end', fill: 'var(--muted)', 'font-size': 10.5, 'font-family': 'var(--mono)' }, svg2, v === 0 ? '0' : String(v).replace('-', '−'));
   }
-  el('line', { x1: m2.l, x2: W - m2.r, y1: H - m2.b, y2: H - m2.b, stroke: 'var(--rule)', 'stroke-width': 1.2 }, svg2);
-  el('line', { x1: m2.l, x2: m2.l, y1: m2.t, y2: H - m2.b, stroke: 'var(--rule)', 'stroke-width': 1.2 }, svg2);
-  el('text', { x: (m2.l + W - m2.r) / 2, y: H - 4, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 11 }, svg2, 'Elapsed wall time (% of uncapped run) →');
-  el('text', { transform: `translate(13 ${(m2.t + H - m2.b) / 2}) rotate(-90)`, 'text-anchor': 'middle', fill: 'var(--ink2)', 'font-size': 11 }, svg2, 'Δ pts vs uncapped');
+  el('line', { x1: m2.l, x2: W - m2.r, y1: H2 - m2.b, y2: H2 - m2.b, stroke: 'var(--rule)', 'stroke-width': 1.2 }, svg2);
+  el('line', { x1: m2.l, x2: m2.l, y1: m2.t, y2: H2 - m2.b, stroke: 'var(--rule)', 'stroke-width': 1.2 }, svg2);
+  el('text', { x: (m2.l + W - m2.r) / 2, y: H2 - 4, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 11 }, svg2, 'Elapsed wall time (% of uncapped run) →');
+  el('text', { transform: `translate(13 ${(m2.t + H2 - m2.b) / 2}) rotate(-90)`, 'text-anchor': 'middle', fill: 'var(--ink2)', 'font-size': 11 }, svg2, 'Δ pts vs uncapped');
 
   const pol = E.early_stop_policies || [];
   const byP = k => pol.find(p => p.policy === k);
   const elap = p => 100 - p.mean_time_saved_pct;
-  // Chronological order: earliest stop -> uncapped (100%)
   const race = ['Race-to-1/4 peers', 'Race-to-2/4 peers', 'Race-to-3/4 peers', 'Uncapped (k=4)'].map(byP).filter(Boolean);
   const plat = ['Plateau 10m', 'Plateau 15m', 'Plateau 20m', 'Uncapped (k=4)'].map(byP).filter(Boolean);
   el('polyline', { points: race.map(p => `${X2(elap(p))},${Y2(p.mean_delta_vs_full)}`).join(' '), fill: 'none', stroke: 'var(--indep)', 'stroke-width': 2.3 }, svg2);
   el('polyline', { points: plat.map(p => `${X2(elap(p))},${Y2(p.mean_delta_vs_full)}`).join(' '), fill: 'none', stroke: 'var(--board)', 'stroke-width': 2.0, 'stroke-dasharray': '4,3' }, svg2);
-
   const lbls = {
     'Race-to-1/4 peers': ['Race 1/4', -6, 15, 'end', 'var(--indep)'],
     'Race-to-2/4 peers': ['Race 2/4', 0, -10, 'middle', 'var(--indep)'],
     'Uncapped (k=4)': ['Uncapped', -4, 15, 'end', 'var(--muted)'],
     'Plateau 20m': ['20m flat', 8, 12, 'start', 'var(--board)'],
     'Plateau 15m': ['15m flat', 8, 4, 'start', 'var(--board)'],
+    'Plateau 10m': ['10m flat', -8, 4, 'end', 'var(--board)'],
   };
   [...race, ...plat.slice(0, -1)].forEach(p => {
     const cx = X2(elap(p)), cy = Y2(p.mean_delta_vs_full);
     const col = p.policy.startsWith('Plateau') ? 'var(--board)' : p.policy.startsWith('Uncapped') ? 'var(--muted)' : 'var(--indep)';
     const c = el('circle', { cx, cy, r: 4.5, fill: col, stroke: 'var(--card)', 'stroke-width': 1.5 }, svg2);
-    bindTip(c, () => `<div class="t">${p.policy}</div><div class="s">Elapsed ${elap(p).toFixed(0)}% of clock (saves ${p.mean_time_saved_pct.toFixed(1)}% time, ${p.mean_cost_saved_pct.toFixed(1)}% cost) · Δ ${p.mean_delta_vs_full.toFixed(2)} pts</div>`);
+    bindTip(c, () => `<div class="t">${p.policy} (n=${p.n_swarms} swarms)</div><div class="s">Stops at ${elap(p).toFixed(0)}% of the uncapped clock (saves ${p.mean_time_saved_pct.toFixed(1)}% time, ${p.mean_cost_saved_pct.toFixed(1)}% cost) · Δ ${p.mean_delta_vs_full.toFixed(2)} pts</div>`);
     if (lbls[p.policy]) {
       const [t, dx, dy, anc, lc] = lbls[p.policy];
       el('text', { x: cx + dx, y: cy + dy, 'text-anchor': anc, fill: lc, 'font-size': 10.8, 'font-weight': 700, style: 'paint-order:stroke;stroke:var(--card);stroke-width:3px' }, svg2, t);
     }
   });
+
+  const r2 = byP('Race-to-2/4 peers'), p20 = byP('Plateau 20m');
+  const nSw = r2 ? r2.n_swarms : 0;
+  $('#race-claim').innerHTML = r2
+    ? `<strong>Uncapped swarms spend much of their clock waiting on stragglers.</strong> Stopping a 4-agent swarm as soon as <strong>2 of 4 peers finish naturally</strong> gives up <code>${Math.abs(r2.mean_delta_vs_full).toFixed(2)}</code> pts on average and ends at <code>${Math.round(elap(r2))}%</code> of the uncapped wall time (<code>−${Math.round(r2.mean_cost_saved_pct)}%</code> spend)${p20 ? `; a 20-minute no-gain timer gives up <code>${Math.abs(p20.mean_delta_vs_full).toFixed(2)}</code> pts` : ''}. Replay on ${nSw} swarms from the earlier open-ended tasks.`
+    : '';
+  $('#tail-cap').innerHTML = `<strong>Left:</strong> median share of weighted tokens (solid) and active wall time (hollow) spent after the last ≥ +0.2 pt gain in the score the method would submit, ${PORT ? 'on the many-item tasks' : 'on the earlier open-ended tasks'}; run counts in brackets. `
+    + `<strong>Right:</strong> strictly causal (no hindsight) replay of stopping rules over ${nSw} DeepSeek 4-agent swarms, plotted by elapsed time. <strong>This replay uses the earlier open-ended tasks (VLIW, spectral, circuit)</strong>; it has not been re-run on the many-item task set.`;
 }
 
-/* ============ SECTION 04: MODERATED EMPIRICAL-BAYES VERDICT STRIP ============ */
-const T95 = { 1: 12.71, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228 };
-const t95 = df => T95[Math.max(1, Math.round(df))] ?? (1.96 + 2.4 / Math.max(1, df));
-// Normal two-tailed p approximation via erf
-function normP(z) {
-  const x = Math.abs(z) / Math.SQRT2, t = 1 / (1 + 0.3275911 * x);
-  const erfc = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-x * x);
-  return Math.min(1, Math.max(0, erfc));
-}
-function moderatedDiff(mA, mB, tasks = CORE) {
-  const runs = W2.filter(r => LABS.deepseek.test(r) && nat(r) && r.best_hidden > HFLOOR && !r.method.includes('witness'));
-  const priorSd = F.prior_sd || { vliw_kernel: 2.5, spectral_compress: 2.2, circuit_synth: 3.2 };
-  const d0 = 3;
-  const per = [];
-  for (const t of tasks) {
-    const a = runs.filter(r => r.task === t && r.method === mA).map(r => r.best_hidden);
-    const b = runs.filter(r => r.task === t && r.method === mB).map(r => r.best_hidden);
-    if (!a.length || !b.length) continue;
-    const pv = (priorSd[t] || 2.5) ** 2;
-    const varMod = arr => {
-      const n = arr.length, s2 = n > 1 ? arr.reduce((s, v) => s + (v - mean(arr)) ** 2, 0) / (n - 1) : 0;
-      return (d0 * pv + (n - 1) * s2) / (d0 + n - 1);
-    };
-    const vDiff = varMod(a) / a.length + varMod(b) / b.length;
-    per.push({ t, a, b, diff: mean(a) - mean(b), vDiff, df: d0 + a.length + b.length - 2 });
-  }
-  if (!per.length) return null;
-  const obs = mean(per.map(p => p.diff));
-  const seTot = Math.sqrt(per.reduce((s, p) => s + p.vDiff, 0)) / per.length;
-  const dfTot = per.reduce((s, p) => s + p.df, 0);
-  const hw = t95(dfTot) * seTot;
-  // Conservative t-to-z adjustment for finite df
-  const tStat = Math.abs(obs / Math.max(1e-6, seTot));
-  const zEff = tStat * Math.sqrt(Math.max(0.5, 1 - 1 / (2 * Math.max(2, dfTot))));
-  const pVal = normP(zEff);
-  const hasN1 = per.some(p => p.a.length < 2 || p.b.length < 2);
-  return { obs, lo: obs - hw, hi: obs + hw, pVal, hasN1 };
-}
-
-const VERDICT_LIST = [
-  { cls: 'c-yes', tag: 'Supported', src: '<a href="https://paradigm3.org/research/swarms" target="_blank" rel="noopener">Paradigm 3 (2026)</a>', title: 'Fresh restarts ×4 beats Single High & same-context Continue +4', mA: 'restarts_4', mB: 'continue_4', tasks: CORE },
-  { cls: 'c-no',  tag: 'Qualified', src: 'Zollman (2007) · Shared boards', title: '2× Shared Board beats 2× Independent on VLIW (no automatic collapse)', mA: 'swarm_rogue_board_2', mB: 'swarm_notalk_2', tasks: ['vliw_kernel'] },
-  { cls: 'c-yes', tag: 'Supported', src: '<a href="https://tobyord.com/writing/swarm-scaling" target="_blank" rel="noopener">Toby Ord (2026)</a>', title: 'Swarms pay sublinear token tax; forced rebasing yields λ = −0.31', fixed: 'Rebase N=4 paid 6.2× tokens to match Single High (λ = −0.31); isolated/board swarms λ ≥ 0.28–0.79.' },
-  { cls: 'c-yes', tag: 'Supported', src: '<a href="https://www.nature.com/articles/s42256-026-01345-2" target="_blank" rel="noopener">Kong et al. (2026)</a>', title: 'Ungrounded Elo brainstorming hurts; verifier-grounded sharing holds', fixed: 'Upfront Elo brainstorming before touching the verifier lost −0.8 pts; grounded boards stayed positive.' },
-  { cls: 'c-wait', tag: 'Too Early', src: 'Frontier Tie', title: 'Not enough power yet to tell Restart ×4 and Subagents ×4 apart', mA: 'restarts_4', mB: 'subagents_4', tasks: CORE },
-  { cls: 'c-wait', tag: 'Too Early', src: 'Coupling at N=4', title: 'Not enough power yet to tell 4× Shared Board and 4× Independent apart', mA: 'swarm_rogue_board_4', mB: 'swarm_notalk_4', tasks: CORE },
-  { cls: 'c-yes',  tag: 'Supported', src: 'Effort Ceiling', title: 'Single Max beats Single High overall (driven by Circuit +7.5 pts; VLIW flat)', mA: 'reasoning_max', mB: 'reasoning_high', tasks: CORE },
-  { cls: 'c-wait', tag: 'Too Early', src: '2D Substitutability', title: 'Waiting on n ≥ 3/task to confirm Low + Restart ×2 matches High + Restart ×2', mA: 'restarts_2_elow', mB: 'restarts_2', tasks: CORE },
-];
-const VERDICT_PORT = !PORT ? [] : [
-  ['reasoning_max', 'reasoning_high', 'Max effort vs. High effort'],
-  ['reasoning_high', 'reasoning_low', 'High effort vs. Low effort'],
-  ['restarts_4', 'reasoning_high', 'Fresh restarts ×4 vs. Single High'],
-  ['restarts_2', 'continue_2', 'Restart ×2 vs. Continue +2 (fresh vs. same context)'],
-  ['restarts_4', 'subagents_4', 'Restart ×4 vs. Subagents ×4'],
-  ['swarm_rogue_board_4', 'swarm_notalk_4', '4× Shared Board vs. 4× Independent'],
-].map(([mA, mB, title]) => {
-  const nOf = m => CORE.map(t => W2.filter(r => r.task === t && r.method === m && nat(r) && LABS.deepseek.test(r)).length);
-  const minN = Math.min(...nOf(mA), ...nOf(mB));
-  const r = moderatedDiff(mA, mB, CORE);
-  const ready = r && minN >= 3;
-  return {
-    cls: !ready ? 'c-wait' : (r.pVal < 0.05 ? 'c-yes' : 'c-no'),
-    tag: !ready ? 'Too Early' : (r.pVal < 0.05 ? 'Separated' : 'Not separated'),
-    src: `Live · min n = ${minN}/task`, title, mA, mB, tasks: CORE,
-  };
-});
-if (PORT) $('#verdict-claim').innerHTML = 'Live moderated <em>t</em>-checks on the portfolio tasks (not pre-registered; a pair stays <strong>Too Early</strong> until both cells have n ≥ 3 on each task).';
-$('#verdicts').innerHTML = (PORT ? VERDICT_PORT : VERDICT_LIST).map(v => {
-  let stat = v.fixed || '';
-  if (v.mA) {
-    const r = moderatedDiff(v.mA, v.mB, v.tasks);
-    if (r) stat = `Δ ${sgn(r.obs)} pts [95% mod-CI ${sgn(r.lo)}, ${sgn(r.hi)}] · p = ${r.pVal.toFixed(3)}${r.hasN1 ? ' (includes n=1)' : ''}`;
-  }
-  return `<div class="v-card"><div class="v-top"><span class="chip ${v.cls}">${v.tag}</span><span class="v-src">${v.src}</span></div><div class="v-title">${v.title}</div><div class="v-stat">${stat}</div></div>`;
-}).join('');
-
-/* ============ SECTION 05: ALL 4 COORDINATE SLICES ============ */
+/* ============ SECTION 03: EVERY RUN, PER METHOD ============ */
 const S = F.slices;
+const pick = (o, ...ks) => ks.reduce((a, k) => (a == null ? a : a[k]), o);
+const evoRows = Object.entries(pick(S, 'width_coupling_WC', 'evo') || {}).map(([w, o]) => [`${w}× Evo islands`, o]);
 const SLICES = {
-  E: { label: 'Effort (E)', rows: [['No thinking', S.effort_E.none], ['Low', S.effort_E.low], ['High', S.effort_E.high], ['Max', S.effort_E.max]].filter(r => r[1]) },
-  DM: { label: 'Depth × Memory', rows: [
-    ['Continue +2', S.depth_memory_DM.continue['2']], ['Continue +4', S.depth_memory_DM.continue['4']],
-    ['Handoff ×2', S.depth_memory_DM.handoff['2']], ['Handoff ×4', S.depth_memory_DM.handoff['4']],
-    ['Restart ×2', S.depth_memory_DM.restart['2']], ['Restart ×4', S.depth_memory_DM.restart['4']],
-  ].filter(r => r[1]) },
-  WC: { label: 'Width × Coupling', rows: [
-    ['2× Independent', S.width_coupling_WC.isolated['2']], ['4× Independent', S.width_coupling_WC.isolated['4']], ['8× Independent', S.width_coupling_WC.isolated['8']],
-    ['2× Shared board', S.width_coupling_WC.board['2']], ['4× Shared board', S.width_coupling_WC.board['4']], ['8× Shared board', S.width_coupling_WC.board['8']],
-    ['4× Code-only', S.width_coupling_WC.artifacts['4']], ['4× Phase-barrier', S.width_coupling_WC.phase_barrier['4']],
-    ['2× Subagents', S.width_coupling_WC.subagents['2']], ['4× Subagents', S.width_coupling_WC.subagents['4']],
-  ].filter(r => r[1]) },
-  ES: { label: 'Effort × Scaffolding', rows: ['single', 'continue_2', 'restarts_2', 'isolated_4'].flatMap(k => ['low', 'high', 'max'].map(e => [
-    `${({ single: 'Single', continue_2: 'Continue +2', restarts_2: 'Restart ×2', isolated_4: '4× Indep' })[k]} · ${e}`, S.effort_scaffolding_ES[k][e],
+  ALL: { label: 'All methods (high effort)', rows: [
+    ['Low effort', pick(S, 'effort_E', 'low')], ['High effort', pick(S, 'effort_E', 'high')], ['Max effort', pick(S, 'effort_E', 'max')],
+    ['Continue +2', pick(S, 'depth_memory_DM', 'continue', '2')], ['Continue +4', pick(S, 'depth_memory_DM', 'continue', '4')],
+    ['Restart ×2', pick(S, 'depth_memory_DM', 'restart', '2')], ['Restart ×4', pick(S, 'depth_memory_DM', 'restart', '4')],
+    ['Loop, 4 shards', pick(S, 'depth_memory_DM', 'itemloop', '4')], ['For-loop per item', pick(S, 'depth_memory_DM', 'itemloop', 'all')],
+    ['4× Independent', pick(S, 'width_coupling_WC', 'isolated', '4')], ['4× Shared board', pick(S, 'width_coupling_WC', 'board', '4')],
+    ...evoRows,
+    ['4× Subagents', pick(S, 'width_coupling_WC', 'subagents', '4')],
+  ] },
+  E: { label: 'Effort', rows: [['No thinking', pick(S, 'effort_E', 'none')], ['Low', pick(S, 'effort_E', 'low')], ['High', pick(S, 'effort_E', 'high')], ['Max', pick(S, 'effort_E', 'max')]] },
+  DM: { label: 'Sequential', rows: [
+    ['Continue +2', pick(S, 'depth_memory_DM', 'continue', '2')], ['Continue +4', pick(S, 'depth_memory_DM', 'continue', '4')],
+    ['Handoff ×2', pick(S, 'depth_memory_DM', 'handoff', '2')], ['Handoff ×4', pick(S, 'depth_memory_DM', 'handoff', '4')],
+    ['Restart ×2', pick(S, 'depth_memory_DM', 'restart', '2')], ['Restart ×4', pick(S, 'depth_memory_DM', 'restart', '4')],
+    ['Loop, 4 shards', pick(S, 'depth_memory_DM', 'itemloop', '4')], ['For-loop per item', pick(S, 'depth_memory_DM', 'itemloop', 'all')],
+  ] },
+  WC: { label: 'Parallel', rows: [
+    ['2× Independent', pick(S, 'width_coupling_WC', 'isolated', '2')], ['4× Independent', pick(S, 'width_coupling_WC', 'isolated', '4')], ['8× Independent', pick(S, 'width_coupling_WC', 'isolated', '8')],
+    ['2× Shared board', pick(S, 'width_coupling_WC', 'board', '2')], ['4× Shared board', pick(S, 'width_coupling_WC', 'board', '4')], ['8× Shared board', pick(S, 'width_coupling_WC', 'board', '8')],
+    ...evoRows,
+    ['4× Code-only', pick(S, 'width_coupling_WC', 'artifacts', '4')], ['4× Phase-barrier', pick(S, 'width_coupling_WC', 'phase_barrier', '4')],
+    ['2× Subagents', pick(S, 'width_coupling_WC', 'subagents', '2')], ['4× Subagents', pick(S, 'width_coupling_WC', 'subagents', '4')],
+  ] },
+  ES: { label: 'Effort × scaffold', rows: ['single', 'continue_2', 'restarts_2', 'isolated_4'].flatMap(k => ['low', 'high', 'max'].map(e => [
+    `${({ single: 'Single', continue_2: 'Continue +2', restarts_2: 'Restart ×2', isolated_4: '4× Indep' })[k]} · ${e}`, pick(S, 'effort_scaffolding_ES', k, e),
   ])) },
 };
-let sliceKey = SLICES[QS.get('slice')] ? QS.get('slice') : 'DM';
+const nonEmpty = rows => rows.filter(([, obj]) => obj && CORE.some(t => obj[t] && obj[t].n > 0));
+Object.keys(SLICES).forEach(k => { if (!nonEmpty(SLICES[k].rows).length) delete SLICES[k]; });
+let sliceKey = SLICES[QS.get('slice')] ? QS.get('slice') : 'ALL';
 seg('#ctl-slice', Object.entries(SLICES).map(([k, v]) => [k, v.label]), sliceKey, v => { sliceKey = v; drawField(); });
 
-const DOM = { vliw_kernel: [74, 105], spectral_compress: [91, 105], circuit_synth: [62, 86] };
-if (PORT) {
-  // Data-driven domains: span every cell's runs and 5th–95th band across all slices, padded.
-  CORE.forEach(t => {
-    const vs = [];
-    const walk = o => {
-      if (!o || typeof o !== 'object') return;
-      if (o[t] && typeof o[t] === 'object' && 'n' in o[t]) {
-        const c = o[t];
-        if (c.n > 0) vs.push(...(c.vals || []), c.p05 ?? c.mean, c.p95 ?? c.mean);
-      }
-      Object.values(o).forEach(v => { if (v && typeof v === 'object' && !('n' in v)) walk(v); });
-    };
-    walk(S);
-    const lo = vs.length ? Math.min(...vs) : 0, hi = vs.length ? Math.max(...vs) : 100;
-    const pad = Math.max(2, (hi - lo) * 0.08);
-    DOM[t] = [Math.floor(lo - pad), Math.ceil(hi + pad)];
-  });
-}
+// Data-driven per-task domains spanning every cell's runs and 5th–95th band across all slices, padded.
+const DOM = {};
+CORE.forEach(t => {
+  const vs = [];
+  const walk = o => {
+    if (!o || typeof o !== 'object') return;
+    if (o[t] && typeof o[t] === 'object' && 'n' in o[t]) {
+      const c = o[t];
+      // Many-item task scores live in [0, 100]: keep bootstrap bands from stretching the axis past that.
+      const cl = v => PORT ? Math.max(0, Math.min(100, v)) : v;
+      if (c.n > 0) vs.push(...(c.vals || []), cl(c.p05 ?? c.mean), cl(c.p95 ?? c.mean));
+    }
+    Object.values(o).forEach(v => { if (v && typeof v === 'object' && !('n' in v)) walk(v); });
+  };
+  walk(S);
+  const lo = vs.length ? Math.min(...vs) : 0, hi = vs.length ? Math.max(...vs) : 100;
+  const pad = Math.max(2, (hi - lo) * 0.08);
+  DOM[t] = [Math.floor(lo - pad), Math.ceil(hi + pad)];
+});
 function drawField() {
   const host = $('#field-chart'); host.innerHTML = '';
-  const rows = SLICES[sliceKey].rows.filter(([, obj]) => obj && CORE.some(t => obj[t] && obj[t].n > 0));
-  if (!rows.length) { host.innerHTML = '<p style="padding:28px 8px;color:var(--muted)">No finished runs in this slice yet.</p>'; return; }
-  const W = Math.max(540, host.clientWidth || 980), lblW = 148, gap = 22, rPad = 14;
-  const colW = (W - lblW - rPad - gap * (CORE.length - 1)) / CORE.length, rowH = 29, topY = 30, H = topY + rows.length * rowH + 26;
-  const svg = el('svg', { viewBox: `0 0 ${W} ${H}` }, host);
-  CORE.forEach((t, ti) => {
-    const x0 = lblW + ti * (colW + gap);
-    const d0 = (t === 'vliw_kernel' && sliceKey !== 'E') ? 91 : DOM[t][0], d1 = DOM[t][1];
-    const X = v => x0 + ((Math.max(d0, Math.min(d1, v)) - d0) / (d1 - d0)) * colW;
-    el('text', { x: x0 + colW / 2, y: 16, 'text-anchor': 'middle', fill: 'var(--ink)', 'font-size': 12, 'font-weight': 800, 'letter-spacing': '0.04em' }, svg, TSHORT[t].toUpperCase());
-    const step = PORT ? niceStep(d1 - d0) : ((d1 - d0) > 20 ? 8 : (t === 'circuit_synth' ? 6 : 4));
-    for (let v = Math.ceil(d0 / step) * step; v <= d1; v += step) {
-      el('line', { x1: X(v), x2: X(v), y1: topY, y2: topY + rows.length * rowH, stroke: 'var(--grid)', 'stroke-width': 1 }, svg);
-      el('text', { x: X(v), y: topY + rows.length * rowH + 16, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 10.5, 'font-family': 'var(--mono)' }, svg, v);
-    }
-    const bh = S.effort_E.high[t];
-    if (bh && bh.n > 0) el('line', { x1: X(bh.mean), x2: X(bh.mean), y1: topY, y2: topY + rows.length * rowH, stroke: 'var(--axis)', 'stroke-dasharray': '3,3', 'stroke-width': 1.1, opacity: 0.65 }, svg);
-    rows.forEach(([lbl, data], ri) => {
-      const cy = topY + ri * rowH + rowH / 2;
-      if (ti === 0) el('text', { x: lblW - 10, y: cy + 4, 'text-anchor': 'end', fill: 'var(--ink2)', 'font-size': 12, 'font-weight': 500 }, svg, lbl);
-      if (ri % 2 === 1) el('rect', { x: x0, y: cy - rowH / 2, width: colW, height: rowH, fill: 'var(--subtle)', opacity: 0.55 }, svg);
-      const cell = data[t];
-      if (!cell || cell.n === 0) { el('text', { x: x0 + colW / 2, y: cy + 4, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 11, opacity: 0.55 }, svg, '—'); return; }
-      const cx = X(cell.p50 ?? cell.mean);
-      const loB = cell.p05 ?? cell.ci_lo, hiB = cell.p95 ?? cell.ci_hi;
-      if (hiB > loB) el('line', { x1: X(loB), x2: X(hiB), y1: cy, y2: cy, stroke: 'var(--restart)', 'stroke-width': cell.n === 1 ? 1.5 : 2.3, opacity: cell.n === 1 ? 0.3 : 0.55 }, svg);
-      if (cell.vals && cell.vals.length >= 2) {
-        cell.vals.forEach((v, vi) => {
-          const jit = ((vi % 3) - 1) * 2.8;
-          el('circle', { cx: X(v), cy: cy + jit, r: 2.3, fill: 'var(--ink2)', opacity: 0.38 }, svg);
-        });
+  const allRows = nonEmpty(SLICES[sliceKey].rows);
+  if (!allRows.length) { host.innerHTML = '<p style="padding:28px 8px;color:var(--muted)">No finished runs in this slice yet.</p>'; return; }
+  const W0 = Math.max(540, host.clientWidth || 980);
+  const perRow = Math.min(CORE.length, W0 < 760 ? 2 : 4);
+  for (let c0 = 0; c0 < CORE.length; c0 += perRow) {
+    const tasks = CORE.slice(c0, c0 + perRow);
+    const rows = allRows.filter(([, obj]) => tasks.some(t => obj[t] && obj[t].n > 0));
+    if (!rows.length) continue;
+    const W = W0, lblW = 128, gap = 20, rPad = 14;
+    const colW = (W - lblW - rPad - gap * (perRow - 1)) / perRow, rowH = 27, topY = 26, H = topY + rows.length * rowH + 24;
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, style: c0 ? 'margin-top:14px' : null }, host);
+    tasks.forEach((t, ti) => {
+      const x0 = lblW + ti * (colW + gap);
+      const [d0, d1] = DOM[t];
+      const X = v => x0 + ((Math.max(d0, Math.min(d1, v)) - d0) / (d1 - d0)) * colW;
+      el('text', { x: x0 + colW / 2, y: 14, 'text-anchor': 'middle', fill: 'var(--ink)', 'font-size': 12, 'font-weight': 800, 'letter-spacing': '0.04em' }, svg, TSHORT[t].toUpperCase());
+      const step = niceStep(d1 - d0, colW < 160 ? 3 : 4.5);
+      for (let v = Math.ceil(d0 / step) * step; v <= d1; v += step) {
+        el('line', { x1: X(v), x2: X(v), y1: topY, y2: topY + rows.length * rowH, stroke: 'var(--grid)', 'stroke-width': 1 }, svg);
+        el('text', { x: X(v), y: topY + rows.length * rowH + 15, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 10.5, 'font-family': 'var(--mono)' }, svg, Math.round(v * 10) / 10);
       }
-      const g = el('g', {}, svg);
-      el('circle', { cx, cy, r: 10, fill: 'transparent' }, g);
-      el('circle', { cx, cy, r: cell.n >= 4 ? 5.2 : 4.4, fill: cell.n === 1 ? 'var(--card)' : 'var(--ink)', stroke: 'var(--ink)', 'stroke-width': cell.n === 1 ? 1.8 : 1.2 }, g);
-      bindTip(g, () => `<div class="t">${lbl} · ${TSHORT[t]}</div><div class="s">50th ${ (cell.p50 ?? cell.mean).toFixed(1) } (5–95%: ${loB.toFixed(1)}–${hiB.toFixed(1)}) · n=${cell.n} · ${usd(cell.med_list_usd)} · ${mins(cell.med_wall_min)}</div>`);
+      const bh = pick(S, 'effort_E', 'high', t);
+      if (bh && bh.n > 0) el('line', { x1: X(bh.mean), x2: X(bh.mean), y1: topY, y2: topY + rows.length * rowH, stroke: 'var(--axis)', 'stroke-dasharray': '3,3', 'stroke-width': 1.1, opacity: 0.65 }, svg);
+      rows.forEach(([lbl, data], ri) => {
+        const cy = topY + ri * rowH + rowH / 2;
+        if (ti === 0) el('text', { x: lblW - 10, y: cy + 4, 'text-anchor': 'end', fill: 'var(--ink2)', 'font-size': 12, 'font-weight': 500 }, svg, lbl);
+        if (ri % 2 === 1) el('rect', { x: x0, y: cy - rowH / 2, width: colW, height: rowH, fill: 'var(--subtle)', opacity: 0.55 }, svg);
+        const cell = data[t];
+        if (!cell || cell.n === 0) { el('text', { x: x0 + colW / 2, y: cy + 4, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 11, opacity: 0.55 }, svg, '—'); return; }
+        const cx = X(cell.mean);
+        const loB = cell.p05 ?? cell.ci_lo, hiB = cell.p95 ?? cell.ci_hi;
+        if (cell.n >= 2 && hiB > loB) el('line', { x1: X(loB), x2: X(hiB), y1: cy, y2: cy, stroke: 'var(--restart)', 'stroke-width': 2.3, opacity: 0.5 }, svg);
+        (cell.vals || []).forEach((v, vi) => {
+          if (cell.n < 2) return;
+          const jit = ((vi % 3) - 1) * 2.8;
+          el('circle', { cx: X(v), cy: cy + jit, r: 2.4, fill: 'var(--ink2)', opacity: 0.42 }, svg);
+        });
+        const g = el('g', {}, svg);
+        el('circle', { cx, cy, r: 10, fill: 'transparent' }, g);
+        el('circle', { cx, cy, r: cell.n >= 4 ? 5.2 : 4.4, fill: cell.n === 1 ? 'var(--card)' : 'var(--ink)', stroke: 'var(--ink)', 'stroke-width': cell.n === 1 ? 1.8 : 1.2 }, g);
+        bindTip(g, () => `<div class="t">${lbl} · ${TSHORT[t]}</div><div class="s">mean ${cell.mean.toFixed(1)} · n=${cell.n}${cell.n >= 2 ? ` · 5–95%: ${loB.toFixed(1)}–${hiB.toFixed(1)}` : ''} · ${usd(cell.med_list_usd)} · ${mins(cell.med_wall_min)} (medians)</div><div style="margin-top:3px;font:10.5px var(--mono);color:#94a3b8">runs: ${(cell.vals || []).map(v => v.toFixed(1)).join(', ')}</div>`);
+      });
     });
-  });
+  }
+  $('#field-cap').innerHTML = `Each row is a method, each column a task (its own x scale: the score the method would submit). Faint dots = individual runs; dark dot = cell mean (hollow when n = 1); bar = 5th–95th interval of the mean from a pooled-residual bootstrap over all reasoning-enabled cells on that task. Dashed line = single high-effort mean. Hover a dot for every run's score.`;
 }
 
-function renderAll() { drawGeo(); drawField(); if (!PORT) { drawSwar(); drawTailAndStop(); } }
+function renderAll() { drawGeo(); drawLambda(); drawTailAndStop(); drawField(); }
 renderAll();
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(renderAll, 150); });
 </script>
