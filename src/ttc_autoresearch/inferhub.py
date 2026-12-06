@@ -655,7 +655,13 @@ class InferHubClient:
         hdrs = self._build_request_headers(session_id, strict_reasoning and reasoning_effort is not None)
 
         last_err: Exception | None = None
-        for attempt in range(max_retries):
+        # Network-level failures (DNS, connection resets, timeouts) get a wall-clock retry budget on top of
+        # max_retries: a few-minute outage must not kill an hours-long run. HTTP errors keep the attempt limit.
+        transport_deadline = time.monotonic() + 900.0
+        attempt = 0
+        while attempt < max_retries or (isinstance(last_err, (httpx.TimeoutException, httpx.TransportError))
+                                         and time.monotonic() < transport_deadline):
+            attempt += 1  # counted up front so `continue` branches cannot loop forever
             try:
                 if stream:
                     status, result, dt = self._stream_chat_once(model, hdrs, payload, read_idle_timeout_s=90.0)
@@ -694,9 +700,9 @@ class InferHubClient:
                 raise InferHubError(status, body_text, body_json)
             except (httpx.TimeoutException, httpx.TransportError) as e:
                 last_err = e
-                time.sleep(min(25.0, 2.0 ** attempt))
+                time.sleep(min(60.0, 2.0 ** min(attempt, 6)))
 
-        raise RuntimeError(f"Failed after {max_retries} retries on {model}: {last_err}")
+        raise RuntimeError(f"Failed after {attempt} attempts on {model}: {last_err}")
 
     async def achat(
         self,
