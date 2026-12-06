@@ -1,0 +1,11 @@
+{
+  "data/accounts.csv": "1b260e83fd81754eb5232d48ea2a67c25b1da357a74fd8554b650ad469e395c3",
+  "data/billing_ledger.jsonl": "66fa9971aa4de328550604a26cece3e83a9853d5f72c23699bb6ba9e8d5648a2",
+  "data/carriers.csv": "ce85539b845943f1c7f7a7ab2b91df3882bf0ef546133a1ea31e5219e91b2d59",
+  "data/http_events.log": "32c1484d5ead3ee4b92139f2052bb35f65db62855b2a0290e577827d69008295",
+  "data/interventions_log.csv": "ddf9def95ef1dee794ca5053eaf2ec7f33655124a9f805bc3f4316dde9faab4c",
+  "data/ops_tickets.jsonl": "909b06d8ee859aa4fa8a687008c04a25b0d1bd373d8a246c55bdc82ed44c713f",
+  "data/shipments.csv": "8f4eae86dd4f102046435036bf6c42d6293dcb06c0de74c6cc636d66ed680a86",
+  "data/telemetry_readings.csv": "7c232a0dbd7a29ab28fa6c0c1edb6f28390a4310ec1690c9d154fba474c78e63",
+  "truth": "d39f46a5cac4a9d7748a9596cdbc3393e295504b1194ff56a26b02ac0808703a"
+}

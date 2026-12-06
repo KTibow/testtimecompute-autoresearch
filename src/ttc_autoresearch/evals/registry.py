@@ -50,6 +50,7 @@ OPTIONAL_TASKS: dict[str, tuple[str, str]] = {
     "accel_kernels": ("ttc_autoresearch.evals.accel_kernels", "AccelKernelsTask"),
     "storage_recovery": ("ttc_autoresearch.evals.storage_recovery", "StorageRecoveryTask"),
     "vuln_audit": ("ttc_autoresearch.evals.vuln_audit", "VulnAuditTask"),
+    "causal_forensics": ("ttc_autoresearch.evals.causal_forensics", "CausalForensicsTask"),
 }
 
 
