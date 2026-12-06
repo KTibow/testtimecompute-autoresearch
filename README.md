@@ -1,133 +1,110 @@
 # Test-Time Compute Autoresearch
 
-An uncapped empirical benchmark of **test-time compute (TTC) scaling methods** on verifiable, offline, open-ended research tasks — comparing **reasoning effort** (`low` / `high` / `max`), **plain `"Continue."` nudges**, **fresh-context restarts**, **Elo-ranked idea tournaments** (upfront & on-demand tool), **hierarchical subagents**, and **autonomous multi-agent swarms** (from strict isolation to PHASEONE-inspired verified-artifact blackboards, fresh-context rebase swarms, Elo-seeded swarms, and existence-witness causal ablations).
+An empirical benchmark of **test-time-compute techniques for LLM agents** on one fixed model (DeepSeek V4.1 Flash, via
+InferHub). Each technique gets the same task, the same offline sandbox and the same hidden grader. We measure the
+score of what it submits, the tokens it spends and the active time it takes. The goal is to find where techniques
+actually separate: reasoning effort, fresh sessions, orchestrated subagents and agent swarms.
 
-> **Interactive Report:** [`docs/index.html`](docs/index.html) (auto-deployed via `.github/workflows/pages.yml`)
-> **Raw Data:** [`docs/data/benchmark_summary.json`](docs/data/benchmark_summary.json) &bull; **Route Audit:** [`docs/data/reasoning_roundtrip_audit.json`](docs/data/reasoning_roundtrip_audit.json) &bull; **Literature Review:** [`docs/data/literature_review_hydrogen.md`](docs/data/literature_review_hydrogen.md)
-> **Key Prior Work:** [Paradigm 3 — *Swarms do not yet raise the roof*](https://paradigm3.org/research/swarms) &bull; [Ord — *Swarm Scaling*](https://tobyord.com/writing/swarm-scaling) &bull; [Kong et al. (2026, *Nature Machine Intelligence*) — *Semantic collapse*](https://www.nature.com/articles/s42256-026-01345-2)
+> **Report:** [`docs/index.html`](docs/index.html) (GitHub Pages) &bull; **Charts:** [`docs/charts/sep_*.png`](docs/charts)
+> &bull; **Per-cell data:** [`docs/data/separation.json`](docs/data/separation.json)
+> **Preregistrations (written before results):** [mine](docs/PREREG_separation_2026-12-05.md) &bull;
+> [Gemini 4 Neon's](docs/PREREG_separation_neon_2026-12-05.md)
+> **Prior work we build on:** [Paradigm 3, *Swarms do not yet raise the roof*](https://paradigm3.org/research/swarms) &bull;
+> [Ord, *Swarm Scaling*](https://tobyord.com/writing/swarm-scaling)
 
----
+## What we found (2026-12-06, data still arriving)
 
-## Findings So Far (71 Completed Runs, 2 Model Families, 4 Offline Tasks — Ongoing)
+Scores are the hidden score of the artifact each method would submit (its best public-score checkpoint), on a
+0-100 scale. Token cost is shown as a multiple of a single high-effort agent's.
 
-> **Interactive Replicate Report:** [`docs/index.html`](docs/index.html) (every completed run plotted as an individual dot; all methods default to `effort=high` unless stated).
+1. **Reasoning effort rarely matters.** Low, high and max effort fall within noise on almost every task we ran (see
+   the effort chart). There are two exceptions:
+   - circuit_synth: max effort is **+8.9** over high (95% CI about +5 to +12).
+   - silicon_isa: low effort scores **7.6** against high effort's **74.4**. Low-effort agents burn the finite bench
+     budget on blind opcode sweeps and then validate against their own wrong model of the chip.
 
-1. **Single-run swarm claims flip sign on replication:** After `r1` on `vliw_kernel`, isolated `swarm_notalk:4` hit `103.0` (`1,791c` via 16-bit SWAR) while 7 coordinating teams stalled at `97.8–98.9` (including a witness run that posted `DISPROVED` against a `≥102` hint). In `r2`, isolated `notalk:4` missed SWAR (`97.8`; across 12 isolated `high` peers only 1/12 invented SWAR), while chat-board `rogue_board:4` `r2` broke through via `a4` (`1,954c`) and all four peers adopted the artifact down to `1,885c` / `103.0` live. On `circuit_synth`, `rogue_board:4` beat `notalk:4` on **both** models (`80.6` vs `78.4` DeepSeek; `82.6` live vs `81.1` GLM-5.4). Shared boards act as a **regime switcher**, not a uniform tax.
-2. **Short sequential scaling (`continue:2` / `restarts:2`) is the most reliable token-efficient move across both models:** `vliw_kernel` `restarts:2` beat the `97.9` int32 wall 2/2 times (`99.6`, `98.9`) without needing the ~8% SWAR tail; `spectral_compress` `continue:2` reached `99.7` on `1.08M` wTok; `circuit_synth` GLM-5.4 `restarts:2` set the overall record at `83.6` (`$0.44` actual).
-3. **Single-thread continuation saturates past ~1M tokens:** On `spectral_compress`, `continue:4` climbed `0 → 96.7` in its first `0.75M` wTok (`63m`), then gained only `+0.3` pts over the next `1.17M` wTok (`126m`, finishing at `97.0`, below `continue:2`'s `99.7`). `restarts:4` is queued next to test context resets.
-4. **Effort knobs and stopping priors are model-specific:** DeepSeek scales `low < high < max` (with high `max` variance on `vliw_kernel`: `101.5` vs `93.9`), whereas GLM-5.4 `low` (`77.4`, `$0.07`) beat `high` (`68.1`) and `max` (`76.0`) on `circuit_synth`.
+   The reverse_engineer family shows a consistent but non-significant low-effort penalty of 7-9 points.
+2. **Techniques separate only on coverage tasks**, where many independent items are more than one session finishes.
+   A single session stops on its own at about 200-400k tokens of context, with roughly half the items done.
 
-| Method (`ds/deepseek-flash`, except noted; default `effort=high`) | `vliw_kernel` | `spectral_compress` | `circuit_synth` | `mini_db` (control) |
-|---|---:|---:|---:|---:|
-| Single `reasoning:low` | `92.2` | `89.5` | `63.4` *(GLM: `77.4`)* | **`107.0`** (`38m`, `$0.15`) |
-| Single `reasoning:high` | `97.9` *(GLM: `97.3`)* | `93.3` / `91.2` | `77.5` *(GLM: `68.1`)* | `106.8` |
-| Single `reasoning:max` | `101.5` / `93.9` | `94.1` | `77.8` / `80.2` *(GLM: `76.0`)* | `107.0` |
-| Single `elo_upfront:medium` | `97.6` / `97.9` | `96.9` | `74.6` | `107.0` |
-| Single `continue:2` / `:4` | `97.1` / `98.6` (`:2`) | `99.7` (`:2`) / `97.0` (`:4`) | `80.3` *(GLM: `80.3`)* | `107.0` |
-| Single `restarts:2` / `:4` | **`99.6` / `98.9`** (`:2`) | `97.5` (`:2`) | `79.6` *(GLM: **`83.6`**)* | `107.0` (`:2`, `:4`) |
-| Peer `swarm_notalk:2` / `:4` | `103.0` / `97.8` (`N=4`) | `97.9` (`N=2`) / `99.5` (`N=4`) | `78.4` *(GLM: `81.1`)* | — |
-| Peer `swarm_rogue_board:2` / `:4` | `98.9` / `103.0*` (`N=4`) | `98.8` (`N=2`) / `97.9` (`N=4`) | **`80.6`** *(GLM: `82.6*`)* | — |
-| Peer `swarm_artifacts_only:4` | `98.9` | `100.1` *(n=1)* | *(running)* | — |
-| Peer `swarm_phase_barrier:4` | `98.7` | `99.9` *(n=1)* | *(queued)* | — |
-| Hierarchical `subagents:4` | `98.6` | `102.3` *(n=1)* | *(queued)* | — |
+   | | single high | restarts ×4 | for-loop | subagents ×4 |
+   |---|---:|---:|---:|---:|
+   | reverse_engineer_v3 (24 functions) | 51.7 | 82.3 | **97.0** | **100.0** |
+   | accel_kernels (10 assembly kernels) | 75.2 | 93.6 | **98.4** | **98.8** |
+3. **On those tasks a dumb for-loop matches subagents at about half the tokens.** The `itemloop` control is a script
+   that runs one fresh session per known item, with no orchestrator model. It costs 2.6× single-high tokens against
+   5.0× for subagents on reverse_engineer_v3, and 4.9× against 8.2× on accel_kernels. The multi-agent win there comes
+   from fresh, scoped context, not from coordination.
+4. **Swarms of identical agents lose.** On reverse_engineer_v3, 4 isolated agents scored 60.2 and 4 agents with a
+   shared board scored 66.6, at subagent-level token cost. All four agents solve the same easy items and stall on the
+   same hard ones: merging their best per-item work adds only 0-11 points, and they never used the claim tool. A
+   redesigned swarm (`swarm_evo_islands`: diverse-seeded islands, short fresh-context epochs, cross-island grafting)
+   is being tested now, with predictions committed first.
+5. **Anything an agent can check by itself saturates within an hour.** Spec-plus-tests ports (CommonMark, SQL, Scheme,
+   a new config language), a RISC-V emulator, data analysis, format and storage recovery, and a 12-bug distributed
+   KV store (fixed in 16 minutes by reading the code) all reach 90-100 for a single agent. Removing visible tests
+   leaves run-to-run luck: riscv_emu_blind single runs range from 51 to 96.
+6. **Flat tasks:** on causal_forensics and jq_full_blind every method lands within a few points of the rest.
 
-*\*Active runs nearing natural completion.*
+Still running: kestrel_cc, an optimising compiler for an invented accelerator graded on unseen programs. It has no
+item list, so a for-loop can't apply. So far single agents score 64-70 and subagents 82 (n=1); restarts, evo-islands
+and board-swarm runs are in progress. The detector_calibration and silicon_isa gates are also still running: both
+show large run-to-run spread.
 
-![Cross-Task Talk Gain and Zollman Effect](docs/charts/fig8_talk_gain_and_zollman.png)
-![Cross-Model Generalization and Sequential Efficiency](docs/charts/fig9_cross_model_and_sequential.png)
+![Score by method](docs/charts/sep_scores.png)
+![Score vs tokens](docs/charts/sep_efficiency.png)
+![Effort contrasts](docs/charts/sep_effort.png)
 
-### 1. Three Organic Algorithmic Paradigms & The int32 Representation Wall (`vliw_kernel`)
-On our tightly coupled `vliw_kernel` task (writing a Python compiler targeting a custom 4-issue VLIW + 8-wide SIMD simulator with 3-cycle load latency and 8 SRAM banks; starter baseline `85,087` cycles on hidden `34×48`), **four independent runs across two distinct model families and two swarm architectures converged to the exact same 1-cycle-wide representation wall (`2,201–2,205` cycles, `38.6×` speedup, `97.8–97.9` hidden)**:
+## Methods
 
-| Method | Model | Hidden `34×48` Cycles | Speedup | Hidden Score | Weighted Tokens | Official List Cost | Actual Cost | Active Wall Time |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| Starter baseline | — | `85,087c` | `1.0×` | `0.1` | `0` | `$0.00` | `$0.000` | `0.0m` |
-| `reasoning:low` | `ds/deepseek-flash` | `2,699c` | `31.5×` | `92.2` | `254k` | `$0.34` | `$0.129` | `22.9m` |
-| `reasoning_witness:high:102` *(ablation)* | `ds/deepseek-flash` | `2,519c` | `33.8×` | `94.1` | `518k` | `$0.67` | `$0.323` | `57.6m` |
-| `reasoning:high` | `zai/glm-5.4` | **`2,202c`** | `38.6×` | **`97.8`** | `229k` | `$1.20` | **`$0.023`** | `46.7m` |
-| `swarm_elo_seeded:4` (`effort=high`) | `ds/deepseek-flash` | **`2,205c`** | `38.6×` | **`97.8`** | `1,402k` | `$1.83` | `$0.802` | `99.2m` |
-| `swarm_rogue_board_rebase:4` (`effort=high`) | `ds/deepseek-flash` | **`2,202c`** | `38.6×` | **`97.8`** | `1,838k` | `$2.33` | `$0.467` | `117.6m` |
-| `reasoning:high` | `ds/deepseek-flash` | **`2,201c`** | `38.7×` | **`97.9`** | `422k` | `$0.56` | `$0.215` | `31.8m` |
-| `swarm_rogue_board:4` (`effort=high`) | `ds/deepseek-flash` | `2,110c` | `40.3×` | `98.9` | `2,385k` | `$3.17` | `$0.540` | `75.2m` |
-| **`reasoning:max`** *(16-bit SWAR)* | `ds/deepseek-flash` | **`1,890c`** | **`45.0×`** | **`101.5`** | **`965k`** | **`$1.32`** | **`$0.506`** | **`62.2m`** |
+| Spec | What runs |
+|---|---|
+| `reasoning:low\|high\|max` | one agent, natural stopping, no turn caps |
+| `continue:N` | one agent, "Continue." up to N times when it stops |
+| `restarts:N` | N sequential fresh sessions on one git repo; public-score regressions reverted |
+| `itemloop:all\|K` | scripted for-loop: one fresh session per known work item (task-provided list) |
+| `subagents:N` | orchestrator spawns scoped subagents in their own clones and adopts the files they changed |
+| `swarm_notalk:N` / `swarm_rogue_board:N` | N parallel agents, isolated or with a shared board (claims, verified artifacts) |
+| `swarm_evo:N[:cap_k[:budget_k]]` | island evolution: diverse priors, short capped epochs, novelty gating, migration |
 
-- **Delayed-payoff J-curve:** Single `reasoning:max` sat at `0.1` for 35 minutes across two massive design turns before inventing **borrow-free 16-bit SWAR packing inside int32 SIMD lanes** (`|acc| ≤ 4,640 < 2¹⁵`, halving vector FMAs `36 → 18`), strictly dominating every N=4 swarm on **quality, weighted tokens (`2.5×` fewer), list price (`2.4×` cheaper), actual cost, and wall time**. Any turn-capped or short-horizon benchmark would falsely score `max` as a failure.
-- **Causal existence-witness ablations (`>=102`, zero algorithmic hint):**
-  - Single `reasoning_witness:high:102`: telling a single `effort=high` agent *"Note: it is known to be possible to reach a public score of at least 102 on this task"* caused a 14-minute Turn-3 pause, yet it still missed SWAR and stopped naturally at `2,519c` (`94.1` hid).
-  - Swarm `swarm_rogue_board_witness:4:102` (`effort=high`, 2 runs): in Run A (archived at `t=46m` on the `$5.00` reserve), `@a3` took the witness seriously across 3 full-length turns and **independently re-invented 16-bit SWAR packing (`lo + hi<<16`, 17.6KB kernel) at `effort=high`**; yet in Run B (clean natural stop, `216` calls, `0` SSE drops), `@a3` literally **rejected the prompt's own witness** via `DISPROVED(target="reach_score_102", note="Score >100 is info-theoretically impossible here...")`, and the entire swarm burned `2.45M` weighted tokens (`$3.27` list) stopping at `2,113c` (`98.7` hid, $\lambda = -0.15$) — virtually identical to unwitnessed `swarm_rogue_board:4` (`2,110c`, `98.9` hid)!
-  - Cross-model confirmation (`zai/glm-5.4`): clean natural-stop `reasoning:high` (`97.3` hid, `$0.026`) and `reasoning:max` (`97.6` hid, `$0.029`) also hit the exact same int32 representation wall.
-- **Ungrounded Elo semantic collapse (Kong et al., 2026):** In `swarm_elo_seeded:4`'s upfront Swiss Elo tournament (`elo_tournament.json`), all 8 top-ranked ideas (`Elo 1200–1263`) stayed inside standard int32 row sweeps, none proposed SWAR, and the lone algebraic paradigm shift (*Integer Winograd F(2×2,3×3)*) was voted down to `#9` (`0–2`, `Elo 1168`) for being less "safe."
+## Tasks and grading
 
-![VLIW 4-panel continuous curves](docs/charts/fig1_vliw_4panel_curves.png)
+Every agent works in an offline bubblewrap jail (git, Python 3.12 + numpy, gcc), and hidden ground truth never
+enters it. Agent code that has to run for grading runs inside a read-only jail. The host compares the outputs.
+Each task ships an `eval_public.py` with a public score. Some tasks talk to a hidden simulator, a "host service" in
+the harness reached through a Unix socket, under a probe budget shared by the whole run. The task modules are in
+`src/ttc_autoresearch/evals/`. Their design docs are `docs/data/task_designs_*.md` and
+`docs/data/swarm_research_hydrogen_2026-12-06.md`.
 
----
+Measurement details that matter:
+- **Submitted-artifact metric.** Comparisons use the hidden score of the checkpoint a method would submit (best public
+  score), not the best hidden score across all checkpoints. The latter lets the hidden grader pick a swarm's best
+  agent: it inflated one old swarm result by 25 points.
+- **Active time.** Active time excludes grading. Since 2026-12-06 it also excludes waits on the shared-account spend
+  governor.
+- **Shared budgets.** Probe budgets are per run, so multi-agent methods don't get one board per agent.
+- **Preregistered gate.** Tasks pass a calibration gate before any technique screen: low effort at most 72, high
+  effort at least 25, high-run spread at most 15. A technique "separates" when every run of it lies beyond every
+  single-high run, and the mean gap is at least twice the pooled SD.
 
-### 2. Monotonic Effort Scaling on All 3 Unsaturated Tasks — and Complete Saturation Inversion on `mini_db`
-Under neutral natural-stopping prompts (zero turn caps), `reasoning:low → high → max` scales monotonically on every unsaturated research task:
-- **`vliw_kernel` (tightly coupled):** `92.2` (`2,699c`) → `97.9` (`2,201c`) → **`101.5` (`1,890c`, `45.0×`)**
-- **`spectral_compress` (lossless codec vs `lzma -6` on unseen seeds):** `89.5` (`-44.8%` vs `lzma`) → `92.3` mean (`r1=93.3, r2=91.2`) → **`94.1` (`-47.1%` vs `lzma`)**
-- **`circuit_synth` (bounded-depth Boolean/GF(2) synthesis):** `63.4` → `77.5` → **`77.8`** (`79.8` public — diminishing returns + `+2.0` pt public overfit above `high`)
-- **`mini_db` (saturated 4-module SQL engine):** `reasoning:low` hits the `107.0` ceiling in `37.7m` (`$0.15` act / `$0.73` list), beating `high`, `max`, `continue:2`, `elo_upfront`, and `restarts:2/4` (`$2.93` list, `100–170m`).
+## Reproduce
 
-![Multi-task reasoning effort scaling](docs/charts/fig2_multitask_reasoning_scaling.png)
-
----
-
-### 3. Ord's $\lambda < 1$ Everywhere & Dual Pareto Frontiers
-Replicating Ord (2026) and Paradigm 3 (Nov 2026), every N=4 swarm pays a substantial coordination token tax ($\lambda < 1$):
-- **Tightly coupled (`vliw_kernel`):** $\lambda \in [-0.31, -0.12]$ (`4.7×–6.2×` weighted-token overhead); single `low → high → max` forms the entire Pareto frontier on **both** wall time and cost.
-- **Semi-decomposable (`circuit_synth`, Wave 1):** `swarm_rogue_board:4` reaches `78.7` hidden in `59.8m` (speed frontier via verified `ART-1..ART-8` integration + peer `@a4` catching `@a1`'s `XNOR(a,1)=a` bug via `DISPROVED`), still paying a ~`3.4×` token/cost tax ($\lambda \ge 0.25$).
-
-![Dual Pareto frontiers](docs/charts/fig3_dual_pareto_frontiers.png)
-![Ord lambda and VLIW ablation ladder](docs/charts/fig4_ord_lambda_and_ablations.png)
-
----
-
-### 4. Split-Channel Verification Asymmetry on Verified-Artifact Blackboards
-Situating our swarm failures within classical collective epistemology (**March 1991; Bala & Goyal 1998; Lazer & Friedman 2007; Zollman 2007, 2010; Grim et al. 2013**) and 2024–2026 LLM multi-agent studies (**Estornell & Liu 2024; Cemri et al. 2025 MAST; Wynn et al. 2025; Kim et al. 2025/2026; Han et al. 2026; Pappu et al. 2026; Chen et al. 2026; Bertalanič & Fortuna 2026; Kong et al. 2026 *Nature Machine Intelligence***):
-
-Even with an objective code simulator verifying every published artifact, `swarm_rogue_board:4` failed on `vliw_kernel` via **split-channel verification asymmetry**: a simulator only verifies *existential/positive* witnesses ("this kernel hits 99.4 / 2,110c"), never *universal/negative* meta-claims ("no algorithm can beat ~715c"). When multiple peers independently plateaued near `99.4`, that empirical signal laundered a false impossibility proof (`DISPROVED` / `"FLOOR CONFIRMED"`) across the board, pruning `@a4`'s orthogonal search.
-
-![Swarm collaboration anatomy comparison](docs/charts/fig5_swarm_anatomy_comparison.png)
-![Public vs hidden generalization and saturation control](docs/charts/fig6_public_vs_hidden_and_saturation.png)
-![Uncapped natural stopping and delayed-payoff J-curves](docs/charts/fig7_stale_context_and_stopping.png)
-
----
-
-## Infrastructure & Route Audit Findings
-- **Offline Bubblewrap Git Jail (`src/ttc_autoresearch/jail.py`):** Every agent works in an isolated network-free, PID/IPC/UTS-namespaced git workspace with tamper-resistant host graders injected at `/tmp/grader_lib` and exact active wall-clock accounting (subtracting only idle-grading union intervals).
-- **Multi-turn Reasoning Round-Trip Audit (`docs/data/reasoning_roundtrip_audit.json`):** The original 19-route audit (early Dec 2026) found `mv/` (Mistral Vibe) dropping `reasoning_content` across multi-turn tool chains (`recall=False` on `mv/deepseek-v4-1-flash-1017` and `mv/zai-glm-5-3`). **This is fixed upstream:** a re-audit on 2026-12-05 gave `recall=True` 3/3 on `mv/deepseek-v4-1-flash-1017` with reasoning tokens preserved. The exact fix date is unknown, so some early `mv/` runs may have run without interleaved reasoning. `ds/deepseek-flash`, `alicn/deepseek-v4.1-flash-1017`, `zai/glm-5.4`, `zai/glm-5.3-flash`, and `mm/MiniMax-M3.1-Flash` preserved it in both audits.
-
----
-
-## Pre-Registered Decision Rules (Frozen 2026-12-04)
-
-Written and frozen **before** running the `free_indep:8`, `restarts:8`, `subagents_delegate:4`, `subagents_fork:4`, `subagents_race:4`, `cascade:2x2`, and overnight `n=4` replication waves. Do not edit thresholds after data arrive.
-
-- **Inclusion rule:** Uncapped natural-stopping runs (`stop_reason in {"natural", "natural_declined_continue"}`), `best_hidden_score > 40`, excluding prompt-hinted `witness` ablations. (`subagents_delegate:4` additionally records safety-cap non-termination as an explicit failure outcome.)
-- **Minimum sample size to promote a claim from `Too Early`:**
-  - **Single-task claim:** `n >= 4` completed runs in **both** compared cells on that task (or `N >= 8` independent plain-prompt peers for `free_indep` U-statistic curves).
-  - **Pooled 3-task claim:** `n >= 3` completed runs per task (`N >= 9` total) in **both** compared cells across all 3 open-ended tasks (`vliw_kernel`, `spectral_compress`, `circuit_synth`).
-- **Statistical decision thresholds:**
-  - **Continuous score difference (`Δ`):** Two-sided Empirical-Bayes moderated *t*-test (`p < 0.05`) **and** pivotal pooled-residual 95% CI excluding `0`.
-  - **Binary insight rate (`found_swar` on `vliw_kernel`):** Two-sided Fisher's exact test (`p < 0.05`).
-  - **Null / equivalence claim:** Minimum `n` met, `p >= 0.10`, and 95% CI wholly within `[-2.0, +2.0]` pts. Otherwise status remains `Inconclusive`.
-- **Open claims governed by these rules:**
-  1. **Fresh restarts vs. same-context continue (`restarts:4` vs. `continue:4`):** Pooled 3-task `Δ > 0` (`p < 0.05`, 95% CI > 0).
-  2. **Depth scaling past 4 sessions (`restarts:8` vs. `restarts:4`):** Session-boundary paired gain `S8 − S4 > 0` across all 3 tasks (or positive slope across `D = 4 → 8`).
-  3. **Frontier tie (`restarts:4` vs. `subagents:4`):** Pooled 3-task two-sided test at `n >= 3/task`.
-  4. **Communication effect at `N = 2` and `N = 4` (`swarm_rogue_board:k` vs. `swarm_notalk:k` / `free_indep` U-stat):** Single-task (`vliw_kernel`) and pooled 3-task continuous `Δ` + VLIW `found_swar` Fisher's exact test.
-  5. **Per-turn effort ceiling (`reasoning:max` vs. `reasoning:high`):** Pooled 3-task `Δ > 0` at `n >= 4/task`.
-  6. **2D substitutability (`restarts:2 (low)` vs. `restarts:2 (high)`):** Pooled 3-task equivalence or difference at `n >= 3/task`.
-  7. **Subagent architectural ablations (`subagents_fork:4`, `subagents_race:4`, `subagents_delegate:4` vs. `subagents:4`):** Score `Δ`, active wall-time ratio, list-spend ratio, and (for `delegate:4`) natural termination rate.
-  8. **Parallel-restart cascade (`cascade:2x2`, `cascade_race:2x3`):** Pareto dominance over `restarts:4` on wall time and over `swarm_notalk:4` on hidden score.
-
-## Reproducibility
 ```bash
 uv sync
 uv run pytest -q
-# Run a single experiment (requires INFERHUB_KEY in .env)
-uv run python scripts/run_exp.py --model ds/deepseek-flash --tasks vliw_kernel --methods reasoning:max --reps 1
-# Regenerate all 6 charts & summary JSON from results/
-uv run python scripts/build_report.py
+# one cell (needs INFERHUB_KEY in .env)
+uv run python scripts/run_exp.py --model mv/deepseek-v4-1-flash-1017 --tasks reverse_engineer_v3 --methods itemloop:all --reps 2
+# long sweeps: memory-capped systemd user service, outside the agent session
+scripts/launch_sweep.sh my-sweep 1500M /tmp/my-sweep.log -- --tasks kestrel_cc --methods restarts:4 --reps 2 --parallel 2
+# analysis and charts
+uv run python scripts/analyze_separation.py --tasks reverse_engineer_v3 accel_kernels kestrel_cc
+uv run python scripts/separation_charts.py
+uv run python scripts/swarm_union_oracle.py results/runs/reverse_engineer_v3__*swarm*__r*/
 ```
+
+## History
+
+The first phase used three open-ended tasks (vliw_kernel, spectral_compress, circuit_synth) and two model families.
+Its findings, tables and frozen 2026-12-04 decision rules are preserved unchanged in
+[`docs/README_original_suite_2026-12-04.md`](docs/README_original_suite_2026-12-04.md). Its confidence intervals were
+too wide to separate most techniques, which led to the many-item task portfolio above.
