@@ -283,6 +283,12 @@ def run_agent_session(
     dispatcher = ToolDispatcher(jail, allowed_base_tools=allowed_base_tools)
     for schema, fn in (extra_tools or []):
         dispatcher.register(schema, fn)
+    # Task-defined host-side tools (e.g. a metered simulator that must stay outside the jail). The task keys any
+    # per-run state by run_id, since one task object serves all runs in a process.
+    task_tools = getattr(tracker.task, "agent_tools", None)
+    if callable(task_tools):
+        for schema, fn in task_tools(run_id=tracker.run_id, agent_id=agent_id, jail=jail):
+            dispatcher.register(schema, fn)
     sess_t0 = time.monotonic()
 
     session_id = new_session_id()
