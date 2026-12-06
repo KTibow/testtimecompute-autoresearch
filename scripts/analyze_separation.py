@@ -41,6 +41,19 @@ def score(s: dict) -> float:
     return best["hidden_score"] if best else s["best_hidden_score"]
 
 
+def so_far(curve: list[dict]) -> list[float]:
+    """Score after each checkpoint under METRIC: the public-selected hidden score so far ("selected") or the running
+    max hidden score ("best")."""
+    if METRIC == "best":
+        return [p["best_hidden_so_far"] for p in curve]
+    out, best = [], None
+    for p in curve:
+        if best is None or p.get("public_score", -1) >= best.get("public_score", -1):
+            best = p
+        out.append(best["hidden_score"])
+    return out
+
+
 def load(task: str) -> dict[str, list[dict]]:
     out: dict[str, list[dict]] = collections.defaultdict(list)
     for f in sorted(RUNS.glob(f"{task}__*/summary.json")):
@@ -52,13 +65,14 @@ def load(task: str) -> dict[str, list[dict]]:
 
 
 def serial_curve(cells: dict[str, list[dict]]) -> list[tuple[float, float]]:
-    """Monotone (tokens, score) envelope: median best-so-far across serial runs on a log-token grid."""
+    """Monotone (tokens, score) envelope: median score-so-far (per METRIC) across serial runs on a log-token grid."""
     runs = [r for m in SERIAL_METHODS for r in cells.get(m, [])]
     if not runs:
         return []
     curves = []
     for r in runs:
-        pts = [(p["usage"]["weighted_tokens"], p["best_hidden_so_far"]) for p in r["curve"] if p["usage"]["weighted_tokens"] > 0]
+        pts = [(p["usage"]["weighted_tokens"], v) for p, v in zip(r["curve"], so_far(r["curve"]))
+               if p["usage"]["weighted_tokens"] > 0]
         if pts:
             curves.append(sorted(pts))
     lo = min(c[0][0] for c in curves)

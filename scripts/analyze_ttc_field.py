@@ -2,10 +2,13 @@
 
 Maps every natural-stopping run into explicit structural coordinates:
   - E: Per-turn reasoning depth   (none=0, low=1, medium=1.5, high=2, max=3)
-  - D: Sequential chain depth     (1, 2, 4)
-  - M: Cross-step memory retention (single, continue, handoff, restart)
+  - D: Sequential chain depth     (1, 2, 4; "all" = one session per known item)
+  - M: Cross-step memory retention (single, continue, handoff, restart, itemloop)
   - W: Parallel width             (1, 2, 4, 8)
-  - C: Inter-agent coupling       (single, isolated, artifacts, phase_barrier, board, subagents)
+  - C: Inter-agent coupling       (single, isolated, artifacts, phase_barrier, board, evo, subagents)
+
+Input: docs/data/site_runs.json (scripts/export_site_data.py), whose best_hidden is the hidden score of the checkpoint
+the method itself would submit (max public score), not the max hidden score over all checkpoints.
 
 Computes per-slice means, SDs, 95% bootstrap CIs, sample sizes (n),
 spend/time efficiency, cross-axis interaction terms (substitutability vs
@@ -25,7 +28,7 @@ from typing import Any
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
-SUMMARY_JSON = ROOT / "docs" / "data" / "benchmark_summary.json"
+SUMMARY_JSON = ROOT / "docs" / "data" / "site_runs.json"
 OUT_JSON = ROOT / "docs" / "data" / "ttc_field.json"
 UNSAT_TASKS = ["vliw_kernel", "spectral_compress", "circuit_synth"]
 
@@ -62,6 +65,10 @@ def parse_coords(r: dict[str, Any]) -> dict[str, Any] | None:
     elif base.startswith("continue_"):
         D = int(base.split("_")[1])
         M = "continue"
+    elif base.startswith("itemloop_"):
+        tail = base.split("_")[1]
+        D = tail if tail == "all" else int(tail)
+        M = "itemloop"
     elif base.startswith("restarts_handoff_"):
         D = int(base.split("_")[2])
         M = "handoff"
@@ -76,6 +83,9 @@ def parse_coords(r: dict[str, Any]) -> dict[str, Any] | None:
     elif base.startswith("swarm_rogue_board_"):
         W = int(base.split("_")[3])
         C = "board"
+    elif base.startswith("swarm_evo"):
+        W = int(r.get("n_agents") or 4)
+        C = "evo"
     elif base.startswith("swarm_artifacts_only_"):
         W = int(base.split("_")[3])
         C = "artifacts"
@@ -155,19 +165,19 @@ def main() -> None:
     ap.add_argument("--tasks", nargs="+", default=list(UNSAT_TASKS))
     ap.add_argument("--out", default=str(OUT_JSON))
     ap.add_argument("--min-hidden", type=float, default=None,
-                    help="inclusion floor on best_hidden (default 40 for the original suite, 0 otherwise)")
+                    help="inclusion floor on best_hidden, strict (default 40 for the original suite, none otherwise)")
     args = ap.parse_args()
     UNSAT_TASKS = list(args.tasks)
     out_json = Path(args.out)
     if not out_json.is_absolute():
         out_json = ROOT / out_json
     min_hidden = args.min_hidden if args.min_hidden is not None else (
-        40.0 if set(UNSAT_TASKS) <= {"vliw_kernel", "spectral_compress", "circuit_synth"} else 0.0)
+        40.0 if set(UNSAT_TASKS) <= {"vliw_kernel", "spectral_compress", "circuit_synth"} else -1.0)
     for t in UNSAT_TASKS:
         _PRIOR_SD.setdefault(t, 5.0)
     raw = json.loads(SUMMARY_JSON.read_text())
     nat = [
-        r for r in raw["wave2_runs"]
+        r for r in raw["runs"]
         if r.get("stop_reason") in ("natural", "natural_declined_continue")
         and r["task"] in UNSAT_TASKS
         and float(r.get("best_hidden", 0)) > min_hidden
@@ -224,9 +234,9 @@ def main() -> None:
     # SLICE 2: Sequential Depth D x Memory Retention M (E=high, W=1)
     print("\n=== SLICE 2: SEQUENTIAL DEPTH (D) x MEMORY RETENTION (M) at E=high, W=1 ===")
     s2 = {}
-    for M in ["continue", "handoff", "restart"]:
+    for M in ["continue", "handoff", "restart", "itemloop"]:
         s2[M] = {}
-        for D in [2, 4]:
+        for D in ([4, "all"] if M == "itemloop" else [2, 4]):
             key = f"{M}_D{D}"
             s2[M][str(D)] = {}
             line = [f"  M={M:8s} D={D} |"]
@@ -243,11 +253,11 @@ def main() -> None:
     # SLICE 3: Parallel Width W x Coupling Topology C (E=high, D=1)
     print("\n=== SLICE 3: PARALLEL WIDTH (W) x COUPLING TOPOLOGY (C) at E=high, D=1 ===")
     s3 = {}
-    for C in ["isolated", "board", "subagents", "artifacts", "phase_barrier"]:
+    for C in ["isolated", "board", "evo", "subagents", "artifacts", "phase_barrier"]:
         s3[C] = {}
         for W in [2, 4, 8]:
             rows_any = sum(len(cell(t, E="high", D=1, W=W, C=C)) for t in UNSAT_TASKS)
-            if rows_any == 0 and (C in ("artifacts", "phase_barrier") or (C == "subagents" and W == 8)):
+            if rows_any == 0 and (C in ("artifacts", "phase_barrier", "evo") or (C == "subagents" and W == 8)):
                 continue
             s3[C][str(W)] = {}
             line = [f"  C={C:13s} W={W} |"]
