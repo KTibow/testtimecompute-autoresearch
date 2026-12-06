@@ -44,3 +44,19 @@ of both runs of single-high AND the mean gap is at least 2x the pooled within-ce
 kept if at least one technique separates, or if low vs high separates. Tasks with no separated pair are dropped
 from the method grid (kept only as saturation/verification diagnostics). This rule is a screen, not a significance
 test; kept tasks then get n >= 4 per cell under the existing frozen rules in README.md.
+
+## Addendum (before any screen result): baseline n raised, max effort added
+After reading Neon's critique (shared single-high baseline too small; max effort missing as the effort-vs-topology
+control), single-high is raised to n=4 per task and reasoning:max added at n=4. Deltas above are re-read against the
+n=4 single-high mean. Predictions for **max - high** (mean of 4 vs mean of 4):
+
+| Task | max - high |
+|---|---|
+| reverse_engineer_v3 | -5 to +10 |
+| accel_kernels | -10 to +20 |
+| causal_forensics | 0 to +5 |
+| riscv_emu_blind | 0 to +10 |
+| jq_full_blind | 0 to +8 |
+
+Rationale: H3 (effort separates little except unverifiable per-item difficulty). Neon predicts larger effort effects
+on the verification-limited tasks; this addendum is the head-to-head test of that disagreement.
