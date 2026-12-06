@@ -78,6 +78,7 @@ def run_reasoning_effort(
         method_name = f"reasoning_witness_{effort}_{witness_score:g}"
     tracker = RunTracker(run_id, task, model, method_name, config, run_dir)
     jail = _init_workspace(run_dir, task)
+    tracker.attach_task_service(jail, "main")
     tracker.checkpoint_and_grade("main", jail, "init", force=True)
 
     res = run_agent_session(
@@ -108,6 +109,7 @@ def run_continue_nudge(
     config = {"effort": effort, "n_continues": n_continues}
     tracker = RunTracker(run_id, task, model, f"continue_{n_continues}", config, run_dir)
     jail = _init_workspace(run_dir, task)
+    tracker.attach_task_service(jail, "main")
     tracker.checkpoint_and_grade("main", jail, "init", force=True)
 
     res = run_agent_session(
@@ -148,6 +150,7 @@ def run_restarts(
     method_name = f"restarts_handoff_{n_sessions}" if structured_handoff else f"restarts_{n_sessions}"
     tracker = RunTracker(run_id, task, model, method_name, config, run_dir)
     jail = _init_workspace(run_dir, task)
+    tracker.attach_task_service(jail, "s1")  # one instance for all sessions: they share one workspace (and budget)
     init_pt = tracker.checkpoint_and_grade("s1", jail, "init", force=True)
     best_pub = init_pt.public_score if init_pt else 0.0
     best_sha = jail.head_commit()
@@ -300,6 +303,7 @@ def run_itemloop(
     config = {"effort": effort, "n_shards": k, "n_items": len(items), "revert_on_regression": revert_on_regression}
     tracker = RunTracker(run_id, task, model, method_name, config, run_dir)
     jail = _init_workspace(run_dir, task)
+    tracker.attach_task_service(jail, "i1")  # one instance for all item steps (shared workspace)
     init_pt = tracker.checkpoint_and_grade("i1", jail, "init", force=True)
     best_pub = init_pt.public_score if init_pt else 0.0
     best_sha = jail.head_commit()
@@ -369,6 +373,7 @@ def run_elo_upfront(
     config = {"effort": effort, "preset": preset, **spec}
     tracker = RunTracker(run_id, task, model, f"elo_upfront_{preset}", config, run_dir)
     jail = _init_workspace(run_dir, task)
+    tracker.attach_task_service(jail, "main")
     tracker.checkpoint_and_grade("main", jail, "init", force=True)
 
     problem_ctx = f"{task.prompt()}\n\n{_read_starter_context(jail)}"
@@ -421,6 +426,7 @@ def run_elo_tool(
     config = {"effort": effort, "default_preset": default_preset, **spec}
     tracker = RunTracker(run_id, task, model, f"elo_tool_{default_preset}", config, run_dir)
     jail = _init_workspace(run_dir, task)
+    tracker.attach_task_service(jail, "main")
     tracker.checkpoint_and_grade("main", jail, "init", force=True)
 
     tournaments: list[dict[str, Any]] = []
@@ -535,6 +541,7 @@ def run_subagents(
         method_name = f"{method_name}_het" if (fork_context or reactive_control or delegate_only) else f"subagents_het_{max_workers}"
     tracker = RunTracker(run_id, task, model, method_name, config, run_dir)
     root_jail = _init_workspace(run_dir, task, "workspace")
+    tracker.attach_task_service(root_jail, "orchestrator")
     tracker.checkpoint_and_grade("orchestrator", root_jail, "init", force=True)
 
     sub_root = run_dir / "subagents"
@@ -601,6 +608,7 @@ def run_subagents(
             w_model = worker_models[(idx - 1) % len(worker_models)]
             root_jail.snapshot_commit(f"pre-spawn {sid}")
             sj = root_jail.clone_to(sub_root / sid, branch=sid)
+            tracker.attach_task_service(sj, sid)  # clones get their own service instance
             sub_jails[sid] = sj
             fork_bases[sid] = root_jail.head_commit()
             stop_ev = threading.Event()
@@ -994,6 +1002,7 @@ def run_swarm(
         extra_rw = [(shared_dir, "/shared")] if architecture == "protocol" else []
         j = GitJail(run_dir / f"ws_{aid}", extra_rw_binds=extra_rw, author_name=aid)
         j.init_repo(task.starter_files())
+        tracker.attach_task_service(j, aid)
         jails[aid] = j
 
     # Grade starter baseline once
@@ -1273,6 +1282,7 @@ def run_swarm(
 
         int_jail = GitJail(run_dir / "ws_integrator", author_name="integrator")
         int_jail.init_repo(task.starter_files())
+        tracker.attach_task_service(int_jail, "integrator")
         best_checkout = rogue_board.checkout_artifact("integrator", int_jail, "BEST")
         tracker.checkpoint_and_grade("integrator", int_jail, "phase2_init", force=True)
 
@@ -1372,6 +1382,7 @@ def run_cascade(
         def _run_peer(idx: int) -> tuple[str, dict[str, Any], float]:
             aid = f"w{w}_a{idx + 1}"
             pj = root_jail.clone_to(wave_dir / aid, branch=aid)
+            tracker.attach_task_service(pj, aid)
             jails[aid] = pj
             if w == 1:
                 prompt = task.prompt()
@@ -1481,6 +1492,7 @@ def run_free_indep(
         aid = f"m{i}"
         j = GitJail(run_dir / f"ws_{aid}", author_name=aid)
         j.init_repo(task.starter_files())
+        tracker.attach_task_service(j, aid)
         jails[aid] = j
     tracker.checkpoint_and_grade("m1", jails["m1"], "init", force=True)
 
