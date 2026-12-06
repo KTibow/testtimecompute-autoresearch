@@ -16,7 +16,7 @@ if [[ "${1:-}" == "--wait-mem" ]]; then wait_mb="$2"; shift 2; fi
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 args=$(printf ' %q' "$@")
 cmd="while [ \$(awk '/^MemAvailable:/{print int(\$2/1024)}' /proc/meminfo) -lt $wait_mb ]; do sleep 60; done; \
-exec uv run python scripts/run_exp.py --model mv/deepseek-v4-1-flash-1017 --hourly-limit 6.0 --min-balance 0.50$args"
+exec uv run python scripts/run_exp.py --model mv/deepseek-v4-1-flash-1017 --hourly-limit 6.0 --min-balance 0.30$args"
 systemd-run --user --unit="ttc-$name" --collect --quiet \
   -p MemoryMax="$mem" -p MemorySwapMax=512M \
   --working-directory="$repo" -E PATH="$PATH" -E HOME="$HOME" \
