@@ -26,6 +26,21 @@ N_AGENTS = {"subagents_4": 4, "swarm_notalk_4": 4, "swarm_rogue_board_4": 4, "su
 SERIAL_METHODS = ("reasoning_high", "restarts_2", "restarts_4", "continue_2")
 
 
+METRIC = "selected"  # "selected": hidden score of the public-best checkpoint (what the method would submit); "best": max hidden
+
+
+def score(s: dict) -> float:
+    """Hidden score used for comparisons. Default: the checkpoint the method itself would pick (max PUBLIC score, latest
+    on ties), so multi-agent methods are not credited with hidden-oracle selection across agents/checkpoints."""
+    if METRIC == "best":
+        return s["best_hidden_score"]
+    best = None
+    for p in s.get("curve", []):
+        if best is None or p.get("public_score", -1) >= best.get("public_score", -1):
+            best = p
+    return best["hidden_score"] if best else s["best_hidden_score"]
+
+
 def load(task: str) -> dict[str, list[dict]]:
     out: dict[str, list[dict]] = collections.defaultdict(list)
     for f in sorted(RUNS.glob(f"{task}__*/summary.json")):
@@ -86,7 +101,7 @@ def invert(curve: list[tuple[float, float]], score: float) -> float | None:
 def summarize(task: str) -> dict:
     cells = load(task)
     base = cells.get("reasoning_high", [])
-    bs = [r["best_hidden_score"] for r in base]
+    bs = [score(r) for r in base]
     curve = serial_curve(cells)
     res = {"task": task, "n_high": len(bs), "high_mean": st.mean(bs) if bs else None, "methods": {}}
     print(f"\n== {task}  (single high n={len(bs)}: {[round(x, 1) for x in bs]})")
@@ -95,7 +110,7 @@ def summarize(task: str) -> dict:
     bw = st.mean([r["wall_time_s"] for r in base]) if base else None
     for m in sorted(cells):
         rs = cells[m]
-        sc = [r["best_hidden_score"] for r in rs]
+        sc = [score(r) for r in rs]
         tok = st.mean([r["usage"]["weighted_tokens"] for r in rs])
         wall = st.mean([r["wall_time_s"] for r in rs])
         d = (st.mean(sc) - st.mean(bs)) if bs else None
@@ -110,7 +125,7 @@ def summarize(task: str) -> dict:
         if m in N_AGENTS and curve:
             n = N_AGENTS[m]
             for r in rs:
-                x = invert(curve, r["best_hidden_score"])
+                x = invert(curve, score(r))
                 per = r["usage"]["weighted_tokens"] / n
                 if x is None:
                     x = curve[-1][0]
@@ -131,7 +146,10 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tasks", nargs="+", required=True)
     ap.add_argument("--json", default=None)
+    ap.add_argument("--metric", choices=["selected", "best"], default="selected")
     args = ap.parse_args()
+    global METRIC
+    METRIC = args.metric
     out = [summarize(t) for t in args.tasks]
     if args.json:
         Path(args.json).write_text(json.dumps(out, indent=1))
