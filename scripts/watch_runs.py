@@ -14,6 +14,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import collections
 import json
 import subprocess
@@ -132,7 +133,7 @@ def main() -> None:
             log_pos[lp] = len(text)
             for line in new.splitlines():
                 if any(k in line for k in ("Traceback", "Error", "FAILED", "Killed", "SpendLimit")):
-                    alert(f"log:{lp}:{hash(line)}", f"{p.name}: {line.strip()[:200]}")
+                    alert(f"log:{lp}:{hashlib.sha1(line.encode()).hexdigest()[:16]}", f"{p.name}: {line.strip()[:200]}")
 
         try:
             mem = {l.split(":")[0]: int(l.split()[1]) for l in open("/proc/meminfo")}
