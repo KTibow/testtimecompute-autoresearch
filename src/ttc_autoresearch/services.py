@@ -168,7 +168,7 @@ class HostService:
         os.chmod(self.host_dir, 0o700)
         lst = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         lst.bind(str(self.socket_path))
-        lst.listen(16)
+        lst.listen(128)  # connection cap is enforced separately; a short queue caused EAGAIN under load
         lst.settimeout(0.2)
         self._listener = lst
         self.started_at = time.time()
