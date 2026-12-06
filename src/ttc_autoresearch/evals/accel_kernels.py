@@ -19,6 +19,7 @@ is the mean over kernels (x100). Public score: the same formula on the public ca
 from __future__ import annotations
 
 import importlib.util
+import threading
 import json
 import random
 import sys
@@ -98,20 +99,34 @@ def case_id(k: str, params: dict[str, Any], seed: int) -> str:
     return f"{k}:{json.dumps(params, sort_keys=True)}:{seed}"
 
 
-@lru_cache(maxsize=1)
+_KESTREL_LOCK = threading.Lock()
+_KESTREL_MOD = None
+
+
 def kestrel():
-    """Import the pristine toolchain shipped to the workspace (as an isolated package name)."""
-    name = "_accel_kernels_kestrel"
-    if name in sys.modules:
-        return sys.modules[name]
-    spec = importlib.util.spec_from_file_location(name, WS / "kestrel" / "__init__.py",
-                                                  submodule_search_locations=[str(WS / "kestrel")])
-    mod = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
-    sys.modules[name] = mod
-    spec.loader.exec_module(mod)  # type: ignore[union-attr]
-    for sub in ("asm", "sim", "kernels"):  # noqa: B007
-        importlib.import_module(f"{name}.{sub}")
-    return mod
+    """Import the pristine toolchain shipped to the workspace (as an isolated package name).
+
+    Thread-safe: run_exp grades several runs concurrently in one process. Previously a second thread could find the
+    package in sys.modules before its submodules were imported and fail with "no attribute 'kernels'".
+    """
+    global _KESTREL_MOD
+    if _KESTREL_MOD is not None:
+        return _KESTREL_MOD
+    with _KESTREL_LOCK:
+        if _KESTREL_MOD is not None:
+            return _KESTREL_MOD
+        name = "_accel_kernels_kestrel"
+        mod = sys.modules.get(name)
+        if mod is None or not all(hasattr(mod, sub) for sub in ("asm", "sim", "kernels")):
+            spec = importlib.util.spec_from_file_location(name, WS / "kestrel" / "__init__.py",
+                                                          submodule_search_locations=[str(WS / "kestrel")])
+            mod = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+            sys.modules[name] = mod
+            spec.loader.exec_module(mod)  # type: ignore[union-attr]
+            for sub in ("asm", "sim", "kernels"):  # noqa: B007
+                importlib.import_module(f"{name}.{sub}")
+        _KESTREL_MOD = mod
+        return mod
 
 
 @lru_cache(maxsize=1)
