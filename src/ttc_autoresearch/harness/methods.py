@@ -30,6 +30,16 @@ def _init_workspace(run_dir: Path, task: ResearchTask, name: str = "workspace") 
     return jail
 
 
+def _changed_since(jail: GitJail, base: str) -> list[str]:
+    """Workspace paths changed (added/modified/deleted) between `base` and HEAD. Without a base: every tracked file."""
+    if not base:
+        return jail.list_files()
+    r = jail._host_git("diff", "--name-only", base, "HEAD", check=False)
+    if r.returncode != 0:
+        return jail.list_files()
+    return [ln.strip() for ln in r.stdout.splitlines() if ln.strip()]
+
+
 def _read_starter_context(jail: GitJail) -> str:
     parts = []
     for fn in jail.list_files():
@@ -592,6 +602,7 @@ def run_subagents(
             root_jail.snapshot_commit(f"pre-spawn {sid}")
             sj = root_jail.clone_to(sub_root / sid, branch=sid)
             sub_jails[sid] = sj
+            fork_bases[sid] = root_jail.head_commit()
             stop_ev = threading.Event()
             sub_stops[sid] = stop_ev
             msg_store: list[dict[str, Any]] = []
@@ -698,6 +709,8 @@ def run_subagents(
             sub_futures[sid] = new_fut
         return f"Resumed `{sid}` with follow-up message in its existing workspace. Call wait_subagents when ready."
 
+    fork_bases: dict[str, str] = {}
+
     def adopt_handler(args: dict[str, Any]) -> str:
         sid = str(args["subagent_id"])
         files = args.get("files")
@@ -715,12 +728,32 @@ def run_subagents(
                 shutil.copy2(src, dst)
                 copied.append(rel)
         else:
-            for rel in sj.list_files():
+            # Adopt only what the subagent CHANGED since its fork. Copying every file would overwrite the root's newer
+            # edits with the subagent's stale fork-time copies (seen on kestrel_cc, 2026-12-06). Files both sides
+            # changed since the fork are conflicts: skipped and reported, adoptable explicitly via `files`.
+            base = fork_bases.get(sid, "")
+            sj.snapshot_commit(f"pre-adopt snapshot ({sid})")
+            sub_changed = _changed_since(sj, base)
+            root_changed = set(_changed_since(root_jail, base))
+            conflicts = []
+            for rel in sub_changed:
                 src = sj.resolve_workspace_path(rel)
+                if not src.exists():
+                    continue  # deleted in the subagent: never propagate deletions implicitly
+                if rel in root_changed:
+                    conflicts.append(rel)
+                    continue
                 dst = root_jail.resolve_workspace_path(rel)
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(src, dst)
                 copied.append(rel)
+            root_jail.snapshot_commit(f"merge: adopted {len(copied)} file(s) from {sid}")
+            msg = f"Adopted {len(copied)} file(s) changed by {sid} since it was spawned: {copied[:15]}"
+            if conflicts:
+                msg += (f"\nSKIPPED {len(conflicts)} file(s) that you ALSO changed since spawning {sid} (would overwrite "
+                        f"your edits): {conflicts[:15]}. Inspect with read_subagent_file and adopt explicitly via `files` "
+                        f"if you want its version.")
+            return msg
         root_jail.snapshot_commit(f"merge: adopted {len(copied)} file(s) from {sid}")
         return f"Adopted {len(copied)} file(s) from {sid}: {copied[:15]}"
 
@@ -781,7 +814,7 @@ def run_subagents(
                 "type": "function",
                 "function": {
                     "name": "adopt_subagent_files",
-                    "description": "Copy all files (or a specific list of files) from a finished subagent into your main workspace.",
+                    "description": "Copy the files a finished subagent changed since it was spawned (or an explicit list of files) into your main workspace. Files you also changed since spawning it are skipped and reported unless listed explicitly.",
                     "parameters": {
                         "type": "object",
                         "properties": {

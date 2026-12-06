@@ -216,3 +216,52 @@ def test_itemloop_scopes_each_item_and_reverts_regressions(tmp_path, monkeypatch
     s2 = methods_mod.run_itemloop(None, ItemTask(), "test/model", tmp_path / "run2", "dummy_itemloop2", n_shards=2)
     assert s2["method"] == "itemloop_2" and len(seen) == 2
     assert "- item a.txt" in seen[0][1] and "- item c.txt" in seen[0][1] and "- item b.txt" in seen[1][1]
+
+
+def test_subagent_adopt_copies_only_changed_files_and_flags_conflicts(tmp_path, monkeypatch):
+    """Regression (kestrel_cc 2026-12-06): adopting a subagent must not overwrite the orchestrator's newer edits with
+    the subagent's stale fork-time copies."""
+    from ttc_autoresearch.evals import EvalResult, ResearchTask
+    import ttc_autoresearch.harness.methods as methods_mod
+
+    class T(ResearchTask):
+        name = "dummy_adopt"
+        decomposability = "test"
+        description = "dummy"
+
+        def starter_files(self):
+            return {"eval_public.py": "import json; print(json.dumps({'public_score': 1.0}))\n",
+                    "cc.py": "starter\n", "shared.py": "starter\n", "notes.txt": "n\n"}
+
+        def prompt(self):
+            return "x"
+
+        def grade(self, jail, include_hidden=True):
+            return EvalResult(task_name=self.name, public_score=1.0, hidden_score=1.0, valid=True, summary="ok")
+
+    out = {}
+
+    def fake_session(client, tracker, jail, model, reasoning_effort, user_prompt, agent_id, extra_tools=None, **kw):
+        if agent_id == "orchestrator":
+            tools = {spec["function"]["name"]: fn for spec, fn in (extra_tools or [])}
+            tools["spawn_subagent"]({"role": "infra", "task": "build tests"})
+            jail.write_file("cc.py", "orchestrator compiler\n")       # root edits after the fork
+            jail.write_file("shared.py", "orchestrator shared\n")
+            jail.snapshot_commit("orchestrator work")
+            tools["wait_subagents"]({})
+            out["msg"] = tools["adopt_subagent_files"]({"subagent_id": "sub_1_infra"})
+            out["cc"] = jail.read_file("cc.py")
+            out["shared"] = jail.read_file("shared.py")
+            out["tests"] = jail.read_file("tests.py")
+        else:
+            jail.write_file("tests.py", "fuzzer\n")                   # new file: adopt
+            jail.write_file("shared.py", "subagent shared\n")         # both changed: conflict, skip
+            jail.snapshot_commit("sub work")
+        return {"stop_reason": "natural", "turns": 1, "final_text": "done"}
+
+    monkeypatch.setattr(methods_mod, "run_agent_session", fake_session)
+    methods_mod.run_subagents(client=None, task=T(), model="m", run_dir=tmp_path / "r", run_id="adopt", max_workers=1)
+    assert out["cc"] == "orchestrator compiler\n"      # stale starter copy NOT adopted
+    assert out["shared"] == "orchestrator shared\n"    # conflict skipped
+    assert out["tests"] == "fuzzer\n"                  # genuine new work adopted
+    assert "SKIPPED 1" in out["msg"] and "shared.py" in out["msg"]
