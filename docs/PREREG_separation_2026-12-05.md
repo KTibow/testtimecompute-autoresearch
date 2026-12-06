@@ -77,3 +77,9 @@ commission that explicitly asked for swarm-favourable designs. To keep that from
    kestrel_cc: -10 to +5; silicon_isa: -10 to +10; reverse_engineer_v3: -15 to 0 (itemloop already ~97).
    I expect evo_islands to match restarts at similar tokens more often than to beat it; H1 (coverage via fresh
    scoped context) is my leading explanation for every separation seen so far.
+
+## Addendum 3 (2026-12-06, before any swarm_evo_islands run): compute matching rule
+swarm_evo_islands runs use the merged defaults (4 islands, 80k context cap, migrate every 2 epochs, novelty 4 lines,
+dup patience 2, stall patience 4) with a per-task token budget = 4 x the median weighted tokens of that task's
+single-agent reasoning:high runs (kestrel_cc 9.74M, reverse_engineer_v3 3.32M, accel_kernels 6.11M). Islands run in
+parallel. Scored by the public-selected artifact like every other method.
