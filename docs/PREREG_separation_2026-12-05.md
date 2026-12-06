@@ -1,0 +1,46 @@
+# Preregistration: what separates test-time-compute techniques (separation screen, 2026-12-05)
+
+Written and committed before any result of the separation screen (`sep_screen`: low effort, restarts:4,
+subagents:4, 2 runs each on causal_forensics, accel_kernels, riscv_emu_blind, jq_full_blind, reverse_engineer_v3)
+was seen. Model: mv/deepseek-v4-1-flash-1017. Baseline = reasoning:high single agent.
+
+## Data already seen when writing this (not predictions)
+- reverse_engineer_v3: high r1 54.1, r2 52.0; restarts:4 r1 88.8; subagents:4 r1 99.9, r2 100; low r1 41.6, r2 54.1;
+  max r1 46.1, r2 60.3; swarm_notalk:4 62.6, 57.8; swarm_rogue_board:4 58.9, 75.4; continue:2 55.3, 54.8;
+  restarts:2 54.2, 60.8.
+- accel_kernels: high r1 ~71 (still running), r2 ~9.
+- causal_forensics: high 88.8, 85.5.
+- riscv_emu_blind: high r1 61.2 (r2 running). jq_full_blind: high 77.0, ~76.
+- jq_port: every method 90-94 (single high 91.4/92.8, low 90.1/93.4, swarm_rogue_board:4 94.2 once).
+
+## Hypotheses
+- **H1 Coverage.** Methods that add independent workers or fresh sessions beat a single agent mainly when the task
+  has many independent units and a single agent stops before covering them. Persistence/coverage, not insight, is
+  what restarts and subagents buy.
+- **H2 Verification limit.** Where the agent cannot check its own work (riscv_emu_blind, jq_full_blind, the
+  estimation part of causal_forensics), extra workers or sessions add little: the bottleneck is not knowing what is
+  wrong, and a fresh session or subagent has the same blind spot.
+- **H3 Effort.** Reasoning effort separates little on these tasks (|high - low| < 5) except where per-item
+  difficulty is high and unverifiable (accel_kernels optimisation).
+- **H4 Lumpy gates.** On accel_kernels the per-kernel correctness gate makes variance large enough that n=2 rarely
+  separates anything, regardless of the true effect.
+
+## Predictions (mean of 2 runs, hidden score, vs single high)
+| Task | low - high | restarts:4 - high | subagents:4 - high |
+|---|---|---|---|
+| reverse_engineer_v3 | -5 to +5 (seen) | +25 to +40 | +35 to +50 (r1/r2 seen) |
+| accel_kernels | -20 to 0 | +5 to +25 | +10 to +30 |
+| causal_forensics | -8 to 0 | -3 to +5 | -5 to +5 |
+| riscv_emu_blind | -15 to 0 | 0 to +10 | -5 to +10 |
+| jq_full_blind | -10 to 0 | 0 to +8 | -5 to +8 |
+
+Any cell landing outside its range counts against the hypothesis that motivated it (H1 for the restarts/subagents
+columns on reverse_engineer_v3 and accel_kernels; H2 for causal_forensics, riscv_emu_blind, jq_full_blind; H3 for
+the low column).
+
+## Decision rule for keeping a task in the benchmark
+A (task, technique) pair counts as separated if, with n = 2 per cell, both runs of the technique lie on the same side
+of both runs of single-high AND the mean gap is at least 2x the pooled within-cell SD of the two cells. A task is
+kept if at least one technique separates, or if low vs high separates. Tasks with no separated pair are dropped
+from the method grid (kept only as saturation/verification diagnostics). This rule is a screen, not a significance
+test; kept tasks then get n >= 4 per cell under the existing frozen rules in README.md.
