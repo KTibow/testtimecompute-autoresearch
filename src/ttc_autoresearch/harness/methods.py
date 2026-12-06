@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import concurrent.futures
 import copy
+import hashlib
 import json
 import math
 import re
@@ -1550,3 +1551,524 @@ def run_free_indep(
     stops = [m["stop_reason"] for m in members]
     agg_stop = next((s for s in stops if "spend_limit" in s or "api_error" in s), "natural")
     return tracker.save_summary(agg_stop, {"members": members, "expected_best_of_n": expected_best_of_n})
+
+
+# ---------------------------------------------------------------------------
+# 9. Island evolution (`swarm_evo:N`): AlphaEvolve/ShinkaEvolve-style islands adapted to coding agents
+# ---------------------------------------------------------------------------
+# Task-agnostic, mutually different strategy priors (one per island, cycled when N > len). They say HOW to work,
+# never what the answer is, so they apply to any task.
+EVO_PRIORS: list[tuple[str, str]] = [
+    ("spec_first",
+     "SPEC/INVARIANTS FIRST. Before editing solution code, read the task materials, existing code and evaluator "
+     "closely and pin down the exact contract: inputs, outputs, invariants, edge cases and how scoring works. Then "
+     "implement directly against that contract, systematically, preferring correctness and completeness over "
+     "cleverness."),
+    ("empirical_prober",
+     "EMPIRICAL PROBER. Do not trust your reading of the code or docs alone. Before changing solution code, write "
+     "small throwaway experiments (scripts, one-off runs, inspecting failing cases and actual outputs) that measure "
+     "how the system really behaves, and let what you observe decide each change."),
+    ("hill_climber",
+     "MINIMAL HILL-CLIMBER. Make the smallest change that raises the public evaluator's score, run the evaluator "
+     "after every change, and keep only changes that verifiably help. Go after the cheapest remaining failures or "
+     "losses first; avoid large rewrites."),
+    ("contrarian",
+     "CONTRARIAN. Name to yourself the most obvious approach a typical engineer would take here, then deliberately "
+     "pursue a structurally different one (different algorithm, representation, decomposition or order of attack), "
+     "and focus on the parts others would likely neglect. Only fall back to the obvious approach where measurements "
+     "show yours is clearly worse."),
+    ("breadth_first",
+     "BREADTH FIRST. Aim for partial credit on every part of the problem before deepening any one part: survey all "
+     "the ways the evaluator awards score, get a basic working answer for each, then improve the weakest areas."),
+    ("rebuild_weakest",
+     "REBUILD THE WEAKEST PART. Find the component or code path responsible for the most lost score and consider "
+     "replacing it with a cleaner, more general design instead of patching it; verify the replacement does not "
+     "regress anything else."),
+]
+
+_EVO_SKIP_KEYS = {"public_score", "all_ok", "passed", "total", "import_error", "error", "valid"}
+
+
+def _public_eval(jail: GitJail, task: ResearchTask) -> tuple[float, dict[str, Any]]:
+    """Like `_public_score`, but also returns the parsed public-evaluator JSON (for per-slice comparisons)."""
+    ev = jail.exec("python3 eval_public.py", timeout_s=45.0)
+    if ev.returncode == 0:
+        lines = ev.stdout.strip().splitlines()
+        for txt in (ev.stdout, lines[-1] if lines else ""):
+            try:
+                obj = json.loads(txt)
+            except Exception:
+                continue
+            if isinstance(obj, dict) and "public_score" in obj:
+                try:
+                    return float(obj["public_score"]), obj
+                except (TypeError, ValueError):
+                    break
+    try:
+        g = task.grade(jail, include_hidden=False)
+        if g.valid:
+            return float(g.public_score), {}
+    except Exception:
+        pass
+    return -1.0, {}
+
+
+def _score_slices(obj: dict[str, Any]) -> dict[str, float]:
+    """Generic per-slice breakdown of a public-evaluator JSON. Understands the shapes our tasks emit:
+    {"families": {"x": "3/5"}}, {"sections": {...}}, numeric dicts, row lists [{"name"/"id": .., "score"/"ok": ..}],
+    and name lists such as {"failing": [..]} (keyed with '!' so a name missing on one side means 'passing')."""
+    out: dict[str, float] = {}
+    for k, v in obj.items():
+        if k in _EVO_SKIP_KEYS:
+            continue
+        if isinstance(v, dict):
+            for kk, vv in v.items():
+                if isinstance(vv, (bool, int, float)):
+                    out[f"{k}.{kk}"] = float(vv)
+                elif isinstance(vv, str):
+                    m = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)\s*", vv)
+                    if m:
+                        den = float(m.group(2))
+                        out[f"{k}.{kk}"] = float(m.group(1)) / den if den else 0.0
+        elif isinstance(v, list):
+            if v and all(isinstance(x, str) for x in v):
+                for name in v:
+                    out[f"{k}!{name}"] = 0.0
+            else:
+                for idx, row in enumerate(v):
+                    if not isinstance(row, dict):
+                        continue
+                    name = row.get("name", row.get("id", row.get("case", idx)))
+                    val = row.get("score")
+                    if isinstance(val, (int, float)) and not isinstance(val, bool):
+                        out[f"{k}.{name}"] = float(val)
+                    elif "ok" in row:
+                        out[f"{k}.{name}"] = float(bool(row["ok"]))
+    return out
+
+
+def _slice_wins(donor: dict[str, float], receiver: dict[str, float]) -> list[str]:
+    """Slices on which `donor` is strictly better than `receiver` (slices missing on one side are skipped, except
+    name-list slices, where absence means passing)."""
+    wins = []
+    for key in sorted(set(donor) | set(receiver)):
+        neg = "!" in key
+        if not neg and (key not in donor or key not in receiver):
+            continue
+        d = donor.get(key, 1.0)
+        r = receiver.get(key, 1.0)
+        if d > r + 1e-9:
+            wins.append(key)
+    return wins
+
+
+def _diff_numstat(jail: GitJail, a: str, b: str) -> tuple[int, list[str]]:
+    """(changed lines, changed files) between two commits; a binary file counts as 2 lines."""
+    r = jail._host_git("diff", "--numstat", a, b, check=False)
+    lines, files = 0, []
+    for ln in r.stdout.splitlines():
+        parts = ln.split("\t")
+        if len(parts) < 3:
+            continue
+        add, rem = parts[0], parts[1]
+        files.append(parts[2])
+        lines += (int(add) if add.isdigit() else 1) + (int(rem) if rem.isdigit() else 1)
+    return lines, files
+
+
+def _added_lines(diff_text: str) -> set[str]:
+    out = set()
+    for ln in diff_text.splitlines():
+        if ln.startswith("+") and not ln.startswith("+++"):
+            s = ln[1:].strip()
+            if len(s) >= 4:
+                out.add(s)
+    return out
+
+
+def _bounded_diff(full_diff: str, max_chars: int) -> tuple[str, bool, list[str]]:
+    """Keep whole per-file chunks (smallest first, original order) while they fit: (text, truncated, omitted files)."""
+    if len(full_diff) <= max_chars:
+        return full_diff, False, []
+    chunks = [c for c in re.split(r"(?=^diff --git )", full_diff, flags=re.M) if c.strip()]
+    keep_idx, omitted, used = set(), [], 0
+    for i in sorted(range(len(chunks)), key=lambda i: len(chunks[i])):
+        if used + len(chunks[i]) <= max_chars:
+            keep_idx.add(i)
+            used += len(chunks[i])
+        else:
+            m = re.match(r"diff --git a/(\S+)", chunks[i])
+            omitted.append(m.group(1) if m else "?")
+    return "".join(chunks[i] for i in sorted(keep_idx)), True, omitted
+
+
+def _jaccard(a: set[str], b: set[str]) -> float | None:
+    u = a | b
+    return round(len(a & b) / len(u), 4) if u else None
+
+
+def run_swarm_evo(
+    client: InferHubClient,
+    task: ResearchTask,
+    model: str,
+    run_dir: Path,
+    run_id: str,
+    *,
+    effort: str = "high",
+    n_islands: int = 4,
+    ctx_cap_tokens: int = 80_000,
+    token_budget: float = 3_200_000.0,
+    migrate_every: int = 2,
+    max_migrant_chars: int = 12_000,
+    novelty_min_lines: int = 4,
+    dup_patience: int = 2,
+    stall_patience: int = 4,
+    max_rounds: int = 20,
+    epoch_max_wall_s: float | None = 2700.0,
+    parallel: bool = True,
+) -> dict[str, Any]:
+    """`swarm_evo_islands`: island evolution with short fresh-context epochs, public-score selection and migration.
+
+    Why (docs/data/swarm_research_hydrogen_2026-12-06.md, B.1 + "Rank 1"): our swarms lost because all agents start
+    identically, ignore voluntary coordination, run one long session each (context inertia) and nothing recombines
+    partial progress. Here the HARNESS does all coordination; agents only ever see the task plus harness-built notes.
+
+    Design (every knob is a parameter):
+    - Islands: `n_islands` (default 4) git clones (`clone_to`) of the canonical `workspace` (`_init_workspace`), each
+      seeded with a different task-agnostic strategy prior from EVO_PRIORS (spec-first, empirical prober, minimal
+      hill-climber, contrarian, then breadth-first, rebuild-weakest; cycled if N > 6). An island keeps its prior for
+      the whole run so lineages stay distinct.
+    - Epochs: each island runs a sequence of SHORT fresh sessions: `run_agent_session(max_context_tokens=
+      ctx_cap_tokens)` (default 80k, well below the ~200-400k natural stopping point) warns at 80% and then stops with
+      stop_reason `context_cap`; sessions may also stop naturally earlier. `epoch_max_wall_s` (default 2700 s) is a
+      per-epoch safety wall cap.
+    - Synchronous rounds: every round runs one epoch on every active island, in threads if `parallel` (default) else
+      one after another (for the 7 GB machine). Migrants are chosen from the archive as it stood at the round's start,
+      so both modes make the same decisions; the cost is that a parallel round waits for its slowest island.
+    - Selection: after each epoch the harness (not the agent) scores the island head with the PUBLIC evaluator
+      (`_public_eval`). Kept if the score strictly improves, or ties AND the diff vs the parent is not a near-duplicate
+      (>= `novelty_min_lines`=4 changed lines: neutral drift is kept as a possible stepping stone). Otherwise
+      (regression, failed eval, or a tie with a near-duplicate diff = novelty rejection) the island is restored to its
+      parent with `git restore --source=<parent>` (which also drops files the epoch added) plus a revert commit, so the
+      next epoch always starts from the island's own best commit. The island's best is published as `refs/evo/best`.
+    - Archive: one entry per epoch (island, epoch, round, parent/head commits, public score, kept + reason, changed
+      lines/files vs parent, diff hash, behavioural fingerprint = hash of the per-slice public breakdown, epoch
+      weighted tokens, stop reason, migrant offered/donor/selection rule, which of the migrant's files the epoch
+      touched and how many of the migrant's added lines it adopted). Written to `evo_archive.jsonl` and the summary.
+    - Stagnation: an island retires after `dup_patience` (2) consecutive near-duplicate epochs that did not improve
+      (novelty-rejected: nothing new to try) or
+      `stall_patience` (4) consecutive epochs without a strict public improvement. Retired islands are not re-seeded.
+    - Migration/crossover: on island epochs e with e % `migrate_every` == 0 (default 2: epochs 2, 4, ...), the prompt
+      carries ONE migrant: the donor island's lineage diff (base -> donor best), fetched into the receiver repo as
+      branch `migrant_<donor>` so the agent can `git show`/`git diff` it, and inlined bounded to `max_migrant_chars`
+      (12k; whole file chunks smallest-first, omitted files listed). Donors are islands with a contribution
+      (best != base). The global champion (best public island) is never the donor when another candidate exists
+      (ShinkaEvolve). Among the rest, prefer donors not yet offered to this receiver at their current best commit,
+      then the one winning the most public slices vs the receiver ("slice_advantage"), else the highest public score
+      ("best_non_champion"). The agent is asked to port/reconcile it without regressing; the result is verified by the
+      public evaluator like any change. `migrate_every=0` disables migration.
+    - Budget/stopping (matched compute): stop when total weighted tokens (`tracker.usage.weighted_tokens`, the metric
+      used for all methods) reach `token_budget` (default 3.2M, ~4x the median single-agent reasoning_high run of
+      ~0.8M), checked before every epoch and between turns of running epochs (`before_turn_hook` sets a shared stop
+      event, so overshoot is at most one LLM call per running island); or when all islands are retired; or after
+      `max_rounds` (20, safety net); or on a spend limit. The top-level stop_reason is "natural" for the normal
+      endings (so run_exp treats the run as complete); the detailed reason is `extra.evo_stop`.
+    - Final artifact: the island with the best PUBLIC score (ties: earliest round to reach it, then lowest index) is
+      `git reset --hard` into the canonical `workspace` and graded last, so `final_public_score`/`final_hidden_score`
+      describe the public-selected artifact. `best_hidden_score` keeps the tracker's oracle semantics (max hidden over
+      every checkpoint of every island) and is NOT what this method ships; `extra.selected` restates the pick.
+    - Telemetry: archive above, per-island summary, pairwise Jaccard overlap of files touched (all epochs, and kept
+      lineage only) across islands, and migration counts (offered / touched migrant files / adopted lines / kept /
+      improved / offered the champion).
+    """
+    priors = [EVO_PRIORS[i % len(EVO_PRIORS)] for i in range(n_islands)]
+    config: dict[str, Any] = {
+        "effort": effort, "n_islands": n_islands, "ctx_cap_tokens": ctx_cap_tokens, "token_budget": token_budget,
+        "migrate_every": migrate_every, "max_migrant_chars": max_migrant_chars,
+        "novelty_min_lines": novelty_min_lines, "dup_patience": dup_patience, "stall_patience": stall_patience,
+        "max_rounds": max_rounds, "epoch_max_wall_s": epoch_max_wall_s, "parallel": parallel,
+        "priors": [p[0] for p in priors],
+    }
+    method_name = f"swarm_evo_islands_{n_islands}"
+    if ctx_cap_tokens != 80_000:
+        method_name += f"_c{ctx_cap_tokens / 1000:g}k"
+    if token_budget != 3_200_000.0:
+        method_name += f"_b{token_budget / 1000:g}k"
+    tracker = RunTracker(run_id, task, model, method_name, config, run_dir)
+    root = _init_workspace(run_dir, task, "workspace")
+    tracker.checkpoint_and_grade("init", root, "init", force=True)
+    base_sha = root.head_commit()
+    base_pub, base_obj = _public_eval(root, task)
+
+    isl_root = run_dir / "islands"
+    isl_root.mkdir(exist_ok=True)
+    islands: list[dict[str, Any]] = []
+    for i in range(1, n_islands + 1):
+        name = f"isl{i}"
+        j = root.clone_to(isl_root / name, branch=name)
+        j._host_git("update-ref", "refs/evo/best", base_sha, check=False)
+        islands.append({
+            "name": name, "idx": i, "jail": j, "prior": priors[i - 1],
+            "best_sha": base_sha, "best_pub": base_pub, "best_obj": base_obj, "best_round": 0,
+            "epochs": 0, "dup_streak": 0, "stall_streak": 0, "retired": None,
+            "touched": set(), "history": [], "offered": set(),
+        })
+    by_name = {isl["name"]: isl for isl in islands}
+
+    archive: list[dict[str, Any]] = []
+    archive_lock = threading.Lock()
+    archive_path = run_dir / "evo_archive.jsonl"
+    stop_ev = threading.Event()
+
+    def _wtok() -> float:
+        with tracker._lock:
+            return float(tracker.usage.weighted_tokens)
+
+    def _champion() -> dict[str, Any]:
+        return max(islands, key=lambda s: (s["best_pub"], -s["best_round"], -s["idx"]))
+
+    def _choose_migrant(rec: dict[str, Any]) -> dict[str, Any] | None:
+        cands = [d for d in islands if d is not rec and d["best_sha"] != base_sha]
+        if not cands:
+            return None
+        champ = _champion()
+        pool = [d for d in cands if d is not champ] or cands
+        pool = [d for d in pool if (d["name"], d["best_sha"]) not in rec["offered"]] or pool
+        rec_slices = _score_slices(rec["best_obj"])
+        wins = {d["name"]: _slice_wins(_score_slices(d["best_obj"]), rec_slices) for d in pool}
+        by_slices = max(pool, key=lambda d: (len(wins[d["name"]]), d["best_pub"], -d["idx"]))
+        if wins[by_slices["name"]]:
+            donor, rule = by_slices, "slice_advantage"
+        else:
+            donor = max(pool, key=lambda d: (d["best_pub"], -d["idx"]))
+            rule = "best_non_champion" if donor is not champ else "champion_only_candidate"
+        rj: GitJail = rec["jail"]
+        branch = f"migrant_{donor['name']}"
+        rj._host_git("fetch", "--no-tags", str(donor["jail"].workspace_dir),
+                     f"+refs/evo/best:refs/heads/{branch}", check=False)
+        full = rj._host_git("diff", base_sha, branch, check=False).stdout
+        stat = rj._host_git("diff", "--stat", base_sha, branch, check=False).stdout
+        text, truncated, omitted = _bounded_diff(full, max_migrant_chars)
+        rec["offered"].add((donor["name"], donor["best_sha"]))
+        return {
+            "donor": donor["name"], "donor_sha": donor["best_sha"], "donor_public": donor["best_pub"], "rule": rule,
+            "slice_wins": wins[donor["name"]], "branch": branch, "diff": text, "stat": stat,
+            "truncated": truncated, "omitted_files": omitted, "chars": len(full),
+            "files": set(_diff_numstat(rj, base_sha, branch)[1]), "added": _added_lines(full),
+            "champion": champ["name"],
+        }
+
+    def _epoch_prompt(rec: dict[str, Any], migrant: dict[str, Any] | None) -> str:
+        parts = [
+            task.prompt(),
+            "",
+            f"=== EVOLUTIONARY ISLAND {rec['name']} (of {n_islands}), EPOCH {rec['epochs'] + 1} ===",
+            "You are one short session in a harness-run evolutionary search. Each session has a limited context "
+            f"budget (about {ctx_cap_tokens} tokens); you will be told when it is nearly used up. When you stop, the "
+            "harness scores `/workspace` with the public evaluator: the result is KEPT if the public score does not "
+            "drop and REVERTED to this island's best otherwise. So commit working increments early, never leave the "
+            "code broken, and end with a short summary of what you changed, the verified score, and what to try next.",
+            "",
+            f"YOUR ISLAND'S STRATEGY (follow it; other islands follow different ones): {rec['prior'][1]}",
+            "",
+            f"Current state: `/workspace` holds this island's best version so far (public score {rec['best_pub']:.2f}; "
+            "see `git log --oneline`).",
+        ]
+        if rec["history"]:
+            parts.append("Recent epochs on this island (harness-verified):")
+            for h in rec["history"][-3:]:
+                parts.append(
+                    f"- epoch {h['epoch']}: public {h['public_score']:.2f} vs parent {h['parent_public']:.2f} -> "
+                    f"{'KEPT' if h['kept'] else 'REVERTED'} ({h['reason']}); files: {', '.join(h['files'][:8]) or 'none'}"
+                    f"; its notes: {h['note'][:400]!r}"
+                )
+        if migrant is not None:
+            why = (f"it beats yours on {len(migrant['slice_wins'])} public slice(s), e.g. "
+                   f"{', '.join(migrant['slice_wins'][:6])}" if migrant["rule"] == "slice_advantage"
+                   else "it is a strong alternative lineage")
+            parts += [
+                "",
+                f"=== MIGRANT FROM ISLAND {migrant['donor']} (public score {migrant['donor_public']:.2f}) ===",
+                f"Another island, working with a different strategy, reached the version below; {why}. Port or "
+                "reconcile the ideas from it that would help YOUR version, without regressing what yours already does "
+                "well. Do not just replace your work with it. Its full tree is in your repo as branch "
+                f"`{migrant['branch']}` (e.g. `git diff {base_sha[:12]} {migrant['branch']} -- <file>`, "
+                f"`git show {migrant['branch']}:<file>`). Its changes relative to the starter code:",
+                f"```\n{migrant['stat'][-2000:]}\n```",
+                f"```diff\n{migrant['diff']}\n```",
+            ]
+            if migrant["truncated"]:
+                parts.append(f"(Diff truncated; omitted files: {', '.join(migrant['omitted_files'][:20])}; view them via git.)")
+        return "\n".join(parts)
+
+    def _run_epoch(rec: dict[str, Any], rnd: int, migrant: dict[str, Any] | None) -> dict[str, Any]:
+        j: GitJail = rec["jail"]
+        n_e = rec["epochs"] + 1
+        aid = f"{rec['name']}_e{n_e}"
+        parent_sha, parent_pub = rec["best_sha"], rec["best_pub"]
+        parent_head = j.head_commit()
+
+        def _budget_hook(_turn: int, _msgs: list[dict[str, Any]]) -> str | None:
+            if _wtok() >= token_budget:
+                stop_ev.set()
+            return None
+
+        msgs: list[dict[str, Any]] = []
+        res = run_agent_session(
+            client=client, tracker=tracker, jail=j, model=model, reasoning_effort=effort,
+            user_prompt=_epoch_prompt(rec, migrant), agent_id=aid,
+            before_turn_hook=_budget_hook, stop_event=stop_ev, messages_out=msgs,
+            max_context_tokens=ctx_cap_tokens, max_wall_s=epoch_max_wall_s,
+        )
+        # A capped epoch has no closing summary: fall back to its last non-empty assistant text for the island notes.
+        note = (res.get("final_text") or "").strip() or next(
+            (str(m.get("content") or "").strip() for m in reversed(msgs)
+             if m.get("role") == "assistant" and str(m.get("content") or "").strip()), "")
+        head = j.snapshot_commit(f"evo({aid}): epoch end")
+        pub, obj = _public_eval(j, task)
+        diff_lines, files = _diff_numstat(j, parent_head, head)
+        diff_text = j._host_git("diff", parent_head, head, check=False).stdout
+        near_dup = diff_lines < novelty_min_lines
+        if pub > parent_pub:
+            kept, reason = True, "improved"
+        elif pub == parent_pub and not near_dup:
+            kept, reason = True, "neutral_novel"
+        elif pub == parent_pub:
+            kept, reason = False, "near_duplicate"
+        else:
+            kept, reason = False, ("eval_failed" if (pub == -1.0 and not obj) else "regressed")
+        if kept:
+            rec["best_sha"], rec["best_obj"] = head, obj
+            if pub > parent_pub:
+                rec["best_pub"], rec["best_round"] = pub, rnd
+            j._host_git("update-ref", "refs/evo/best", head, check=False)
+        elif head != parent_head:
+            j._host_git("restore", f"--source={parent_sha}", "--staged", "--worktree", ".", check=False)
+            j.snapshot_commit(f"evo-revert({aid}): {reason}, restore island best {parent_pub:.2f}")
+        rec["epochs"] = n_e
+        rec["touched"].update(files)
+        rec["dup_streak"] = rec["dup_streak"] + 1 if reason == "near_duplicate" else 0
+        rec["stall_streak"] = 0 if pub > parent_pub else rec["stall_streak"] + 1
+        pt = tracker.checkpoint_and_grade(aid, j, "epoch_boundary", force=True)
+        with tracker._lock:
+            u = tracker.agent_usage.get(aid)
+            ep_wtok = round(u.weighted_tokens, 1) if u else 0.0
+        slices = _score_slices(obj)
+        entry: dict[str, Any] = {
+            "island": rec["name"], "prior": rec["prior"][0], "epoch": n_e, "round": rnd, "agent_id": aid,
+            "parent_sha": parent_sha, "head_sha": head, "parent_public": parent_pub, "public_score": pub,
+            "kept": kept, "reason": reason, "diff_lines": diff_lines, "files": files,
+            "diff_hash": hashlib.sha1(diff_text.encode()).hexdigest()[:12],
+            "behaviour_fp": hashlib.sha1(
+                json.dumps(sorted((k, round(v, 4)) for k, v in slices.items())).encode()).hexdigest()[:12],
+            "n_slices": len(slices), "weighted_tokens": ep_wtok, "stop_reason": res.get("stop_reason", ""),
+            "turns": res.get("turns", 0),
+            "hidden_after_telemetry_only": round(pt.hidden_score, 4) if pt else None,
+            "migrant": None, "note": note[:600],
+        }
+        if migrant is not None:
+            entry["migrant"] = {
+                "donor": migrant["donor"], "donor_public": migrant["donor_public"], "rule": migrant["rule"],
+                "champion_at_offer": migrant["champion"], "n_slice_wins": len(migrant["slice_wins"]),
+                "chars": migrant["chars"], "truncated": migrant["truncated"],
+                "files_touched": sorted(set(files) & migrant["files"]),
+                "lines_adopted": len(_added_lines(diff_text) & migrant["added"]),
+            }
+        rec["history"].append(entry)
+        if rec["dup_streak"] >= dup_patience:
+            rec["retired"] = f"near_duplicate_x{rec['dup_streak']}"
+        elif rec["stall_streak"] >= stall_patience:
+            rec["retired"] = f"no_improvement_x{rec['stall_streak']}"
+        with archive_lock:
+            archive.append(entry)
+            with archive_path.open("a") as f:
+                f.write(json.dumps(entry) + "\n")
+        return res
+
+    evo_stop, agg_stop, rounds_run = "max_rounds", "natural", 0
+    for rnd in range(1, max_rounds + 1):
+        active = [s for s in islands if s["retired"] is None]
+        if not active:
+            evo_stop = "all_islands_stagnant"
+            break
+        if stop_ev.is_set() or _wtok() >= token_budget:
+            evo_stop = "budget"
+            break
+        rounds_run = rnd
+        plans = []
+        for rec in active:
+            due = migrate_every > 0 and (rec["epochs"] + 1) % migrate_every == 0
+            plans.append((rec, _choose_migrant(rec) if due else None))
+        results: list[dict[str, Any]] = []
+        if parallel and len(plans) > 1:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=len(plans)) as pool:
+                futs = [pool.submit(_run_epoch, rec, rnd, mig) for rec, mig in plans]
+                results = [f.result() for f in futs]
+        else:
+            for rec, mig in plans:
+                if stop_ev.is_set() or _wtok() >= token_budget:
+                    break
+                results.append(_run_epoch(rec, rnd, mig))
+        spend = next((r["stop_reason"] for r in results if "spend_limit" in str(r.get("stop_reason", ""))), None)
+        if spend:
+            evo_stop, agg_stop = "spend_limit", spend
+            break
+    if evo_stop == "max_rounds" and (stop_ev.is_set() or _wtok() >= token_budget):
+        evo_stop = "budget"
+
+    # Final artifact: best PUBLIC island, reset into the canonical workspace and graded last.
+    win = _champion()
+    root._host_git("fetch", "--no-tags", str(win["jail"].workspace_dir), "+refs/evo/best:refs/heads/evo_selected",
+                   check=False)
+    root._host_git("reset", "--hard", win["best_sha"], check=False)
+    final_pt = tracker.checkpoint_and_grade("final", root, f"final_selected_{win['name']}", force=True)
+
+    archive.sort(key=lambda e: (e["round"], e["island"]))
+    names = [s["name"] for s in islands]
+    kept_files = {s["name"]: set(_diff_numstat(s["jail"], base_sha, s["best_sha"])[1]) for s in islands}
+    pairs_all: dict[str, float | None] = {}
+    pairs_kept: dict[str, float | None] = {}
+    for a_i in range(len(names)):
+        for b_i in range(a_i + 1, len(names)):
+            a, b = names[a_i], names[b_i]
+            pairs_all[f"{a}-{b}"] = _jaccard(by_name[a]["touched"], by_name[b]["touched"])
+            pairs_kept[f"{a}-{b}"] = _jaccard(kept_files[a], kept_files[b])
+
+    def _mean(d: dict[str, float | None]) -> float | None:
+        vals = [v for v in d.values() if v is not None]
+        return round(sum(vals) / len(vals), 4) if vals else None
+
+    mig_eps = [e for e in archive if e["migrant"]]
+    extra = {
+        "evo_stop": evo_stop,
+        "rounds": rounds_run,
+        "budget": {"token_budget": token_budget, "weighted_tokens_used": round(_wtok(), 1)},
+        "base_public": base_pub,
+        "selected": {
+            "island": win["name"], "prior": win["prior"][0], "commit": win["best_sha"],
+            "public_score": win["best_pub"],
+            "hidden_score": round(final_pt.hidden_score, 4) if final_pt else None,
+            "note": "chosen by public score only; best_hidden_score is the tracker's oracle max over all islands",
+        },
+        "islands": [{
+            "island": s["name"], "prior": s["prior"][0], "best_public": s["best_pub"], "best_sha": s["best_sha"],
+            "epochs": s["epochs"], "kept": sum(1 for h in s["history"] if h["kept"]),
+            "improved": sum(1 for h in s["history"] if h["reason"] == "improved"),
+            "retired": s["retired"], "files_touched": sorted(s["touched"]),
+            "files_kept": sorted(kept_files[s["name"]]),
+        } for s in islands],
+        "overlap_jaccard": {
+            "touched_all": pairs_all, "mean_touched_all": _mean(pairs_all),
+            "kept_lineage": pairs_kept, "mean_kept_lineage": _mean(pairs_kept),
+        },
+        "migration": {
+            "offered": len(mig_eps),
+            "touched_migrant_files": sum(1 for e in mig_eps if e["migrant"]["files_touched"]),
+            "adopted_lines": sum(1 for e in mig_eps if e["migrant"]["lines_adopted"] > 0),
+            "kept": sum(1 for e in mig_eps if e["kept"]),
+            "improved": sum(1 for e in mig_eps if e["reason"] == "improved"),
+            "offered_champion": sum(1 for e in mig_eps if e["migrant"]["donor"] == e["migrant"]["champion_at_offer"]),
+        },
+        "archive": archive,
+    }
+    return tracker.save_summary(agg_stop, extra)
