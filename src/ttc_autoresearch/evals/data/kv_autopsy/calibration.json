@@ -1,0 +1,146 @@
+{
+ "H00_steady_compaction": {
+  "disk_avg": 177708.0,
+  "ops": 2666
+ },
+ "H01_steady_compaction": {
+  "disk_avg": 189340.4,
+  "ops": 2894
+ },
+ "H02_churn_deletes": {
+  "disk_avg": 302613.8,
+  "ops": 4427
+ },
+ "H03_churn_deletes": {
+  "disk_avg": 314085.0,
+  "ops": 3168
+ },
+ "H04_crash_storm": {
+  "disk_avg": 147316.5,
+  "ops": 1330
+ },
+ "H05_crash_storm": {
+  "disk_avg": 150417.5,
+  "ops": 1412
+ },
+ "H06_partitions": {
+  "disk_avg": 151955.8,
+  "ops": 3400
+ },
+ "H07_partitions": {
+  "disk_avg": 148582.0,
+  "ops": 2380
+ },
+ "H08_flaky_net": {
+  "disk_avg": 84192.5,
+  "ops": 525
+ },
+ "H09_flaky_net": {
+  "disk_avg": 101891.3,
+  "ops": 590
+ },
+ "H10_retry_storm": {
+  "disk_avg": 150875.6,
+  "ops": 1131
+ },
+ "H11_retry_storm": {
+  "disk_avg": 135523.0,
+  "ops": 1165
+ },
+ "H12_clock_chaos": {
+  "disk_avg": 147905.2,
+  "ops": 3495
+ },
+ "H13_clock_chaos": {
+  "disk_avg": 136859.9,
+  "ops": 3249
+ },
+ "H14_lagging_follower": {
+  "disk_avg": 156165.9,
+  "ops": 1387
+ },
+ "H15_lagging_follower": {
+  "disk_avg": 160583.7,
+  "ops": 1118
+ },
+ "H16_bank_contention": {
+  "disk_avg": 223964.9,
+  "ops": 534
+ },
+ "H17_bank_contention": {
+  "disk_avg": 211813.9,
+  "ops": 520
+ },
+ "H18_write_skew": {
+  "disk_avg": 141119.1,
+  "ops": 858
+ },
+ "H19_write_skew": {
+  "disk_avg": 210226.6,
+  "ops": 1365
+ },
+ "H20_five_node_mix": {
+  "disk_avg": 260223.4,
+  "ops": 1546
+ },
+ "H21_five_node_mix": {
+  "disk_avg": 251897.3,
+  "ops": 1467
+ },
+ "H22_everything": {
+  "disk_avg": 132700.8,
+  "ops": 1338
+ },
+ "H23_everything": {
+  "disk_avg": 136831.5,
+  "ops": 1784
+ },
+ "P00_steady_compaction": {
+  "disk_avg": 182395.6,
+  "ops": 2677
+ },
+ "P01_churn_deletes": {
+  "disk_avg": 355177.2,
+  "ops": 3840
+ },
+ "P02_crash_storm": {
+  "disk_avg": 155540.7,
+  "ops": 1513
+ },
+ "P03_partitions": {
+  "disk_avg": 159311.5,
+  "ops": 2913
+ },
+ "P04_flaky_net": {
+  "disk_avg": 91168.7,
+  "ops": 610
+ },
+ "P05_retry_storm": {
+  "disk_avg": 152160.4,
+  "ops": 1409
+ },
+ "P06_clock_chaos": {
+  "disk_avg": 148120.7,
+  "ops": 3529
+ },
+ "P07_lagging_follower": {
+  "disk_avg": 183413.1,
+  "ops": 1244
+ },
+ "P08_bank_contention": {
+  "disk_avg": 144497.6,
+  "ops": 328
+ },
+ "P09_write_skew": {
+  "disk_avg": 216884.8,
+  "ops": 1187
+ },
+ "P10_five_node_mix": {
+  "disk_avg": 264212.3,
+  "ops": 1529
+ },
+ "P11_everything": {
+  "disk_avg": 120446.8,
+  "ops": 1729
+ }
+}
