@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
+from ttc_autoresearch.services import SERVICE_MOUNT
+
 VENV_DIR = Path(sys.prefix).resolve()
 
 # Host binaries/libraries that would let an agent wrap a reference implementation instead of doing a port task
@@ -105,6 +107,26 @@ class GitJail:
         self.author_email = author_email
         self.max_mem_mb = max_mem_mb
         self._uv_py_mounts = _resolve_uv_python_mounts()
+        # Host-side task service socket dirs (see ttc_autoresearch.services), bind-mounted read-only at /run/svc.
+        # service_dir: the agent's own instance, mounted only for normal (non-readonly) execs and never inherited by
+        # clone_to. grading_service_dir: a grading-purpose instance, mounted for every exec of a with_grading_service()
+        # view of this jail.
+        self.service_dir: Path | None = None
+        self.grading_service_dir: Path | None = None
+
+    def attach_service(self, host_dir: Path | str) -> None:
+        """Mount a running HostService's socket directory at /run/svc for this jail's (non-grading) execs."""
+        self.service_dir = Path(host_dir)
+
+    def with_grading_service(self, host_dir: Path | str) -> "GitJail":
+        """A view of this jail (same workspace) whose execs, including readonly grading execs, see only the given
+        grading-purpose service at /run/svc (never the agent's own instance)."""
+        import copy
+
+        view = copy.copy(self)
+        view.service_dir = None
+        view.grading_service_dir = Path(host_dir)
+        return view
 
     def init_repo(self, starter_files: dict[str, str | bytes] | None = None) -> str:
         """Create workspace directory, write starter files, initialize git repo, and commit."""
@@ -224,6 +246,12 @@ class GitJail:
             # Grading runs (readonly_workspace) must not be able to persist anything: hidden inputs passed in for
             # grading could otherwise be stashed in a shared dir (e.g. a swarm's /shared) and read by agents later.
             cmd.extend(["--ro-bind" if readonly_workspace else "--bind", str(src), dst])
+
+        # Task service socket dir (read-only bind: connect() works, nothing can be created/replaced in it). Agent
+        # instances are hidden from grading execs: a stateful service would be a covert channel for hidden inputs.
+        svc_dir = self.grading_service_dir or (None if readonly_workspace else self.service_dir)
+        if svc_dir is not None and svc_dir.is_dir():
+            cmd.extend(["--ro-bind", str(svc_dir), SERVICE_MOUNT])
 
         # Writable workspace mounted at /workspace
         cmd.extend(["--ro-bind" if readonly_workspace else "--bind", str(self.workspace_dir), "/workspace"])

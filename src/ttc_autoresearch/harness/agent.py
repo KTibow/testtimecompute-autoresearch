@@ -13,6 +13,7 @@ from ttc_autoresearch.evals import EvalResult, ResearchTask
 from ttc_autoresearch.harness import ToolDispatcher
 from ttc_autoresearch.inferhub import InferHubClient, LLMResponse, SpendLimitExceeded, TokenUsage, new_session_id
 from ttc_autoresearch.jail import GitJail
+from ttc_autoresearch.services import HostService, start_task_service
 
 
 @dataclass
@@ -88,6 +89,34 @@ class RunTracker:
         self._last_graded_sha: dict[str, str] = {}
         self.events_path = self.run_dir / "events.jsonl"
         self.transcript_path = self.run_dir / "transcript.jsonl"
+        self._svc_lock = threading.Lock()
+        self._services: list[HostService] = []
+
+    def attach_task_service(self, jail: GitJail, agent_id: str) -> None:
+        """Opt-in host-side task service (task.make_service): start one agent-purpose instance for this jail unless it
+        already has one. Clones never inherit a service, so every workspace gets its own instance; all of them stop
+        in close_services() (called by save_summary). No-op for tasks without make_service."""
+        if not callable(getattr(self.task, "make_service", None)) or jail.service_dir is not None:
+            return
+        with self._svc_lock:
+            if jail.service_dir is not None:
+                return
+            svc = start_task_service(self.task, purpose="agent", agent_id=agent_id, run_dir=self.run_dir)
+            if svc is None:
+                return
+            self._services.append(svc)
+            jail.attach_service(svc.host_dir)  # type: ignore[arg-type]
+
+    def close_services(self) -> None:
+        with self._svc_lock:
+            svcs, self._services = self._services, []
+        for svc in svcs:
+            try:
+                svc.stop()
+                with (self.run_dir / "services.jsonl").open("a") as f:
+                    f.write(json.dumps(svc.stats(), default=str) + "\n")
+            except Exception:
+                pass
 
     def _update_idle_grade_locked(self, now: float) -> None:
         """Track exact union wall-clock intervals when grading is active AND no LLM call is in flight."""
@@ -221,6 +250,7 @@ class RunTracker:
             return pt
 
     def save_summary(self, stop_reason: str, extra: dict[str, Any] | None = None) -> dict[str, Any]:
+        self.close_services()
         final_pt = self.curve[-1].to_dict() if self.curve else None
         summary = {
             "run_id": self.run_id,
@@ -287,6 +317,7 @@ def run_agent_session(
     last call's prompt_tokens reaches `context_warn_frac` of the cap the agent gets ONE wrap-up note, and once it
     exceeds the cap the session stops cleanly (after its tool calls ran) with stop_reason "context_cap".
     """
+    tracker.attach_task_service(jail, agent_id)  # idempotent; methods normally attach when creating the jail
     dispatcher = ToolDispatcher(jail, allowed_base_tools=allowed_base_tools)
     for schema, fn in (extra_tools or []):
         dispatcher.register(schema, fn)
