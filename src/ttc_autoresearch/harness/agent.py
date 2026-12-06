@@ -278,8 +278,15 @@ def run_agent_session(
     messages_out: list[dict[str, Any]] | None = None,
     allowed_base_tools: set[str] | None = None,
     max_wall_s: float | None = None,
+    max_context_tokens: int | None = None,
+    context_warn_frac: float = 0.8,
 ) -> dict[str, Any]:
-    """Run a single agent conversation naturally until it stops calling tools (NO turn caps!)."""
+    """Run a single agent conversation naturally until it stops calling tools (NO turn caps!).
+
+    `max_context_tokens` (default None = off, so existing methods are unchanged) caps one session's context: once the
+    last call's prompt_tokens reaches `context_warn_frac` of the cap the agent gets ONE wrap-up note, and once it
+    exceeds the cap the session stops cleanly (after its tool calls ran) with stop_reason "context_cap".
+    """
     dispatcher = ToolDispatcher(jail, allowed_base_tools=allowed_base_tools)
     for schema, fn in (extra_tools or []):
         dispatcher.register(schema, fn)
@@ -309,6 +316,8 @@ def run_agent_session(
     recent_tool_sigs: list[str] = []
     stop_reason = "natural"
     final_text = ""
+    last_prompt_tokens = 0
+    context_warned = False
 
     while True:
         if stop_event is not None and stop_event.is_set():
@@ -317,6 +326,21 @@ def run_agent_session(
         if max_wall_s is not None and (time.monotonic() - sess_t0) >= max_wall_s:
             stop_reason = "safety_wall_cap"
             break
+        if max_context_tokens is not None:
+            if last_prompt_tokens > max_context_tokens:
+                stop_reason = "context_cap"
+                break
+            if not context_warned and last_prompt_tokens >= context_warn_frac * max_context_tokens:
+                context_warned = True
+                messages.append({
+                    "role": "user",
+                    "content": (
+                        f"[harness] This session's context budget is nearly used up ({last_prompt_tokens} of "
+                        f"{max_context_tokens} tokens); it will end soon. Finish the change you are on, make sure the "
+                        "code runs and `python3 eval_public.py` does not regress, commit, and stop with a short summary "
+                        "(what you changed, the verified score, what to try next)."
+                    ),
+                })
 
         # Optional hook (e.g., inject unread message-board notifications in swarms!)
         if before_turn_hook is not None:
@@ -347,6 +371,7 @@ def run_agent_session(
 
         tracker.record_llm(agent_id, resp, tag="agent_turn")
         turn += 1
+        last_prompt_tokens = int(resp.usage.prompt_tokens or 0)
 
         # Build assistant message faithfully preserving reasoning_content for DeepSeek V4.1 Flash 1017!
         # CRITICAL: On ds/deepseek-flash, omitting reasoning_content on Turn 0 disables thinking for all later turns;

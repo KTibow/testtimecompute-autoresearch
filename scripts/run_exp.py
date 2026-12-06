@@ -22,6 +22,7 @@ from ttc_autoresearch.harness.methods import (
     run_itemloop,
     run_restarts,
     run_swarm,
+    run_swarm_evo,
     run_subagents,
 )
 from ttc_autoresearch.inferhub import InferHubClient, SpendLimitExceeded
@@ -52,6 +53,7 @@ def dispatch_method(
     #   swarm_msgboard:2 | swarm_msgboard:4 | swarm_msgboard:8
     #   swarm_rogue_board:2 | swarm_rogue_board:4 | swarm_rogue_board:8
     #   swarm_rogue_board_rebase:2 | swarm_rogue_board_rebase:4 | swarm_rogue_board_rebase:8
+    #   swarm_evo:4 | swarm_evo:4:80:3200 | swarm_evo_seq:4   (island evolution; see run_swarm_evo)
     if ":" not in method_spec:
         raise ValueError(f"Expected method:param, got {method_spec!r}")
     kind, param = method_spec.split(":", 1)
@@ -97,6 +99,16 @@ def dispatch_method(
         nw, wd = int(w_str), int(n_str)
         rk = max(1, (wd + 1) // 2) if kind == "cascade_race" else None
         return run_cascade(client, task, model, run_dir, run_id, effort=effort, n_waves=nw, width=wd, race_k=rk)
+    if kind in ("swarm_evo", "swarm_evo_seq"):
+        # swarm_evo:N[:CAP_K[:BUDGET_K]]  island evolution, e.g. swarm_evo:4 or swarm_evo:4:80:3200 (80k-token
+        # context cap per epoch, 3.2M weighted-token budget). swarm_evo_seq runs the islands one at a time.
+        parts = param.split(":")
+        evo_kw: dict[str, Any] = {"n_islands": int(parts[0]), "parallel": kind == "swarm_evo"}
+        if len(parts) > 1 and parts[1]:
+            evo_kw["ctx_cap_tokens"] = int(float(parts[1]) * 1000)
+        if len(parts) > 2 and parts[2]:
+            evo_kw["token_budget"] = float(parts[2]) * 1000
+        return run_swarm_evo(client, task, model, run_dir, run_id, effort=effort, **evo_kw)
     if kind.startswith("swarm_"):
         arch = kind[len("swarm_"):]
         if arch.endswith("_witness"):
