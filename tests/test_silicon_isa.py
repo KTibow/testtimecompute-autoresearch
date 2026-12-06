@@ -177,6 +177,23 @@ def test_board_rejects_bad_requests_and_enforces_budget(task):
         assert call(sp, {"op": "info"})["budget_left"] == 0
 
 
+def test_board_budget_is_shared_across_a_runs_workspaces(tmp_path):
+    """Fairness: every workspace of one run (subagent clones, swarm agents, islands) shares ONE board budget;
+    a different run gets its own."""
+    t = T.SiliconIsaTask(probe_budget=3)
+    dot = T.example_program(T.isa_for()).hex()
+    a = t.make_service(purpose="agent", agent_id="sub_1", run_dir=tmp_path / "run1")
+    b = t.make_service(purpose="agent", agent_id="sub_2", run_dir=tmp_path / "run1")
+    c = t.make_service(purpose="agent", agent_id="main", run_dir=tmp_path / "run2")
+    with a, b, c:
+        assert call(a.socket_path, {"op": "run", "program": dot})["budget_left"] == 2
+        assert call(b.socket_path, {"op": "run", "program": dot})["budget_left"] == 1
+        assert call(a.socket_path, {"op": "run", "program": dot})["budget_left"] == 0
+        r = call(b.socket_path, {"op": "run", "program": dot})
+        assert r["ok"] is False and "budget exhausted" in r["error"]
+        assert call(c.socket_path, {"op": "run", "program": dot})["budget_left"] == 2   # other run: own board
+
+
 def _self_loop(isa: hw.Isa) -> bytes:
     return hw.to_bytes([hw.encode(isa, "LI", 1, imm=5), hw.encode(isa, "BEQ", 0, 0, imm=0)])
 

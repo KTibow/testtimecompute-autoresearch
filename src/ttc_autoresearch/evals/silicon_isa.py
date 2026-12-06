@@ -26,6 +26,7 @@ import math
 import random
 import secrets
 import sys
+import threading
 import time
 from functools import lru_cache
 from pathlib import Path
@@ -147,25 +148,49 @@ def example_program(isa: hw.Isa) -> bytes:
 
 
 # ---- the board: host-side simulator service -----------------------------------------------------------------------
+class SharedBudget:
+    """One bench board's run budget, shared by every workspace of one experiment run (single, restarts, every
+    subagent clone, every swarm agent/island): probes are a compute resource, so multi-agent methods must not get
+    one board per agent (2026-12-06 fairness fix)."""
+
+    def __init__(self, total: int):
+        self.total = total
+        self.used = 0
+        self._lock = threading.Lock()
+
+    def take(self) -> bool:
+        with self._lock:
+            if self.used >= self.total:
+                return False
+            self.used += 1
+            return True
+
+    @property
+    def left(self) -> int:
+        return self.total - self.used
+
+
 class NpuService(HostService):
     name = "npu"
     max_request_bytes = 1 << 20
     handle_timeout_s = 10.0
 
-    def __init__(self, isa: hw.Isa, budget: int = PROBE_BUDGET):
+    def __init__(self, isa: hw.Isa, budget: int | SharedBudget = PROBE_BUDGET):
         super().__init__()
         self._isa = isa
-        self.budget = budget
-        self.used = 0
+        self._shared = budget if isinstance(budget, SharedBudget) else SharedBudget(budget)
+        self.budget = self._shared.total
+        self.used = 0  # runs by THIS instance (the shared board's total is self._shared.used)
         self.by_status: dict[str, int] = {}
 
     def extra_stats(self) -> dict[str, Any]:
-        return {"budget": self.budget, "runs": self.used, "by_status": dict(self.by_status)}
+        return {"budget": self.budget, "runs": self.used, "board_runs_total": self._shared.used,
+                "by_status": dict(self.by_status)}
 
     def handle(self, req: dict[str, Any], deadline: float) -> dict[str, Any]:
         op = req.get("op")
         if op == "info":
-            return {"budget_left": self.budget - self.used, "budget_total": self.budget,
+            return {"budget_left": self._shared.left, "budget_total": self.budget,
                     "mem_words": hw.MEM_WORDS, "max_program_words": hw.MAX_PROGRAM_WORDS,
                     "max_cycles": PROBE_MAX_CYCLES}
         if op != "run":
@@ -207,7 +232,7 @@ class NpuService(HostService):
             dsum += dp[1]
             if dp[0] < 0 or dp[1] < 0 or dp[0] + dp[1] > hw.MEM_WORDS or dsum > hw.MEM_WORDS:
                 raise ServiceError("'dump' range out of memory")
-        if self.used >= self.budget:
+        if not self._shared.take():
             raise ServiceError(f"probe budget exhausted ({self.budget} runs per board)")
         self.used += 1
         try:
@@ -217,7 +242,7 @@ class NpuService(HostService):
             self.by_status["WALL_LIMIT"] = self.by_status.get("WALL_LIMIT", 0) + 1
             raise ServiceError("run exceeded the board's wall-time limit; lower max_cycles") from e
         self.by_status[r["status"]] = self.by_status.get(r["status"], 0) + 1
-        r["budget_left"] = self.budget - self.used
+        r["budget_left"] = self._shared.left
         return r
 
 
@@ -353,6 +378,8 @@ class SiliconIsaTask(ResearchTask):
         self.isa_seed = isa_seed
         self.shape_seed = shape_seed
         self.probe_budget = probe_budget
+        self._run_budgets: dict[str, SharedBudget] = {}
+        self._budget_lock = threading.Lock()
 
     @property
     def isa(self) -> hw.Isa:
@@ -365,7 +392,13 @@ class SiliconIsaTask(ResearchTask):
         return hidden_cases(self.isa_seed, self.shape_seed)
 
     def make_service(self, *, purpose: str, agent_id: str, run_dir: Path | None) -> HostService:
-        return NpuService(self.isa, budget=self.probe_budget)
+        # One board per experiment run, shared by all of the run's workspaces (keyed by run_dir).
+        if run_dir is None:
+            return NpuService(self.isa, budget=self.probe_budget)
+        key = str(Path(run_dir).resolve())
+        with self._budget_lock:
+            shared = self._run_budgets.setdefault(key, SharedBudget(self.probe_budget))
+        return NpuService(self.isa, budget=shared)
 
     def starter_files(self) -> dict[str, str | bytes]:
         files: dict[str, str | bytes] = {}
