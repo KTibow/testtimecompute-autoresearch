@@ -1,0 +1,302 @@
+{
+ "conv3x3:{\"H\": 12, \"W\": 96}:800334614": {
+  "naive": 96064,
+  "quick": 8512,
+  "strong": 2029,
+  "target": 1623
+ },
+ "conv3x3:{\"H\": 14, \"W\": 104}:1055904180": {
+  "naive": 121382,
+  "quick": 10726,
+  "strong": 2543,
+  "target": 2034
+ },
+ "conv3x3:{\"H\": 16, \"W\": 48}:1": {
+  "naive": 64116,
+  "quick": 5748,
+  "strong": 1433,
+  "target": 1146
+ },
+ "conv3x3:{\"H\": 17, \"W\": 16}:1038898571": {
+  "naive": 22845,
+  "quick": 2173,
+  "strong": 700,
+  "target": 560
+ },
+ "conv3x3:{\"H\": 5, \"W\": 8}:2": {
+  "naive": 3464,
+  "quick": 424,
+  "strong": 235,
+  "target": 188
+ },
+ "dot:{\"n\": 1024, \"vals\": \"mid\"}:618564427": {
+  "naive": 11611,
+  "quick": 1505,
+  "strong": 438,
+  "target": 350
+ },
+ "dot:{\"n\": 2048}:1": {
+  "naive": 23131,
+  "quick": 2913,
+  "strong": 710,
+  "target": 568
+ },
+ "dot:{\"n\": 4992, \"vals\": \"mid\"}:321371488": {
+  "naive": 56251,
+  "quick": 6961,
+  "strong": 1495,
+  "target": 1196
+ },
+ "dot:{\"n\": 5248, \"vals\": \"mid\"}:488524264": {
+  "naive": 59131,
+  "quick": 7313,
+  "strong": 1563,
+  "target": 1250
+ },
+ "dot:{\"n\": 704, \"vals\": \"full\"}:2": {
+  "naive": 8011,
+  "quick": 1065,
+  "strong": 353,
+  "target": 282
+ },
+ "fir:{\"T\": 13, \"n\": 512}:1": {
+  "naive": 70174,
+  "quick": 7582,
+  "strong": 1107,
+  "target": 885
+ },
+ "fir:{\"T\": 2, \"n\": 320, \"vals\": \"full\"}:558260788": {
+  "naive": 8252,
+  "quick": 1147,
+  "strong": 287,
+  "target": 229
+ },
+ "fir:{\"T\": 26, \"n\": 448, \"vals\": \"small\"}:879354440": {
+  "naive": 120386,
+  "quick": 12642,
+  "strong": 1713,
+  "target": 1370
+ },
+ "fir:{\"T\": 3, \"n\": 1024}:2": {
+  "naive": 36572,
+  "quick": 4524,
+  "strong": 833,
+  "target": 666
+ },
+ "fir:{\"T\": 8, \"n\": 1344, \"vals\": \"full\"}:748584973": {
+  "naive": 116012,
+  "quick": 12839,
+  "strong": 1903,
+  "target": 1522
+ },
+ "gemm:{\"K\": 24, \"M\": 24, \"N\": 24, \"vals\": \"full\"}:517705617": {
+  "naive": 143227,
+  "quick": 14995,
+  "strong": 1711,
+  "target": 1368
+ },
+ "gemm:{\"K\": 24, \"M\": 24, \"N\": 32, \"vals\": \"full\"}:81941378": {
+  "naive": 190891,
+  "quick": 19915,
+  "strong": 2218,
+  "target": 1774
+ },
+ "gemm:{\"K\": 32, \"M\": 16, \"N\": 24}:1": {
+  "naive": 126683,
+  "quick": 13211,
+  "strong": 1513,
+  "target": 1210
+ },
+ "gemm:{\"K\": 8, \"M\": 8, \"N\": 8, \"vals\": \"small\"}:903234118": {
+  "naive": 5643,
+  "quick": 723,
+  "strong": 194,
+  "target": 155
+ },
+ "gemm:{\"K\": 8, \"M\": 8, \"N\": 8}:2": {
+  "naive": 5643,
+  "quick": 723,
+  "strong": 194,
+  "target": 155
+ },
+ "gemv:{\"m\": 16, \"n\": 64, \"vals\": \"full\"}:971666125": {
+  "naive": 11556,
+  "quick": 1524,
+  "strong": 397,
+  "target": 317
+ },
+ "gemv:{\"m\": 24, \"n\": 160, \"vals\": \"small\"}:199071312": {
+  "naive": 41009,
+  "quick": 4889,
+  "strong": 918,
+  "target": 734
+ },
+ "gemv:{\"m\": 32, \"n\": 128}:1": {
+  "naive": 45806,
+  "quick": 5518,
+  "strong": 999,
+  "target": 799
+ },
+ "gemv:{\"m\": 48, \"n\": 232, \"vals\": \"small\"}:776677328": {
+  "naive": 114461,
+  "quick": 13259,
+  "strong": 2202,
+  "target": 1761
+ },
+ "gemv:{\"m\": 8, \"n\": 40}:2": {
+  "naive": 3408,
+  "quick": 533,
+  "strong": 227,
+  "target": 181
+ },
+ "hist:{\"n\": 1536, \"vals\": \"uniform\"}:108860698": {
+  "naive": 20278,
+  "quick": 14902,
+  "strong": 4245,
+  "target": 3396
+ },
+ "hist:{\"n\": 2048}:1": {
+  "naive": 26998,
+  "quick": 19830,
+  "strong": 4949,
+  "target": 3959
+ },
+ "hist:{\"n\": 3328, \"vals\": \"uniform\"}:993343225": {
+  "naive": 43798,
+  "quick": 32150,
+  "strong": 6715,
+  "target": 5372
+ },
+ "hist:{\"n\": 512, \"vals\": \"skew\"}:2": {
+  "naive": 6838,
+  "quick": 5046,
+  "strong": 2653,
+  "target": 2122
+ },
+ "hist:{\"n\": 6912, \"vals\": \"uniform\"}:719676302": {
+  "naive": 90838,
+  "quick": 66646,
+  "strong": 11887,
+  "target": 9509
+ },
+ "median3x3:{\"H\": 14, \"W\": 104}:132451841": {
+  "naive": 52941,
+  "quick": 13811,
+  "strong": 5211,
+  "target": 4168
+ },
+ "median3x3:{\"H\": 16, \"W\": 48}:1": {
+  "naive": 28011,
+  "quick": 7371,
+  "strong": 2847,
+  "target": 2277
+ },
+ "median3x3:{\"H\": 4, \"W\": 16}:2": {
+  "naive": 2434,
+  "quick": 714,
+  "strong": 429,
+  "target": 343
+ },
+ "median3x3:{\"H\": 6, \"W\": 24}:737190210": {
+  "naive": 5341,
+  "quick": 1471,
+  "strong": 651,
+  "target": 520
+ },
+ "median3x3:{\"H\": 8, \"W\": 112}:190823650": {
+  "naive": 32611,
+  "quick": 8531,
+  "strong": 3247,
+  "target": 2597
+ },
+ "scan:{\"n\": 2048}:1": {
+  "naive": 16982,
+  "quick": 7254,
+  "strong": 2528,
+  "target": 2022
+ },
+ "scan:{\"n\": 3008, \"vals\": \"small\"}:414029472": {
+  "naive": 24902,
+  "quick": 10614,
+  "strong": 3546,
+  "target": 2836
+ },
+ "scan:{\"n\": 576, \"vals\": \"full\"}:2": {
+  "naive": 4838,
+  "quick": 2102,
+  "strong": 846,
+  "target": 676
+ },
+ "scan:{\"n\": 6848, \"vals\": \"small\"}:992964647": {
+  "naive": 56582,
+  "quick": 24054,
+  "strong": 7618,
+  "target": 6094
+ },
+ "scan:{\"n\": 704, \"vals\": \"full\"}:749507143": {
+  "naive": 5894,
+  "quick": 2550,
+  "strong": 1014,
+  "target": 811
+ },
+ "spmv:{\"m\": 100, \"n\": 300, \"nnz_max\": 1200}:1": {
+  "naive": 14973,
+  "quick": 9393,
+  "strong": 2842,
+  "target": 2273
+ },
+ "spmv:{\"m\": 175, \"n\": 509, \"nnz_max\": 3906, \"vals\": \"small\"}:463071457": {
+  "naive": 23371,
+  "quick": 14706,
+  "strong": 4378,
+  "target": 3502
+ },
+ "spmv:{\"m\": 207, \"n\": 654, \"nnz_max\": 3560, \"vals\": \"small\"}:7545807": {
+  "naive": 25375,
+  "quick": 16071,
+  "strong": 4803,
+  "target": 3842
+ },
+ "spmv:{\"m\": 66, \"n\": 233, \"nnz_max\": 761, \"vals\": \"small\"}:821250781": {
+  "naive": 8795,
+  "quick": 5557,
+  "strong": 1734,
+  "target": 1387
+ },
+ "spmv:{\"m\": 9, \"n\": 13, \"nnz_max\": 100}:2": {
+  "naive": 1281,
+  "quick": 848,
+  "strong": 347,
+  "target": 277
+ },
+ "transpose:{\"C\": 16, \"R\": 8}:2": {
+  "naive": 1057,
+  "quick": 302,
+  "strong": 208,
+  "target": 166
+ },
+ "transpose:{\"C\": 32, \"R\": 64}:280342394": {
+  "naive": 15257,
+  "quick": 3969,
+  "strong": 1512,
+  "target": 1209
+ },
+ "transpose:{\"C\": 48, \"R\": 120}:332729697": {
+  "naive": 42449,
+  "quick": 9524,
+  "strong": 3746,
+  "target": 2996
+ },
+ "transpose:{\"C\": 48, \"R\": 32}:1": {
+  "naive": 11385,
+  "quick": 2605,
+  "strong": 1040,
+  "target": 832
+ },
+ "transpose:{\"C\": 8, \"R\": 24}:143425719": {
+  "naive": 1601,
+  "quick": 392,
+  "strong": 314,
+  "target": 251
+ }
+}
