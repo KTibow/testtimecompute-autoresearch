@@ -26,3 +26,16 @@ def test_readonly_workspace_for_grading(tmp_path):
     assert not (tmp_path / "ws" / "leak.txt").exists()
     r = j.exec("echo fine > /workspace/ok.txt")
     assert r.returncode == 0
+
+
+def test_grading_exec_cannot_write_shared_binds(tmp_path):
+    """A grading exec (readonly_workspace) must not persist hidden inputs into a swarm's shared dir."""
+    shared = tmp_path / "shared"
+    j = GitJail(tmp_path / "ws", extra_rw_binds=[(shared, "/shared")])
+    j.init_repo({"a.txt": "x"})
+    ok = j.exec("echo agent > /shared/note.txt")
+    assert ok.returncode == 0 and (shared / "note.txt").read_text().strip() == "agent"
+    r = j.exec("echo hidden > /shared/stash.txt", readonly_workspace=True)
+    assert r.returncode != 0
+    assert not (shared / "stash.txt").exists()
+    assert j.exec("cat /shared/note.txt", readonly_workspace=True).stdout.strip() == "agent"

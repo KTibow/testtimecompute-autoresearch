@@ -221,7 +221,9 @@ class GitJail:
                 cmd.extend(["--ro-bind", str(src), dst])
         for src, dst in self.extra_rw_binds:
             src.mkdir(parents=True, exist_ok=True)
-            cmd.extend(["--bind", str(src), dst])
+            # Grading runs (readonly_workspace) must not be able to persist anything: hidden inputs passed in for
+            # grading could otherwise be stashed in a shared dir (e.g. a swarm's /shared) and read by agents later.
+            cmd.extend(["--ro-bind" if readonly_workspace else "--bind", str(src), dst])
 
         # Writable workspace mounted at /workspace
         cmd.extend(["--ro-bind" if readonly_workspace else "--bind", str(self.workspace_dir), "/workspace"])
