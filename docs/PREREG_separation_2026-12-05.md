@@ -83,3 +83,20 @@ swarm_evo_islands runs use the merged defaults (4 islands, 80k context cap, migr
 dup patience 2, stall patience 4) with a per-task token budget = 4 x the median weighted tokens of that task's
 single-agent reasoning:high runs (kestrel_cc 9.74M, reverse_engineer_v3 3.32M, accel_kernels 6.11M). Islands run in
 parallel. Scored by the public-selected artifact like every other method.
+
+## Addendum 4 (2026-12-07, before any run of it): for-loop over coupled items (kestrel_cc families)
+Correction to earlier wording: kestrel_cc does expose a decomposition. Its 20 public programs are named by family
+(15 families, e.g. `map1d_1`, `stencil2d_1`) and hidden programs are drawn from the same families. What it lacks is
+INDEPENDENT items: every family is served by one shared compiler, so changes for one family can break others.
+
+Experiment: `itemloop:all` on kestrel_cc (one fresh session per family, sequential in the shared workspace,
+public-score regressions reverted, same harness as on the coverage tasks), n=2, compared with the existing kestrel_cc
+cells (single high 69.7, restarts x4 77.2, subagents x4 74.5, evo-islands 67.3; all n=2).
+
+Predictions (mine), mean of 2, public-selected hidden score:
+- itemloop:all = 65 to 80. Fresh scoped sessions help less than on independent items because sessions must work in
+  shared code they did not write and the revert rule rejects family-specific changes that cost other families.
+- itemloop:all tokens = 2x to 4x single high (15 short sessions).
+- If itemloop:all >= 85 (beats every kestrel_cc cell clearly), H1 extends to coupled items: the for-loop result is
+  about scoped context, not item independence. If <= restarts x4 (77), item independence is what makes the
+  for-loop win on the coverage tasks.

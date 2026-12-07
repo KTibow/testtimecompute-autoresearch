@@ -248,6 +248,13 @@ class KestrelCcTask(ResearchTask):
             indent=1) + "\n"
         return files
 
+    def work_items(self) -> list[tuple[str, str]]:
+        """The 15 program families (visible in the public program names). Items are COUPLED: all share one compiler,
+        so this is the itemloop control on a non-independent decomposition (prereg addendum 4, 2026-12-07)."""
+        from ttc_autoresearch.evals.kestrel_cc_gen import FAMILIES
+        return [(f, f"family `{f}` (programs like `programs/{f}_*.kl`): make the compiler emit fast, bit-exact code for "
+                    f"this family without slowing down or breaking the other families") for f in FAMILIES]
+
     def prompt(self) -> str:
         return PROMPT
 

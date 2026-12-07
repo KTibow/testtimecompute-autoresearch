@@ -87,7 +87,10 @@ def test_starter_files_hold_no_hidden_truth(task):
     for need in ("README.md", "LANGUAGE.md", "ISA.md", "compile.py", "cc/codegen.py", "kestrel/sim.py",
                  "kestrel/lang.py", "kestrel/harness.py", "eval_public.py", "check.py"):
         assert need in files
-    assert not hasattr(task, "work_items")      # no known item list by design
+    # Families are visible in the public names; since 2026-12-07 they are exposed as COUPLED work items for the
+    # itemloop control (prereg addendum 4). Every family must be represented by a public program.
+    fams = [f for f, _ in task.work_items()]
+    assert len(fams) == 15 and all(any(c['name'].startswith(f + '_') for c in pub) for f in fams)
 
 
 def test_toolchain_is_the_accel_kernels_toolchain():
