@@ -24,6 +24,10 @@ from ttc_autoresearch.harness.methods import (
     run_swarm,
     run_swarm_evo,
     run_subagents,
+    run_wf_given_loop_verify,
+    run_wf_scout_loop,
+    run_wf_scout_loop_dry,
+    run_wf_scout_loop_verify,
 )
 from ttc_autoresearch.inferhub import InferHubClient, SpendLimitExceeded
 
@@ -54,6 +58,8 @@ def dispatch_method(
     #   swarm_rogue_board:2 | swarm_rogue_board:4 | swarm_rogue_board:8
     #   swarm_rogue_board_rebase:2 | swarm_rogue_board_rebase:4 | swarm_rogue_board_rebase:8
     #   swarm_evo:4 | swarm_evo:4:80:3200 | swarm_evo_seq:4   (island evolution; see run_swarm_evo)
+    #   wf_scout:loop | wf_scout:verify | wf_scout:dry | wf_scout:dry:5   (scout -> per-item loop -> integrate)
+    #   wf_given:verify   (itemloop:all over the task's work_items() + per-item adversarial verifier)
     if ":" not in method_spec:
         raise ValueError(f"Expected method:param, got {method_spec!r}")
     kind, param = method_spec.split(":", 1)
@@ -69,6 +75,21 @@ def dispatch_method(
         return run_restarts(client, task, model, run_dir, run_id, effort=effort, n_sessions=int(param))
     if kind == "itemloop":
         return run_itemloop(client, task, model, run_dir, run_id, effort=effort, n_shards=0 if param == "all" else int(param))
+    if kind == "wf_scout":
+        mode, _, rounds = param.partition(":")
+        if mode == "loop":
+            return run_wf_scout_loop(client, task, model, run_dir, run_id, effort=effort)
+        if mode == "verify":
+            return run_wf_scout_loop_verify(client, task, model, run_dir, run_id, effort=effort)
+        if mode == "dry":
+            return run_wf_scout_loop_dry(
+                client, task, model, run_dir, run_id, effort=effort, max_dry_rounds=int(rounds) if rounds else 3
+            )
+        raise ValueError(f"Unknown wf_scout mode: {param!r} (expected loop | verify | dry[:ROUNDS])")
+    if kind == "wf_given":
+        if param != "verify":
+            raise ValueError(f"Unknown wf_given mode: {param!r} (expected verify)")
+        return run_wf_given_loop_verify(client, task, model, run_dir, run_id, effort=effort)
     if kind == "restarts_handoff":
         return run_restarts(
             client, task, model, run_dir, run_id, effort=effort, n_sessions=int(param), structured_handoff=True

@@ -277,6 +277,18 @@ def _public_score(jail: GitJail, task: ResearchTask) -> float:
     return -1.0
 
 
+def _itemloop_prompt(task: ResearchTask, s: int, k: int, focuses: list[str]) -> str:
+    scope = "\n".join(f"- {focus}" for focus in focuses)
+    return (
+        f"{task.prompt()}\n\n"
+        f"SCOPE: you are step {s} of {k} in a scripted loop over this task's items. Work ONLY on these items:\n"
+        f"{scope}\n"
+        "Other items are handled by other steps of the loop; do not edit their files. Earlier steps may already "
+        "have changed `/workspace` (see `git log --oneline`). Get your items as right as you can, verify with the "
+        "tools above, commit, and stop with a short summary."
+    )
+
+
 def run_itemloop(
     client: InferHubClient,
     task: ResearchTask,
@@ -313,15 +325,7 @@ def run_itemloop(
     last_stop = "natural"
     for s, shard in enumerate(shards, start=1):
         aid = f"i{s}"
-        scope = "\n".join(f"- {focus}" for _, focus in shard)
-        prompt = (
-            f"{task.prompt()}\n\n"
-            f"SCOPE: you are step {s} of {k} in a scripted loop over this task's items. Work ONLY on these items:\n"
-            f"{scope}\n"
-            "Other items are handled by other steps of the loop; do not edit their files. Earlier steps may already "
-            "have changed `/workspace` (see `git log --oneline`). Get your items as right as you can, verify with the "
-            "tools above, commit, and stop with a short summary."
-        )
+        prompt = _itemloop_prompt(task, s, k, [focus for _, focus in shard])
         res = run_agent_session(
             client=client, tracker=tracker, jail=jail, model=model, reasoning_effort=effort,
             user_prompt=prompt, agent_id=aid,
@@ -348,6 +352,400 @@ def run_itemloop(
             "turns": res.get("turns", 0), "stop_reason": res["stop_reason"],
         })
     return tracker.save_summary(last_stop, {"sessions": sessions, "item_steps": boundaries})
+
+
+# ---------------------------------------------------------------------------
+# 3c. Dynamic workflows: scout -> per-item loop [-> adversarial verifier] [-> completeness critic until dry] -> integrate
+# ---------------------------------------------------------------------------
+# Mirrors the Workflow-tool design patterns: a model discovers the work list (scout), deterministic code pipelines over
+# it, and optional quality loops (adversarial verify, loop-until-dry, final integration). Every session is a fresh
+# context in ONE shared workspace, run sequentially; after each session the harness keeps or reverts the workspace by
+# PUBLIC score only (same rule as run_itemloop). Hidden scores are only recorded, never used for control flow.
+WORKLIST_FILE = "WORKLIST.json"
+WORKLIST_MORE_FILE = "WORKLIST_MORE.json"
+WORKLIST_MAX_BYTES = 200_000
+WHOLE_TASK_ITEM = ("whole_task", "the whole task")
+
+
+def _norm_desc(desc: str) -> str:
+    return " ".join(desc.split()).lower()
+
+
+def _read_ws_text(jail: GitJail, rel: str, max_bytes: int = WORKLIST_MAX_BYTES) -> str | None:
+    """Read a model-written workspace file from the host, bounded. None if absent / not a regular file / a symlink /
+    escapes the workspace; returns max_bytes+1 bytes for oversize files so the parser rejects them."""
+    raw = jail.workspace_dir / rel
+    try:
+        if raw.is_symlink() or not raw.is_file():
+            return None
+        p = jail.resolve_workspace_path(rel)
+        with p.open("rb") as f:
+            return f.read(max_bytes + 1).decode("utf-8", errors="replace")
+    except (OSError, ValueError):
+        return None
+
+
+def _parse_worklist(
+    raw: str | None,
+    *,
+    max_items: int = 40,
+    max_desc_chars: int = 600,
+    existing: list[tuple[str, str]] | None = None,
+) -> tuple[list[tuple[str, str]], dict[str, Any]]:
+    """Validate a model-written work list (never raises). Accepts a JSON array of {"id", "description"} objects (or
+    bare description strings), or an object wrapping one under "items"/"worklist"/"work_items". Ids are sanitised to
+    [A-Za-z0-9_.-] (<=48 chars; missing ids get "itemN"), descriptions whitespace-collapsed and cut to max_desc_chars.
+    Entries repeating an id or (normalised) description already in `existing` or earlier in the list are dropped; at
+    most max_items are kept. Returns (new items, parse info); the caller decides what an empty result means."""
+    existing = list(existing or [])
+    info: dict[str, Any] = {"valid": False, "error": None, "n_raw": 0, "n_kept": 0, "n_dup": 0, "n_bad": 0,
+                            "truncated": False}
+    if raw is None:
+        info["error"] = "missing"
+        return [], info
+    if len(raw.encode("utf-8", errors="replace")) > WORKLIST_MAX_BYTES:
+        info["error"] = "too_large"
+        return [], info
+    try:
+        data: Any = json.loads(raw)
+    except Exception as e:
+        info["error"] = f"bad_json: {type(e).__name__}"
+        return [], info
+    if isinstance(data, dict):
+        for key in ("items", "worklist", "work_items"):
+            if isinstance(data.get(key), list):
+                data = data[key]
+                break
+    if not isinstance(data, list):
+        info["error"] = "not_a_list"
+        return [], info
+    info["valid"] = True
+    info["n_raw"] = len(data)
+    seen_ids = {i.lower() for i, _ in existing}
+    seen_desc = {_norm_desc(d) for _, d in existing}
+    out: list[tuple[str, str]] = []
+    for entry in data:
+        if isinstance(entry, str):
+            iid_raw, desc = None, entry
+        elif isinstance(entry, dict):
+            iid_raw = entry.get("id")
+            desc = entry.get("description")
+            if not isinstance(desc, str):
+                desc = entry.get("desc") or entry.get("title")
+        else:
+            info["n_bad"] += 1
+            continue
+        if not isinstance(desc, str) or not desc.strip():
+            info["n_bad"] += 1
+            continue
+        desc = " ".join(desc.split())[:max_desc_chars]
+        iid = ""
+        if isinstance(iid_raw, (str, int)) and not isinstance(iid_raw, bool):
+            iid = re.sub(r"[^A-Za-z0-9_.-]+", "-", str(iid_raw)).strip("-.")[:48]
+        if (iid and iid.lower() in seen_ids) or _norm_desc(desc) in seen_desc:
+            info["n_dup"] += 1
+            continue
+        if len(out) >= max_items:
+            info["truncated"] = True
+            break
+        if not iid:
+            n = len(existing) + len(out) + 1
+            iid = f"item{n}"
+            while iid.lower() in seen_ids:
+                n += 1
+                iid = f"item{n}"
+        out.append((iid, desc))
+        seen_ids.add(iid.lower())
+        seen_desc.add(_norm_desc(desc))
+    info["n_kept"] = len(out)
+    return out, info
+
+
+def _scout_prompt(task: ResearchTask, max_items: int) -> str:
+    return (
+        f"{task.prompt()}\n\n"
+        "WORKFLOW STEP: SCOUT. You are the first step of a scripted workflow. Do NOT implement anything yet. Explore "
+        "`/workspace` (README, code, checkers, `python3 eval_public.py`) and split this task into a work list: write "
+        f"`/workspace/{WORKLIST_FILE}` containing a JSON array of objects "
+        '{"id": "<short-unique-slug>", "description": "<what this item covers: files, behaviour, how to check it>"}. '
+        "Together the items must complete the whole task. Make them independently workable: after you, each item is "
+        "handed, in list order, to a separate fresh agent that sees only the task prompt and its one item, in this "
+        f"same workspace. Use between 3 and {max_items} items (at most {max_items}); put shared foundation work first "
+        "if later items depend on it. Commit the file and stop with a one-line summary."
+    )
+
+
+def _verifier_prompt(task: ResearchTask, s: int, k: int, iid: str, focus: str) -> str:
+    return (
+        f"{task.prompt()}\n\n"
+        f"SCOPE: you are the adversarial VERIFIER for item `{iid}` (step {s} of {k} in a scripted loop over this "
+        f"task's items). The item:\n- {focus}\n"
+        "An earlier step just attempted this item in `/workspace` (see `git log --oneline` and `git show`). Assume "
+        "that attempt is wrong. Try to break it: find inputs or cases where it fails, using the tools available (the "
+        "public evaluator, the task's checkers, your own tests). If you find a failure, fix it and commit; if you "
+        "cannot find one, change nothing. Work ONLY on this item; do not touch other items or their files. Stop with "
+        "a short summary of what you tested and what, if anything, you fixed."
+    )
+
+
+def _critic_prompt(task: ResearchTask, rnd: int, max_new: int, eval_out: str, git_log: str) -> str:
+    return (
+        f"{task.prompt()}\n\n"
+        f"WORKFLOW STEP: COMPLETENESS CRITIC (round {rnd}). Every item in `{WORKLIST_FILE}` has already been attempted "
+        "by a scripted loop of fresh agents, one item each. Do NOT implement anything; your job is to find what is "
+        f"still MISSING or UNFINISHED. Read `{WORKLIST_FILE}`, the git log and the public evaluator output (below; "
+        "re-run `python3 eval_public.py` and inspect files as needed). Then write "
+        f"`/workspace/{WORKLIST_MORE_FILE}`: a JSON array of NEW work items "
+        '{"id": "<short-unique-slug>", "description": "<what exactly remains and how to check it>"} for parts of the '
+        "task no item covered, or items whose attempt is unfinished or broken (give those a NEW id such as "
+        "`<old id>-fix` and say exactly what remains). Entries repeating an existing id or description are ignored. "
+        f"Write `[]` if nothing is missing. At most {max_new} entries. Commit and stop with a one-line summary.\n\n"
+        f"Public evaluator output (run by the harness just now):\n```\n{eval_out}\n```\n\n"
+        f"`git log --oneline` (latest 40):\n```\n{git_log}\n```"
+    )
+
+
+def _integrate_prompt(task: ResearchTask) -> str:
+    return (
+        f"{task.prompt()}\n\n"
+        "WORKFLOW STEP: INTEGRATE (final step). All items of this task were attempted by earlier steps of a scripted "
+        f"loop, one fresh agent per item (see `{WORKLIST_FILE}` and `git log --oneline`). Run the public evaluator, "
+        "fix anything broken or inconsistent across items, commit, and stop with a short summary."
+    )
+
+
+def _run_workflow(
+    client: InferHubClient,
+    task: ResearchTask,
+    model: str,
+    run_dir: Path,
+    run_id: str,
+    *,
+    method_name: str,
+    item_source: str,
+    verify: bool,
+    until_dry: bool,
+    integrate: bool,
+    effort: str = "high",
+    max_items: int = 40,
+    max_dry_rounds: int = 3,
+    max_new_per_round: int = 15,
+    revert_on_regression: bool = True,
+) -> dict[str, Any]:
+    if item_source not in ("scout", "given"):
+        raise ValueError(f"item_source must be 'scout' or 'given', got {item_source!r}")
+    given: list[tuple[str, str]] = []
+    if item_source == "given":
+        items_fn = getattr(task, "work_items", None)
+        if not callable(items_fn):
+            raise ValueError(f"task {task.name!r} defines no work_items(); {method_name} needs a fixed item list")
+        given = list(items_fn())
+    config: dict[str, Any] = {
+        "effort": effort, "item_source": item_source, "verify": verify, "until_dry": until_dry,
+        "integrate": integrate, "max_items": max_items, "revert_on_regression": revert_on_regression,
+    }
+    if until_dry:
+        config.update(max_dry_rounds=max_dry_rounds, max_new_per_round=max_new_per_round)
+    tracker = RunTracker(run_id, task, model, method_name, config, run_dir)
+    jail = _init_workspace(run_dir, task)
+    first_aid = "scout" if item_source == "scout" else "i1"
+    tracker.attach_task_service(jail, first_aid)  # one instance for all sessions (shared workspace)
+    init_pt = tracker.checkpoint_and_grade(first_aid, jail, "init", force=True)
+    st: dict[str, Any] = {"best_pub": init_pt.public_score if init_pt else 0.0, "best_sha": jail.head_commit(),
+                          "last_stop": "natural", "stopped": False}
+    sessions: list[dict[str, Any]] = []
+    steps: list[dict[str, Any]] = []
+
+    def step(aid: str, role: str, prompt: str, item: str | None = None, capture: str | None = None) -> str | None:
+        """One fresh session, then keep-or-revert by public score. Returns the `capture` workspace file as read right
+        after the session (before any revert). Sets st['stopped'] on a spend limit."""
+        u0 = tracker.usage.to_dict()
+        pre_sha = jail.head_commit()
+        pre_best = st["best_pub"]
+        res = run_agent_session(
+            client=client, tracker=tracker, jail=jail, model=model, reasoning_effort=effort,
+            user_prompt=prompt, agent_id=aid,
+        )
+        sessions.append(res)
+        st["last_stop"] = res["stop_reason"]
+        u1 = tracker.usage.to_dict()
+        rec: dict[str, Any] = {
+            "agent_id": aid, "role": role, "item": item, "stop_reason": res["stop_reason"],
+            "turns": res.get("turns", 0),
+            "weighted_tokens": int((u1.get("weighted_tokens") or 0) - (u0.get("weighted_tokens") or 0)),
+            "completion_tokens": int((u1.get("completion_tokens") or 0) - (u0.get("completion_tokens") or 0)),
+        }
+        steps.append(rec)
+        captured = _read_ws_text(jail, capture) if capture else None
+        if "spend_limit" in res["stop_reason"]:
+            st["stopped"] = True
+            rec["spend_limited"] = True
+            return captured
+        jail.snapshot_commit(f"{aid}: session end")
+        changed = _changed_since(jail, pre_sha)
+        cur_pub = _public_score(jail, task)
+        kept = cur_pub >= st["best_pub"]
+        if kept:
+            st["best_pub"], st["best_sha"] = cur_pub, jail.head_commit()
+        elif revert_on_regression and st["best_sha"]:
+            jail._host_git("checkout", st["best_sha"], "--", ".", check=False)
+            jail.snapshot_commit(f"revert({aid}): restore best public score {st['best_pub']:.2f}")
+        pt = tracker.checkpoint_and_grade(aid, jail, f"{role}_{aid}_boundary", force=True)
+        u = tracker.usage.to_dict()
+        rec.update({
+            "changed": bool(changed), "n_changed_files": len(changed), "changed_files": changed[:40],
+            "kept": kept, "reverted": (not kept) and revert_on_regression,
+            "best_public_before": round(pre_best, 4), "step_public_score": round(cur_pub, 4),
+            "hidden_score": round(pt.hidden_score, 4) if pt else round(max(0.0, tracker.best_hidden), 4),
+            "best_hidden_so_far": round(max(0.0, tracker.best_hidden), 4),
+            "cumulative_weighted_tokens": int(u.get("weighted_tokens") or 0),
+            "cumulative_wall_s": round(tracker.active_wall_time_s(), 2),
+        })
+        return captured
+
+    items: list[tuple[str, str]] = []  # (id, description) of every item ever scheduled, in order
+    focus_of: dict[str, str] = {}      # given items: the task's own focus string (identical to run_itemloop)
+
+    def bookkeep(label: str) -> None:
+        """Harness-owned files: rewrite the cumulative WORKLIST.json and clear WORKLIST_MORE.json, then commit. The
+        public score is unaffected, so the bookkeeping commit becomes the new revert target."""
+        try:
+            more = jail.workspace_dir / WORKLIST_MORE_FILE
+            if more.is_symlink() or more.is_file():
+                more.unlink()
+            wl = jail.workspace_dir / WORKLIST_FILE
+            if wl.is_symlink():
+                wl.unlink()
+            jail.write_file(WORKLIST_FILE, json.dumps([{"id": i, "description": d} for i, d in items], indent=2) + "\n")
+        except (OSError, ValueError):
+            return
+        before = jail.head_commit()
+        if jail.snapshot_commit(f"harness: {label}") != before:
+            st["best_sha"] = jail.head_commit()
+
+    n_steps = 0
+
+    def do_item(iid: str, desc: str) -> None:
+        nonlocal n_steps
+        n_steps += 1
+        focus = focus_of.get(iid) or f"item `{iid}`: {desc}"
+        step(f"i{n_steps}", "item", _itemloop_prompt(task, n_steps, len(items), [focus]), item=iid)
+        if verify and not st["stopped"]:
+            step(f"v{n_steps}", "verifier", _verifier_prompt(task, n_steps, len(items), iid, focus), item=iid)
+
+    # 1. Work list: scouted by a model and validated by code, or given by the task.
+    worklist_source = item_source
+    scout_info: dict[str, Any] | None = None
+    if item_source == "scout":
+        raw = step("scout", "scout", _scout_prompt(task, max_items), capture=WORKLIST_FILE)
+        if not st["stopped"]:
+            items, scout_info = _parse_worklist(raw, max_items=max_items)
+            if not items:
+                items, worklist_source = [WHOLE_TASK_ITEM], "fallback"
+            bookkeep("canonical worklist from scout")
+    else:
+        items = list(given)
+        focus_of = {iid: focus for iid, focus in given}
+
+    # 2. Loop: one fresh scoped session per item (+ an adversarial verifier session per item).
+    for iid, desc in list(items):
+        if st["stopped"]:
+            break
+        do_item(iid, desc)
+
+    # 3. Completeness critic until dry: stop after two consecutive rounds with nothing new, or at the round cap.
+    dry_rounds: list[dict[str, Any]] = []
+    dry_stop = None
+    if until_dry and not st["stopped"]:
+        empty_streak = 0
+        dry_stop = "round_cap"
+        for rnd in range(1, max_dry_rounds + 1):
+            bookkeep(f"worklist before critic round {rnd}")
+            ev = jail.exec("python3 eval_public.py", timeout_s=45.0)
+            eval_out = (ev.combined_output or "")[:3000]
+            git_log = jail._host_git("log", "--oneline", "-n", "40", check=False).stdout[:4000]
+            raw = step(f"critic{rnd}", "critic", _critic_prompt(task, rnd, max_new_per_round, eval_out, git_log),
+                       capture=WORKLIST_MORE_FILE)
+            if st["stopped"]:
+                dry_stop = "spend_limit"
+                break
+            new, info = _parse_worklist(raw, max_items=max_new_per_round, existing=items)
+            dry_rounds.append({"round": rnd, "n_new": len(new),
+                               "new_items": [{"id": i, "description": d} for i, d in new], "parse": info})
+            if not new:
+                empty_streak += 1
+                if empty_streak >= 2:
+                    dry_stop = "two_empty_rounds"
+                    break
+                continue
+            empty_streak = 0
+            items.extend(new)
+            for iid, desc in new:
+                if st["stopped"]:
+                    break
+                do_item(iid, desc)
+            if st["stopped"]:
+                dry_stop = "spend_limit"
+                break
+
+    # 4. Integrate: one final fresh session across all items.
+    if integrate and not st["stopped"]:
+        bookkeep("final worklist before integrate")
+        step("integrate", "integrate", _integrate_prompt(task))
+
+    verifiers = [
+        {"agent_id": s["agent_id"], "item": s["item"], "changed": s.get("changed"),
+         "kept": (s.get("kept") if s.get("changed") else None), "stop_reason": s["stop_reason"],
+         "weighted_tokens": s["weighted_tokens"]}
+        for s in steps if s["role"] == "verifier"
+    ]
+    n_added = sum(r["n_new"] for r in dry_rounds)
+    extra = {
+        "sessions": sessions,
+        "steps": steps,
+        "worklist_source": worklist_source,
+        "worklist": [{"id": i, "description": d} for i, d in items],
+        "worklist_size": len(items),
+        "initial_worklist_size": len(items) - n_added,
+        "scout_parse": scout_info,
+        "dry_rounds": dry_rounds,
+        "dry_items_added_per_round": [r["n_new"] for r in dry_rounds],
+        "dry_stop": dry_stop,
+        "verifiers": verifiers,
+    }
+    return tracker.save_summary(st["last_stop"], extra)
+
+
+def run_wf_scout_loop(client: InferHubClient, task: ResearchTask, model: str, run_dir: Path, run_id: str, *,
+                      effort: str = "high", **kw: Any) -> dict[str, Any]:
+    """wf_scout:loop -- scout writes WORKLIST.json; code loops one fresh session per item; one integrate session."""
+    return _run_workflow(client, task, model, run_dir, run_id, method_name="wf_scout_loop", item_source="scout",
+                         verify=False, until_dry=False, integrate=True, effort=effort, **kw)
+
+
+def run_wf_scout_loop_verify(client: InferHubClient, task: ResearchTask, model: str, run_dir: Path, run_id: str, *,
+                             effort: str = "high", **kw: Any) -> dict[str, Any]:
+    """wf_scout:verify -- as wf_scout:loop, plus a fresh adversarial verifier session after every item session."""
+    return _run_workflow(client, task, model, run_dir, run_id, method_name="wf_scout_loop_verify",
+                         item_source="scout", verify=True, until_dry=False, integrate=True, effort=effort, **kw)
+
+
+def run_wf_scout_loop_dry(client: InferHubClient, task: ResearchTask, model: str, run_dir: Path, run_id: str, *,
+                          effort: str = "high", max_dry_rounds: int = 3, **kw: Any) -> dict[str, Any]:
+    """wf_scout:dry -- as wf_scout:loop, plus completeness-critic rounds (WORKLIST_MORE.json) looping over new items
+    until two consecutive rounds add nothing or max_dry_rounds critic rounds ran; then integrate."""
+    name = "wf_scout_loop_dry" if max_dry_rounds == 3 else f"wf_scout_loop_dry{max_dry_rounds}"
+    return _run_workflow(client, task, model, run_dir, run_id, method_name=name, item_source="scout",
+                         verify=False, until_dry=True, integrate=True, effort=effort, max_dry_rounds=max_dry_rounds,
+                         **kw)
+
+
+def run_wf_given_loop_verify(client: InferHubClient, task: ResearchTask, model: str, run_dir: Path, run_id: str, *,
+                             effort: str = "high", **kw: Any) -> dict[str, Any]:
+    """wf_given:verify -- itemloop:all over the task's GIVEN work_items() (identical item prompts) plus the per-item
+    adversarial verifier; no scout and no integrate session, so it differs from itemloop:all only by the verifiers."""
+    return _run_workflow(client, task, model, run_dir, run_id, method_name="wf_given_loop_verify",
+                         item_source="given", verify=True, until_dry=False, integrate=False, effort=effort, **kw)
 
 
 # ---------------------------------------------------------------------------
