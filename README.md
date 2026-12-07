@@ -52,10 +52,11 @@ Scores are the hidden score of the artifact each method would submit (its best p
    - single high: 69.7
    - restarts ×4: 77.2 (+7.5, at 2.7× tokens)
    - subagents ×4: 74.5 (the orchestrator barely delegates; about 1.0× tokens)
-   - the new evo-islands swarm: 64.6 (n=1, a second run in progress)
+   - the new evo-islands swarm: 67.3 (n=2, at 2.2× tokens; −9.9 against the better of restarts and subagents,
+     inside my preregistered −10 to +5)
 
    None passes the preregistered keep rule. The leading reading is that this model's multi-agent gains come from a
-   known decomposition plus fresh context; the board-swarm comparison and evo-islands r2 are still running.
+   known decomposition plus fresh context. The old board-swarm design is the last comparison still running.
 
    detector_calibration and silicon_isa failed the calibration gate on run-to-run spread (44 points between
    high-effort runs) and are reported, not used for method comparisons.

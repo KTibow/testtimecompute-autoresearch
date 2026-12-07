@@ -324,17 +324,18 @@
     "method": "swarm_evo",
     "label": "swarm \u00d74, evo-islands",
     "family": "multi",
-    "n": 1,
+    "n": 2,
     "scores": [
-     64.5897
+     64.5897,
+     69.9943
     ],
-    "mean": 64.5897,
-    "ci95": 0.0,
-    "tokens_mean": 5968329.43,
-    "wall_mean_s": 16643.658,
-    "cost_actual_mean": 0.31410013,
-    "tokens_x_high": 2.4518014145460127,
-    "wall_x_high": 4.3625281952263615
+    "mean": 67.292,
+    "ci95": 34.34623300000001,
+    "tokens_mean": 5450908.26,
+    "wall_mean_s": 14750.618999999999,
+    "cost_actual_mean": 0.30789267499999995,
+    "tokens_x_high": 2.2392437849109386,
+    "wall_x_high": 3.866337032672846
    }
   ],
   "detector_calibration": [
