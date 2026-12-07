@@ -112,3 +112,29 @@ falls more than 5 below subagents, the for-loop result does not generalise to un
 "Continue." up to 4 times) vs restarts:4 (82.3, n=2). Prediction: continue:4 = 55 to 65 (it already reached 55.0 with
 2 nudges): fresh context, not just more turns, is what restarts buy. If continue:4 >= 78, early stopping (not
 staleness) is the main mechanism.
+
+## Addendum 6 (2026-12-07, before any of these runs): swarms on discovery tasks
+Correction of course: detector_calibration and silicon_isa were set aside for run-to-run spread, but their spread is
+the signature of DISCOVERY (a run finds hidden structure or it does not), which is where swarms of explorers are
+supposed to help and where the coverage-task swarm losses say nothing. Probe budgets are shared per run (one bench
+board per team), so swarms get no extra probes.
+
+**Discovery criterion (from each task's validated score ladder; hidden score of the submitted artifact):**
+silicon_isa: >= 70 means the hidden vector instructions were found and used (best rung without them is ~56).
+detector_calibration: >= 80 means the hidden structure (unseen modes + offsets, wiring faults, slip handling) was
+largely identified (generic search tops out ~57; partial hybrids ~47-71).
+
+**Cells (all n as listed):** single high to n=4; restarts:4 x2; swarm_notalk:4 x3 (4 isolated agents, best by public
+score); swarm_rogue_board:4 x3 (shared board + verified artifact checkout); evo-islands later.
+Reference: best@4 oracle over independent single-high runs (Paradigm-3 no-talk, hidden-oracle selection).
+
+**Predictions (mine):**
+- Discovery rate: single high ~0.5 on silicon_isa, ~0.1 on detector_calibration.
+- swarm_notalk:4 < best@4 oracle, because 4 agents split one probe budget (each gets ~1/4) and selection is by public
+  score. silicon_isa notalk mean 55-80.
+- swarm_rogue_board:4 >= swarm_notalk:4 + 5 on silicon_isa: sharing verified discoveries both propagates a found
+  instruction and avoids re-probing (budget efficiency). Discovery rate >= 2/3 runs.
+- restarts:4 on silicon_isa 60-85 (later sessions inherit the workspace notes but share the budget).
+- detector_calibration: all methods 40-75; board >= single + 5 if any agent finds the slip/reset or hidden modes.
+- If board <= single high on BOTH tasks, swarm sharing does not help even where discovery is the bottleneck, on this
+  model and harness.
