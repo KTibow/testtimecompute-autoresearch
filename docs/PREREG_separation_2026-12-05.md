@@ -138,3 +138,11 @@ Reference: best@4 oracle over independent single-high runs (Paradigm-3 no-talk, 
 - detector_calibration: all methods 40-75; board >= single + 5 if any agent finds the slip/reset or hidden modes.
 - If board <= single high on BOTH tasks, swarm sharing does not help even where discovery is the bottleneck, on this
   model and harness.
+
+## Addendum 7 (2026-12-07, before any run): workflow patterns (side track)
+On reverse_engineer_v3 (hand-given item list -> itemloop:all 97.0, subagents:4 100, single high 51.7):
+wf_scout:loop x2 and wf_scout:verify x2. Predictions: the scout lists the 24 functions (or close) since they are
+visible as files, so wf_scout:loop = 90 to 100 (the scout's value here is near zero because discovery is trivial);
+wf_scout:verify adds 0 to +3 over wf_scout:loop at about 2x the tokens (public traces already verify each item).
+These test plumbing and cost on a task where the answer is known; the informative tests are on tasks where the list
+must be discovered.
