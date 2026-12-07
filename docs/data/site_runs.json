@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-06T12:41:57",
+ "generated": "2026-12-07T00:38:42",
  "metric": "best_hidden = hidden score of the checkpoint the method would submit (max public score, latest on ties; analyze_separation.score). Natural-stopping runs only. cost_list_usd = official list prices.",
  "lambda": "Ord lambda vs a serial curve built from public-selected best-so-far of reasoning_high / restarts_2 / restarts_4 / continue_2 runs on the same task; lambda_lb = score above the serial ceiling (lower bound).",
  "wall_note": "active_wall_min excludes grading; some 2026-12-06 runs still include a spend-governor pause.",
@@ -499,6 +499,23 @@
    "tail_wall_frac": 0.0762
   },
   {
+   "run_id": "accel_kernels__mv__deepseek-v4-1-flash-1017__itemloop_all__r2",
+   "suite": "portfolio",
+   "task": "accel_kernels",
+   "model": "mv/deepseek-v4-1-flash-1017",
+   "method": "itemloop_all",
+   "effort": "high",
+   "best_hidden": 97.77,
+   "best_public": 97.74,
+   "weighted_tokens": 7531855.1,
+   "cost_actual_usd": 0.3262,
+   "cost_list_usd": 10.307,
+   "active_wall_min": 358.3,
+   "stop_reason": "natural",
+   "tail_tok_frac": 0.0597,
+   "tail_wall_frac": 0.0394
+  },
+  {
    "run_id": "accel_kernels__mv__deepseek-v4-1-flash-1017__reasoning_high__r1",
    "suite": "portfolio",
    "task": "accel_kernels",
@@ -811,6 +828,40 @@
    "tail_wall_frac": 0.4229
   },
   {
+   "run_id": "kestrel_cc__mv__deepseek-v4-1-flash-1017__restarts_4__r1",
+   "suite": "portfolio",
+   "task": "kestrel_cc",
+   "model": "mv/deepseek-v4-1-flash-1017",
+   "method": "restarts_4",
+   "effort": "high",
+   "best_hidden": 73.71,
+   "best_public": 97.56,
+   "weighted_tokens": 5965059.4,
+   "cost_actual_usd": 0.2719,
+   "cost_list_usd": 8.5584,
+   "active_wall_min": 462.5,
+   "stop_reason": "natural",
+   "tail_tok_frac": 0.0098,
+   "tail_wall_frac": 0.0209
+  },
+  {
+   "run_id": "kestrel_cc__mv__deepseek-v4-1-flash-1017__restarts_4__r2",
+   "suite": "portfolio",
+   "task": "kestrel_cc",
+   "model": "mv/deepseek-v4-1-flash-1017",
+   "method": "restarts_4",
+   "effort": "high",
+   "best_hidden": 80.67,
+   "best_public": 98.19,
+   "weighted_tokens": 7039028.6,
+   "cost_actual_usd": 0.4052,
+   "cost_list_usd": 10.1233,
+   "active_wall_min": 402.5,
+   "stop_reason": "natural",
+   "tail_tok_frac": 0.1148,
+   "tail_wall_frac": 0.173
+  },
+  {
    "run_id": "kestrel_cc__mv__deepseek-v4-1-flash-1017__subagents_4__r1",
    "suite": "portfolio",
    "task": "kestrel_cc",
@@ -827,7 +878,7 @@
    "tail_tok_frac": 0.1117,
    "tail_wall_frac": 0.0891,
    "n_agents": 4,
-   "lambda": 1.173,
+   "lambda": 1.147,
    "lambda_lb": false
   },
   {
@@ -847,8 +898,28 @@
    "tail_tok_frac": 0.0512,
    "tail_wall_frac": 0.0351,
    "n_agents": 4,
-   "lambda": 1.013,
+   "lambda": 1.559,
    "lambda_lb": true
+  },
+  {
+   "run_id": "kestrel_cc__mv__deepseek-v4-1-flash-1017__swarm_evo_4_80_9737__r1",
+   "suite": "portfolio",
+   "task": "kestrel_cc",
+   "model": "mv/deepseek-v4-1-flash-1017",
+   "method": "swarm_evo_islands_4_b9737k",
+   "effort": "high",
+   "best_hidden": 64.59,
+   "best_public": 79.55,
+   "weighted_tokens": 5968329.4,
+   "cost_actual_usd": 0.3141,
+   "cost_list_usd": 7.8344,
+   "active_wall_min": 277.4,
+   "stop_reason": "natural",
+   "tail_tok_frac": 0.0414,
+   "tail_wall_frac": 0.0442,
+   "n_agents": 4,
+   "lambda": 0.247,
+   "lambda_lb": false
   },
   {
    "run_id": "detector_calibration__mv__deepseek-v4-1-flash-1017__reasoning_high__r1",
@@ -1174,6 +1245,23 @@
    "tail_wall_frac": 0.0901
   },
   {
+   "run_id": "riscv_emu_blind__mv__deepseek-v4-1-flash-1017__restarts_4__r2",
+   "suite": "portfolio",
+   "task": "riscv_emu_blind",
+   "model": "mv/deepseek-v4-1-flash-1017",
+   "method": "restarts_4",
+   "effort": "high",
+   "best_hidden": 97.76,
+   "best_public": 100.0,
+   "weighted_tokens": 4912687.9,
+   "cost_actual_usd": 0.2014,
+   "cost_list_usd": 6.9548,
+   "active_wall_min": 264.2,
+   "stop_reason": "natural",
+   "tail_tok_frac": 0.2785,
+   "tail_wall_frac": 0.3784
+  },
+  {
    "run_id": "riscv_emu_blind__mv__deepseek-v4-1-flash-1017__subagents_4__r1",
    "suite": "portfolio",
    "task": "riscv_emu_blind",
@@ -1190,7 +1278,7 @@
    "tail_tok_frac": 0.285,
    "tail_wall_frac": 0.4255,
    "n_agents": 4,
-   "lambda": 0.023,
+   "lambda": 0.261,
    "lambda_lb": false
   },
   {
@@ -1210,7 +1298,7 @@
    "tail_tok_frac": 0.2874,
    "tail_wall_frac": 0.4544,
    "n_agents": 4,
-   "lambda": -0.112,
+   "lambda": 0.18,
    "lambda_lb": false
   },
   {
@@ -1384,6 +1472,23 @@
    "tail_wall_frac": 0.3591
   },
   {
+   "run_id": "jq_full_blind__mv__deepseek-v4-1-flash-1017__restarts_4__r2",
+   "suite": "portfolio",
+   "task": "jq_full_blind",
+   "model": "mv/deepseek-v4-1-flash-1017",
+   "method": "restarts_4",
+   "effort": "high",
+   "best_hidden": 81.28,
+   "best_public": 100.0,
+   "weighted_tokens": 5040421.3,
+   "cost_actual_usd": 0.3022,
+   "cost_list_usd": 7.1574,
+   "active_wall_min": 167.0,
+   "stop_reason": "natural",
+   "tail_tok_frac": 0.0466,
+   "tail_wall_frac": 0.0
+  },
+  {
    "run_id": "jq_full_blind__mv__deepseek-v4-1-flash-1017__subagents_4__r1",
    "suite": "portfolio",
    "task": "jq_full_blind",
@@ -1400,7 +1505,27 @@
    "tail_tok_frac": 0.0266,
    "tail_wall_frac": 0.063,
    "n_agents": 4,
-   "lambda": -0.182,
+   "lambda": -0.168,
+   "lambda_lb": false
+  },
+  {
+   "run_id": "jq_full_blind__mv__deepseek-v4-1-flash-1017__subagents_4__r2",
+   "suite": "portfolio",
+   "task": "jq_full_blind",
+   "model": "mv/deepseek-v4-1-flash-1017",
+   "method": "subagents_4",
+   "effort": "high",
+   "best_hidden": 79.46,
+   "best_public": 100.0,
+   "weighted_tokens": 5663338.6,
+   "cost_actual_usd": 0.3262,
+   "cost_list_usd": 7.8412,
+   "active_wall_min": 108.4,
+   "stop_reason": "natural",
+   "tail_tok_frac": 0.2555,
+   "tail_wall_frac": 0.3775,
+   "n_agents": 4,
+   "lambda": -0.354,
    "lambda_lb": false
   },
   {

@@ -220,17 +220,18 @@
     "method": "itemloop_all",
     "label": "for-loop (1 session / item)",
     "family": "sequential",
-    "n": 1,
+    "n": 2,
     "scores": [
-     98.3602
+     98.3602,
+     97.7662
     ],
-    "mean": 98.3602,
-    "ci95": 0.0,
-    "tokens_mean": 7871497.22,
-    "wall_mean_s": 19748.742,
-    "cost_actual_mean": 0.34364854,
-    "tokens_x_high": 4.848010465399545,
-    "wall_x_high": 4.329904725613725
+    "mean": 98.0632,
+    "ci95": 3.7748700000000532,
+    "tokens_mean": 7701676.175,
+    "wall_mean_s": 20623.389,
+    "cost_actual_mean": 0.33494424,
+    "tokens_x_high": 4.74341864755411,
+    "wall_x_high": 4.521670772207673
    },
    {
     "method": "subagents_4",
@@ -286,20 +287,54 @@
     "wall_x_high": 1.0
    },
    {
+    "method": "restarts_4",
+    "label": "restarts \u00d74",
+    "family": "sequential",
+    "n": 2,
+    "scores": [
+     73.7055,
+     80.672
+    ],
+    "mean": 77.18875,
+    "ci95": 44.272107499999976,
+    "tokens_mean": 6502043.995,
+    "wall_mean_s": 25949.6895,
+    "cost_actual_mean": 0.33856873499999995,
+    "tokens_x_high": 2.6710524027460405,
+    "wall_x_high": 6.8017650988213925
+   },
+   {
     "method": "subagents_4",
     "label": "subagents \u00d74",
     "family": "multi",
-    "n": 1,
+    "n": 2,
     "scores": [
+     66.5694,
      82.4064
     ],
-    "mean": 82.4064,
+    "mean": 74.4879,
+    "ci95": 100.64413500000003,
+    "tokens_mean": 2535502.55,
+    "wall_mean_s": 6997.0205000000005,
+    "cost_actual_mean": 0.132663125,
+    "tokens_x_high": 1.0415894115072368,
+    "wall_x_high": 1.8340138456237718
+   },
+   {
+    "method": "swarm_evo",
+    "label": "swarm \u00d74, evo-islands",
+    "family": "multi",
+    "n": 1,
+    "scores": [
+     64.5897
+    ],
+    "mean": 64.5897,
     "ci95": 0.0,
-    "tokens_mean": 3243571.22,
-    "wall_mean_s": 8275.027,
-    "cost_actual_mean": 0.18275519,
-    "tokens_x_high": 1.3324654073890048,
-    "wall_x_high": 2.168996659493929
+    "tokens_mean": 5968329.43,
+    "wall_mean_s": 16643.658,
+    "cost_actual_mean": 0.31410013,
+    "tokens_x_high": 2.4518014145460127,
+    "wall_x_high": 4.3625281952263615
    }
   ],
   "detector_calibration": [
@@ -434,17 +469,18 @@
     "method": "restarts_4",
     "label": "restarts \u00d74",
     "family": "sequential",
-    "n": 1,
+    "n": 2,
     "scores": [
+     97.7612,
      97.7612
     ],
     "mean": 97.7612,
     "ci95": 0.0,
-    "tokens_mean": 4691946.37,
-    "wall_mean_s": 16192.075,
-    "cost_actual_mean": 0.22144643,
-    "tokens_x_high": 2.2659263759048334,
-    "wall_x_high": 3.3171218426657596
+    "tokens_mean": 4802317.145,
+    "wall_mean_s": 16022.3235,
+    "cost_actual_mean": 0.21141639,
+    "tokens_x_high": 2.3192287861371046,
+    "wall_x_high": 3.2823464103338766
    },
    {
     "method": "subagents_4",
@@ -523,33 +559,35 @@
     "method": "restarts_4",
     "label": "restarts \u00d74",
     "family": "sequential",
-    "n": 1,
+    "n": 2,
     "scores": [
-     80.6759
+     80.6759,
+     81.2825
     ],
-    "mean": 80.6759,
-    "ci95": 0.0,
-    "tokens_mean": 3992154.48,
-    "wall_mean_s": 11308.521,
-    "cost_actual_mean": 0.17902127,
-    "tokens_x_high": 2.8395507013802037,
-    "wall_x_high": 2.925461407347788
+    "mean": 80.97919999999999,
+    "ci95": 3.854943000000001,
+    "tokens_mean": 4516287.915,
+    "wall_mean_s": 10664.0115,
+    "cost_actual_mean": 0.24061090000000002,
+    "tokens_x_high": 3.212357783477654,
+    "wall_x_high": 2.7587298189359153
    },
    {
     "method": "subagents_4",
     "label": "subagents \u00d74",
     "family": "multi",
-    "n": 1,
+    "n": 2,
     "scores": [
-     79.9827
+     79.9827,
+     79.4627
     ],
-    "mean": 79.9827,
-    "ci95": 0.0,
-    "tokens_mean": 5615720.89,
-    "wall_mean_s": 9471.745,
-    "cost_actual_mean": 0.27973704,
-    "tokens_x_high": 3.9943655166257397,
-    "wall_x_high": 2.4502960606200737
+    "mean": 79.7227,
+    "ci95": 3.3045999999999744,
+    "tokens_mean": 5639529.75,
+    "wall_mean_s": 7988.487000000001,
+    "cost_actual_mean": 0.30298362,
+    "tokens_x_high": 4.011300348544384,
+    "wall_x_high": 2.0665841644189817
    }
   ],
   "causal_forensics": [
