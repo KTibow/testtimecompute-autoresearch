@@ -32,10 +32,10 @@ Scores are the hidden score of the artifact each method would submit (its best p
    | | single high | restarts ×4 | for-loop | subagents ×4 |
    |---|---:|---:|---:|---:|
    | reverse_engineer_v3 (24 functions) | 51.7 | 82.3 | **97.0** | **100.0** |
-   | accel_kernels (10 assembly kernels) | 75.2 | 93.6 | **98.4** | **98.8** |
+   | accel_kernels (10 assembly kernels) | 75.2 | 93.6 | **98.1** | **98.8** |
 3. **On those tasks a dumb for-loop matches subagents at about half the tokens.** The `itemloop` control is a script
    that runs one fresh session per known item, with no orchestrator model. It costs 2.6× single-high tokens against
-   5.0× for subagents on reverse_engineer_v3, and 4.9× against 8.2× on accel_kernels. The multi-agent win there comes
+   5.0× for subagents on reverse_engineer_v3, and 4.7× against 8.2× on accel_kernels (n=2 each). The multi-agent win there comes
    from fresh, scoped context, not from coordination.
 4. **Swarms of identical agents lose.** On reverse_engineer_v3, 4 isolated agents scored 60.2 and 4 agents with a
    shared board scored 66.6, at subagent-level token cost. All four agents solve the same easy items and stall on the
@@ -47,11 +47,18 @@ Scores are the hidden score of the artifact each method would submit (its best p
    KV store (fixed in 16 minutes by reading the code) all reach 90-100 for a single agent. Removing visible tests
    leaves run-to-run luck: riscv_emu_blind single runs range from 51 to 96.
 6. **Flat tasks:** on causal_forensics and jq_full_blind every method lands within a few points of the rest.
+7. **Without an item list, nothing separates (so far).** kestrel_cc is an optimising compiler for an invented
+   accelerator, graded on unseen programs, so a for-loop can't apply. At n=2 per cell:
+   - single high: 69.7
+   - restarts ×4: 77.2 (+7.5, at 2.7× tokens)
+   - subagents ×4: 74.5 (the orchestrator barely delegates; about 1.0× tokens)
+   - the new evo-islands swarm: 64.6 (n=1, a second run in progress)
 
-Still running: kestrel_cc, an optimising compiler for an invented accelerator graded on unseen programs. It has no
-item list, so a for-loop can't apply. So far single agents score 64-70 and subagents 82 (n=1); restarts, evo-islands
-and board-swarm runs are in progress. The detector_calibration and silicon_isa gates are also still running: both
-show large run-to-run spread.
+   None passes the preregistered keep rule. The leading reading is that this model's multi-agent gains come from a
+   known decomposition plus fresh context; the board-swarm comparison and evo-islands r2 are still running.
+
+   detector_calibration and silicon_isa failed the calibration gate on run-to-run spread (44 points between
+   high-effort runs) and are reported, not used for method comparisons.
 
 ![Score by method](docs/charts/sep_scores.png)
 ![Score vs tokens](docs/charts/sep_efficiency.png)
