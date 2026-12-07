@@ -100,3 +100,15 @@ Predictions (mine), mean of 2, public-selected hidden score:
 - If itemloop:all >= 85 (beats every kestrel_cc cell clearly), H1 extends to coupled items: the for-loop result is
   about scoped context, not item independence. If <= restarts x4 (77), item independence is what makes the
   for-loop win on the coverage tasks.
+
+## Addendum 5 (2026-12-07, before any of these runs): third coverage task + staleness vs early-stop
+**A. superopt_v3 as the third coverage task** (16 independent branch-free arithmetic kernels, one file each; score
+uncapped, ~+1 credit per halving of kernel length; existing: single high 126.4/142.9, low 150.5 mean, swarms
+150-154, n=2). New cells: itemloop:all x2 (one fresh session per kernel), subagents:4 x2, restarts:4 x2, single high
+r3/r4 (baseline to n=4). Predictions (mean, public-selected hidden): itemloop:all >= subagents:4 - 3 and >= restarts:4;
+itemloop tokens <= 0.7 x subagents tokens; all three topology arms above the single-high mean by >= 10. If itemloop
+falls more than 5 below subagents, the for-loop result does not generalise to uncapped optimisation items.
+**B. Staleness vs early stopping (Paradigm 3 mechanism)** on reverse_engineer_v3: continue:4 x2 (one session nudged
+"Continue." up to 4 times) vs restarts:4 (82.3, n=2). Prediction: continue:4 = 55 to 65 (it already reached 55.0 with
+2 nudges): fresh context, not just more turns, is what restarts buy. If continue:4 >= 78, early stopping (not
+staleness) is the main mechanism.

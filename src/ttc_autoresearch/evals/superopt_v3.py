@@ -37,6 +37,13 @@ class SuperoptV3Task(SuperoptV2Task):
     name = "superopt_v3"
     description = "Shortest correct branch-free sequences for 16 open-ended arithmetic kernels; standard eval_public.py."
 
+    def work_items(self) -> list[tuple[str, str]]:
+        """16 independent kernels, one file each (prereg addendum 5, 2026-12-07: third coverage task for itemloop)."""
+        names = sorted(p[len("kernels/"):-len(".s")] for p in self.starter_files()
+                       if p.startswith("kernels/") and p.endswith(".s"))
+        return [(k, f"kernel `{k}`: `kernels/{k}.s` (spec in `spec.py`; `python3 check.py` shows its credit)")
+                for k in names]
+
     def starter_files(self) -> dict[str, str | bytes]:
         files = super().starter_files()
         files["eval_public.py"] = EVAL_PUBLIC_SO_PY
