@@ -47,8 +47,9 @@ Scores are the hidden score of the artifact each method would submit (its best p
    KV store (fixed in 16 minutes by reading the code) all reach 90-100 for a single agent. Removing visible tests
    leaves run-to-run luck: riscv_emu_blind single runs range from 51 to 96.
 6. **Flat tasks:** on causal_forensics and jq_full_blind every method lands within a few points of the rest.
-7. **Without an item list, nothing separates (so far).** kestrel_cc is an optimising compiler for an invented
-   accelerator, graded on unseen programs, so a for-loop can't apply. At n=2 per cell:
+7. **Without independent items, nothing separates (so far).** kestrel_cc is an optimising compiler for an invented
+   accelerator, graded on unseen programs. Its 15 program families are visible, but they all share one compiler, so
+   the items are coupled. At n=2 per cell:
    - single high: 69.7
    - restarts ×4: 77.2 (+7.5, at 2.7× tokens)
    - subagents ×4: 74.5 (the orchestrator barely delegates; about 1.0× tokens)
@@ -56,7 +57,8 @@ Scores are the hidden score of the artifact each method would submit (its best p
      inside my preregistered −10 to +5)
 
    None passes the preregistered keep rule. The leading reading is that this model's multi-agent gains come from a
-   known decomposition plus fresh context. The old board-swarm design is the last comparison still running.
+   decomposition into independent items plus fresh context. Still running: the old board-swarm design, and the
+   for-loop over the 15 coupled families, which tests whether scoped sessions still win when items share code.
 
    detector_calibration and silicon_isa failed the calibration gate on run-to-run spread (44 points between
    high-effort runs) and are reported, not used for method comparisons.
