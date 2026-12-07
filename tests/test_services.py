@@ -309,7 +309,8 @@ def _fake_session_factory(seen: list):
 
 
 @pytest.mark.parametrize("method", ["reasoning", "continue", "restarts", "itemloop", "subagents", "swarm_notalk",
-                                    "cascade", "free_indep", "swarm_evo"])
+                                    "cascade", "free_indep", "swarm_evo", "wf_scout_loop", "wf_scout_verify",
+                                    "wf_scout_dry", "wf_given_verify"])
 def test_every_method_gives_every_jail_a_service(tmp_path, monkeypatch, method):
     import ttc_autoresearch.harness.methods as M
 
@@ -335,6 +336,14 @@ def test_every_method_gives_every_jail_a_service(tmp_path, monkeypatch, method):
         M.run_free_indep(None, task, "m", rd, "r", n_agents=3, max_concurrent=2)
     elif method == "swarm_evo":
         M.run_swarm_evo(None, task, "m", rd, "r", n_islands=2, max_rounds=1, parallel=False)
+    elif method == "wf_scout_loop":
+        M.run_wf_scout_loop(None, task, "m", rd, "r")
+    elif method == "wf_scout_verify":
+        M.run_wf_scout_loop_verify(None, task, "m", rd, "r")
+    elif method == "wf_scout_dry":
+        M.run_wf_scout_loop_dry(None, task, "m", rd, "r")
+    elif method == "wf_given_verify":
+        M.run_wf_given_loop_verify(None, task, "m", rd, "r")
 
     assert seen, "no session ran"
     # every session reached a service, and every distinct workspace has its own instance
@@ -345,7 +354,7 @@ def test_every_method_gives_every_jail_a_service(tmp_path, monkeypatch, method):
     tags = [next(iter(t)) for t in by_ws.values()]
     assert len(set(tags)) == len(tags), "two workspaces shared one service instance"
     assert all(p == "agent" for p, _ in task.made)
-    if method in ("restarts", "itemloop"):
+    if method in ("restarts", "itemloop") or method.startswith("wf_"):
         assert [c for _, _, c, _ in seen] == list(range(1, len(seen) + 1))  # one instance across sessions
     if method == "subagents":
         assert {a for a, _, _, _ in seen} >= {"orchestrator", "sub_1_w1", "sub_2_w2"}
