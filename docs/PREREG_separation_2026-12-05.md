@@ -159,3 +159,19 @@ Predictions (mine):
 - detector_calibration: mean >= single-high mean + 5; >= swarm_rogue_board:4 mean.
 - Ledger use: >= 5 accepted findings per run on both tasks; if agents post fewer than 2, the mechanism is not being
   exercised and the result says little about verified sharing.
+
+## Addendum 9 (2026-12-07, before any calib_shift technique run): swarms on the calibration-research task
+calib_shift gate (artifact score of the public-selected submission): low 55.7, 76.8; high 45.5 (fell into the
+overfit trap: public 86.8 while a 72.8 model existed earlier), 94.4 (found nearly every lead, 26 min). Single agents
+are bimodal: sometimes full discovery, sometimes a trap. Two endpoints per run: artifact hidden score AND findings
+score (FINDINGS.json vs planted truth: recall, precision, log score in bits); the first two gate runs per effort level
+predate the findings grader.
+Cells (n=3 unless noted): single high r3-r4 (with findings), restarts:4, swarm_notalk:4, swarm_rogue_board:4,
+swarm_ledger:4 with budget 4 x 719k = 2876k weighted tokens.
+Predictions (mine):
+- Trap rate (submitted artifact <= 55 while a better checkpoint existed): single ~1/2; restarts:4 and both
+  public-selected swarms no lower (they also select by public score); swarm_ledger lower (its skeptic lens and
+  verified findings should catch the overfit), <= 1/3.
+- Artifact mean: swarm_ledger >= single-high mean + 5; swarm_rogue_board:4 <= single-high mean + 5.
+- Findings: swarm_rogue_board:4 has the lowest precision of all methods (unverified claims spread); swarm_ledger the
+  highest precision; recall swarms >= single.
