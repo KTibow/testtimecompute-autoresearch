@@ -33,8 +33,8 @@ Ledger vs single + restarts Welch p=0.055. Ledger use: 12-24 accepted findings p
 - board >= notalk + 5 on silicon, discovery >= 2/3: REFUTED (board 13.8 below notalk; 1/3).
 - restarts silicon 60-85: REFUTED (91.3).
 - detector all methods 40-75: wrong both ways (swarm runs >= 80; single runs down to 21).
-- board >= single + 5 on detector: REFUTED (+8.3 over single high but +0.1 over restarts; the fixed rule
-  compared to single high: 50.1 vs 41.8 = +8.3, so technically MET; noted with the restarts caveat).
+- board >= single high + 5 on detector: MET (+8.3, 50.1 vs 41.8), but board equals restarts (50.0), and this flipped
+  with the last single run (it was +1.5 before single r4 = 21.5). Treat as a tie with the sequential baselines.
 - "board <= single high on both tasks => sharing doesn't help": silicon yes, detector no (+8.3). Not triggered.
 
 ## Addendum 8 (swarm_ledger)
