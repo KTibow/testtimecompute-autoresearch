@@ -24,6 +24,15 @@ from pathlib import Path
 RUNS = Path("results/runs")
 
 
+
+def _selected(s: dict) -> float:
+    """Hidden score of the checkpoint the method submits (max public score, latest on ties)."""
+    best = None
+    for p in s.get("curve") or []:
+        if best is None or p.get("public_score", -1) >= best.get("public_score", -1):
+            best = p
+    return float(best["hidden_score"]) if best else float(s.get("best_hidden_score") or 0.0)
+
 def sweep_alive() -> bool:
     r = subprocess.run(["pgrep", "-f", "scripts/run_exp.py"], capture_output=True, text=True)
     return bool(r.stdout.strip())
@@ -107,11 +116,11 @@ def main() -> None:
                 s = json.loads(summ.read_text())
                 if d.name not in seen_done:
                     seen_done.add(d.name)
-                    emit(f"[done] {short} hid={s['best_hidden_score']:.2f} {s['wall_time_s']/60:.1f}min "
+                    emit(f"[done] {short} sel={_selected(s):.2f} best_hid={s['best_hidden_score']:.2f} {s['wall_time_s']/60:.1f}min "
                          f"${s['usage']['cost_actual_usd']:.3f} stop={s['stop_reason']}")
                     if s["stop_reason"] not in ("natural", "natural_declined_continue"):
                         alert(f"stop:{d.name}", f"{short} stopped with {s['stop_reason']} (excluded from stats)")
-                groups[group].append(("done", s["best_hidden_score"], s["wall_time_s"] / 60))
+                groups[group].append(("done", _selected(s), s["wall_time_s"] / 60))
             else:
                 all_done = False
                 # Stall = no transcript activity (LLM or tool calls). Long turns legitimately go many minutes
