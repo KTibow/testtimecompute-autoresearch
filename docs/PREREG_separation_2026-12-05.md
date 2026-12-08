@@ -202,3 +202,13 @@ agent / restarts baseline, using:
 Predictions: board confident-false rate >= single's; ledger confident-false rate < board's; isolated ~= single.
 At least one false claim in each board run is traceable to another agent's post (contagion exists) if communication
 matters at all.
+
+## Addendum 12 (2026-12-07, before any GLM-5.4 run on calib_shift): cross-model check of the findings metric
+Motivation: AA-Omniscience v1.1 hallucination rate (incorrect / non-correct answers) is 64% for DeepSeek V4.1 Flash
+1017 vs 12% for GLM-5.4 (max). If our findings grader measures the same trait, GLM-5.4's single-agent confident-false
+rate on calib_shift should be clearly lower. Cells: zai/glm-5.4 single high x2, swarm_ledger:4 x2 (budget 4 x GLM
+single-high median tokens). Same task, grader, prompts.
+Predictions: GLM single confident-false rate (p >= 0.8 claims that are false) <= half of DeepSeek's single rate;
+GLM artifact score within +-15 of DeepSeek's single mean. The ledger's precision gain over single (if any) is
+smaller for GLM than for DeepSeek (less to filter). If the ledger helps DeepSeek but not GLM, its value is a
+patch for overclaiming models rather than a general swarm advantage.
