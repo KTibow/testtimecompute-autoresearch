@@ -175,3 +175,13 @@ Predictions (mine):
 - Artifact mean: swarm_ledger >= single-high mean + 5; swarm_rogue_board:4 <= single-high mean + 5.
 - Findings: swarm_rogue_board:4 has the lowest precision of all methods (unverified claims spread); swarm_ledger the
   highest precision; recall swarms >= single.
+
+## Addendum 10 (2026-12-07, before any catalyst_lab technique run): swarms on the reactor-discovery task
+catalyst_lab gate (fixed task: 15 public evals, aggregate only): low 45, 37; high 28, 68 (bimodal discovery).
+Two endpoints per run: artifact hidden score and findings score. Cells (n=3): single high r3-r4, restarts:4,
+swarm_notalk:4, swarm_rogue_board:4, swarm_ledger:4 (budget 4 x median single-high = 2220k). The 120-experiment
+budget is shared by all workspaces of a run.
+Predictions (mine): with a shared experiment budget, parallel swarms spend it faster and less carefully:
+swarm_notalk:4 and swarm_rogue_board:4 <= single-high mean; restarts:4 >= single-high mean + 5 (sequential, informed
+experiments); swarm_ledger between them, its findings precision the highest of the swarms. If swarm_ledger beats
+restarts:4 on both endpoints, verified sharing beats sequential depth even under a shared experiment budget.
