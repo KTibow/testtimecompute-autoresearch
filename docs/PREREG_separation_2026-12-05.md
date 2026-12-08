@@ -230,3 +230,16 @@ Predictions: calib_shift precision >= swarm_ledger + 0.10 and >= single high; co
 artifact within 3 of swarm_ledger. silicon_isa within 5 of swarm_ledger (the gate costs tokens but finds little to
 reject). If precision does not rise on calib_shift, the gate's skeptic shares the poster's blind spots (same model)
 and adversarial verification by the same model is not enough.
+
+## Addendum 14 (2026-12-08, before any catalyst_lab swarm run): out-of-sample test of the calib_shift pattern
+calib_shift (complete except notalk r3): board findings 57/42/52 (precision 0.79, 0/33 confident-false), ledger 0/0/0
+(precision 0.58), notalk 0/0, single 0/56, restarts 0/15/0/48. Hypothesis: on statistical-interpretation tasks, open
+discussion (board) catches misinterpretations that mechanical evidence checks (ledger) stamp as verified.
+catalyst_lab is the second interpretation task. Predictions for its swarm screen (n=3 each, findings endpoint;
+recall and precision used because the findings score floors near 0 on this task):
+- board precision > ledger precision and >= single-high precision (0.58).
+- board recall >= ledger recall.
+- notalk precision ~= single (within 0.08).
+Artifact endpoint: no prediction of ordering (single and restarts are flat at ~45; the shared 120-run budget binds).
+If board does not beat ledger on precision here, the calib_shift result is task-specific, not a general property of
+interpretation tasks.
