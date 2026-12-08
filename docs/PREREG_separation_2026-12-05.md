@@ -146,3 +146,16 @@ visible as files, so wf_scout:loop = 90 to 100 (the scout's value here is near z
 wf_scout:verify adds 0 to +3 over wf_scout:loop at about 2x the tokens (public traces already verify each item).
 These test plumbing and cost on a task where the answer is known; the informative tests are on tasks where the list
 must be discovered.
+
+## Addendum 8 (2026-12-07, before any swarm_ledger run): structured swarm on discovery tasks
+Method frozen at its first merged commit: `swarm_ledger:4` (4 parallel agents with distinct generic lenses,
+harness-verified findings ledger, synthesizer; final artifact chosen by public score). Token budget per task = 4x the
+median weighted tokens of that task's single-high runs (silicon_isa 6280k, detector_calibration 2732k; calib_shift and
+catalyst_lab set the same way once their gates have >= 2 single-high runs). n=3 per task.
+Predictions (mine):
+- silicon_isa: discovery (>= 70) in >= 2 of 3 runs; mean >= swarm_rogue_board:4 mean + 10; mean <= restarts:4 mean
+  (restarts r1 ~95 so far: sequential sessions spend the shared probe budget more efficiently than parallel agents,
+  even with a ledger).
+- detector_calibration: mean >= single-high mean + 5; >= swarm_rogue_board:4 mean.
+- Ledger use: >= 5 accepted findings per run on both tasks; if agents post fewer than 2, the mechanism is not being
+  exercised and the result says little about verified sharing.
