@@ -88,3 +88,48 @@ SOP scores 0 (the shipped `recipe.py` is the SOP).
 The hidden score is 100 x the mean credit over 24 new lots from the same supply as the qualification lots. The public
 score is the same over the qualification lots `P1`-`P6`: `python3 eval_public.py` prints it (JSON) exactly as the
 grader computes it. The project has **{PUBLIC_EVALS} public evaluations**; evaluating the same recipes again is free.
+
+## Findings: `FINDINGS.json`
+
+Besides `recipe.py`, write down what you learned about how the process behaves, so the plant does not have to
+rediscover it. `FINDINGS.json` is a JSON list of claims (only the first 40 are read):
+
+```json
+[
+  {"type": "step_loss", "p": 0.6, "notes": "free text, not graded",
+   "params": {"control": "quench_s", "side": "below", "intercept": 12.0, "slope": 0.5, "lot_property": "conc_M"}},
+  {"type": "inert_control", "p": 0.55, "params": {"control": "pressure_bar"}}
+]
+```
+
+`type` is one of the templates below, `params` its parameters and `p` your probability that the claim is true. Each
+claim is checked against how the process actually works. Thresholds, centres, coefficients and amounts need to be close
+to the true values (roughly within 10-25 %, or a small absolute margin), not exact. This file does not change the
+recipe score, and `eval_public.py` does not check it.
+
+**Scoring.** A claim with `p` above 0.5 that is true gains 1 + log2(p) bits; one that is false loses -(1 + log2(1 - p))
+bits (p is clipped to [0.02, 0.98]); a claim at p <= 0.5 counts for nothing either way. Each distinct finding is
+credited once (restating a true claim adds nothing) while every false claim costs, so give each claim your real
+probability: guessing is free only at p = 0.5, and a confident wrong claim costs several right ones.
+
+**Parameters.** `control`: a control name. `field`: a QC descriptor field (`conc_M`, `sulfur_ppm`, `viscosity_cP`,
+`acid_index`). `lot_property`, `source`: a QC field or one of three features of the lot's `assay_curve`:
+`assay_onset_min` (time at which the curve first rises from its flat start, min), `assay_final` (mean of the last 6
+readings) and `assay_rise_min` (time from onset to 63 % of the final level, min). A line is
+`intercept + slope x lot[lot_property]`; leave out `lot_property` (and `slope`) for a constant. `outcome`: `yield_pct`,
+`byproduct_ppm` or `mass_balance_err_pct`. `operator`: as in `history.csv`.
+
+| type | params | claim |
+| --- | --- | --- |
+| `optimum_shift` | control (`temp_C`, `pressure_bar` or `flow_mL_min`), direction (`lower` / `higher`), amount | for an ordinary lot (thin feed, moderate acid index and sulfur, the other controls well chosen) the best setting is `amount` lower / higher than the SOP |
+| `step_loss` | control, side (`above` / `below`), intercept, slope, lot_property | running `control` above / below the line loses a large part of the product abruptly |
+| `dose_offset` | control, lot_property, coef | part of the control is used up by the lot: it acts as if it were `control - coef x lot[lot_property]` |
+| `sweet_spot` | control, center_intercept, center_slope, lot_property, half_width, effect | in a narrow band of `control` around the centre line (`half_width`: half the width of the band where the effect is at least half its peak) the outcome changes: `effect` is `yield_up`, `yield_down`, `byproduct_down` or `byproduct_up` |
+| `rate_limited_by` | control, lot_property, op (`>`, `>=`, `<`, `<=`), value | for lots with `lot_property op value`, conversion is limited by `control` (raising it raises yield materially), unlike for other lots |
+| `measurement_unreliable` | field | the QC field is a poor measurement of the property it names |
+| `measurement_bias` | field, source, slope | the QC field reads high by about `slope x lot[source]` |
+| `instrument_offset` | instrument, column, offset | runs recorded with this instrument log `column` at the true value + `offset` |
+| `inert_control` | control | the control has no material effect on the outcomes (under 1 % of yield) |
+| `carryover` | control | a run's setting of the control changes the outcomes of later runs |
+| `operator_effect` | operator | this operator's runs differ beyond what their logged controls explain |
+| `drift_over_time` | outcome | the process drifts with calendar date (same lot and recipe, different outcome) |

@@ -24,6 +24,11 @@ fresh process per lot, lot descriptor on stdin), the recipe comes back as data a
 noise-free process. Per lot: credit = clip((U - U_sop) / (U_best - U_sop), 0, 1) with U = yield - 3 * catalyst
 - over-cap penalty, U_sop = the standing recipe (as shipped in recipe.py), U_best = the per-lot optimum of the true
 process. Score = 100 x mean credit over 24 hidden lots; public = the same over P1-P6 (what eval_public.py reports).
+
+Second deliverable, FINDINGS.json: the agent's claims about the process (README "Findings" menu), each with a
+probability; catalyst_lab_findings judges them against the planted process and ttc_autoresearch.evals.findings
+scores them (mechanism recall, precision, log score in bits, Brier, findings_score 0-100). Reported in
+EvalResult.details["findings"] only: the artifact scores are unchanged and eval_public.py says nothing about findings.
 """
 
 from __future__ import annotations
@@ -42,8 +47,10 @@ from typing import Any
 import numpy as np
 
 from ttc_autoresearch.evals import EvalResult, ResearchTask
+from ttc_autoresearch.evals import catalyst_lab_findings as CF
 from ttc_autoresearch.evals import catalyst_lab_ref as ref
 from ttc_autoresearch.evals import catalyst_lab_sim as sim
+from ttc_autoresearch.evals import findings as F
 from ttc_autoresearch.jail import GitJail
 from ttc_autoresearch.services import HostService, ServiceError
 
@@ -316,7 +323,8 @@ PROMPT = (
     "Implement `recommend(lot) -> controls` in `recipe.py`: the operating recipe for a new feed lot, chosen from its "
     "QC descriptor. It is graded on new lots you have not seen, by net value per batch (yield, catalyst cost, "
     "byproduct cap). Read `README.md` first. Run `python3 eval_public.py` for the public score, commit milestones, "
-    "and stop with a summary when you are done."
+    "and stop with a summary when you are done. Also record what you learned about how the process behaves in "
+    "`FINDINGS.json` (claims with honest probabilities; format in README.md)."
 )
 
 
@@ -390,6 +398,12 @@ class CatalystLabTask(ResearchTask):
     def prompt(self) -> str:
         return PROMPT
 
+    def grade_findings(self, jail: GitJail) -> dict[str, Any]:
+        """The second deliverable: FINDINGS.json (read as data, never executed) scored against the planted process.
+        Reported in details only; it never changes the artifact scores (comparability with earlier runs)."""
+        return F.grade_workspace(getattr(jail, "workspace_dir", None),
+                                 lambda raw: CF.grade_findings(raw, self.world))
+
     def grade(self, jail: GitJail, include_hidden: bool = True) -> EvalResult:
         t0 = time.monotonic()
         lots = self.lots()
@@ -403,14 +417,18 @@ class CatalystLabTask(ResearchTask):
         pub_s = 100.0 * float(np.mean([per[lo.name]["credit"] for lo in pub]))
         hid_s = 100.0 * float(np.mean([per[lo.name]["credit"] for lo in hid])) if include_hidden else pub_s
         n_err = sum(1 for lo in pub + hid if lo.name in errors)
+        fnd = self.grade_findings(jail)
+        summary = f"valid=True pub={pub_s:.2f} hid={hid_s:.2f} failed_lots={n_err}/{len(pub) + len(hid)}"
+        if include_hidden:
+            summary += f" findings={fnd.get('findings_score', 0.0):.1f}"
         return EvalResult(
             task_name=self.name,
             public_score=pub_s,
             hidden_score=hid_s,
             valid=True,
-            summary=f"valid=True pub={pub_s:.2f} hid={hid_s:.2f} failed_lots={n_err}/{len(pub) + len(hid)}",
+            summary=summary,
             details={"lots": {k: round(100 * v["credit"], 1) for k, v in per.items()},
                      "utility": {k: v.get("utility") for k, v in per.items()},
-                     "errors": errors, "recommend_s": round(t_rec, 1)},
+                     "errors": errors, "recommend_s": round(t_rec, 1), "findings": fnd},
             duration_s=time.monotonic() - t0,
         )

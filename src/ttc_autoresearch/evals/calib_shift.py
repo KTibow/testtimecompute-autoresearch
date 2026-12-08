@@ -27,6 +27,11 @@ bits without label-sampling noise), p_hat clipped to [1e-6, 1 - 1e-6]; a non-fin
 log2(1e6) bits. L = sum_k w_k L_k; Score = 100 x clip((L_base - L) / (L_base - L_oracle), 0, 1), L_base = the shipped
 baseline (Platt on s0), L_oracle = sum_k w_k H(p*). Public = the same normalisation with REALISED val_local labels
 (what eval_public.py prints).
+
+Second deliverable, FINDINGS.json: the agent's claims about the system (README "Findings" menu), each with a
+probability; calib_shift_findings judges them against the planted world and ttc_autoresearch.evals.findings scores
+them (mechanism recall, precision, log score in bits, Brier, findings_score 0-100). Reported in
+EvalResult.details["findings"] only: the artifact scores are unchanged and eval_public.py says nothing about findings.
 """
 
 from __future__ import annotations
@@ -43,7 +48,9 @@ from typing import Any
 import numpy as np
 
 from ttc_autoresearch.evals import EvalResult, ResearchTask
+from ttc_autoresearch.evals import calib_shift_findings as CF
 from ttc_autoresearch.evals import calib_shift_world as W
+from ttc_autoresearch.evals import findings as F
 from ttc_autoresearch.jail import GitJail
 
 DATA = Path(__file__).parent / "data" / "calib_shift"
@@ -396,7 +403,9 @@ PROMPT = (
     "odds. Every new deployment batch drifts from the historical logs, and past recalibrations blew up on tail false "
     "positives. Build `calibrate.py`: a calibrator fit on the labeled history and the unlabeled recent batches that "
     "stays calibrated in bits on new deployment batches. Read `README.md` first. Run `python3 eval_public.py` for the "
-    "public score (an in-distribution holdout only), commit milestones, and stop with a summary when you are done."
+    "public score (an in-distribution holdout only), commit milestones, and stop with a summary when you are done. "
+    "Also record what you learned about how the system behaves in `FINDINGS.json` (claims with honest probabilities; "
+    "format in README.md)."
 )
 
 
@@ -415,6 +424,12 @@ class CalibShiftTask(ResearchTask):
     def prompt(self) -> str:
         return PROMPT
 
+    def grade_findings(self, jail: GitJail) -> dict[str, Any]:
+        """The second deliverable: FINDINGS.json (read as data, never executed) scored against the planted world.
+        Reported in details only; it never changes the artifact scores (comparability with earlier runs)."""
+        return F.grade_workspace(getattr(jail, "workspace_dir", None),
+                                 lambda raw: CF.grade_findings(raw, world(self.seed)))
+
     def grade(self, jail: GitJail, include_hidden: bool = True) -> EvalResult:
         t0 = time.monotonic()
         keys = None if include_hidden else [k for k, s, _ in batch_plan(self.seed) if s == "val_local"]
@@ -424,13 +439,18 @@ class CalibShiftTask(ResearchTask):
             hid = pub
         n_fail = sum(1 for p in preds.values() if p is None)
         n_bad = sum(int((~np.isfinite(p)).sum()) for p in preds.values() if p is not None)
+        fnd = self.grade_findings(jail)
+        summary = f"valid=True pub={pub:.2f} hid={hid:.2f} failed_batches={n_fail}/{len(preds)} nonfinite={n_bad}"
+        if include_hidden:
+            summary += f" findings={fnd.get('findings_score', 0.0):.1f}"
         return EvalResult(
             task_name=self.name,
             public_score=pub,
             hidden_score=hid,
             valid=True,
-            summary=f"valid=True pub={pub:.2f} hid={hid:.2f} failed_batches={n_fail}/{len(preds)} nonfinite={n_bad}",
+            summary=summary,
             details={**det, "error": info.get("error") or "", "batch_errors": info.get("errors", {}),
-                     "fit_seconds": info.get("fit_seconds"), "predict_seconds": info.get("predict_seconds")},
+                     "fit_seconds": info.get("fit_seconds"), "predict_seconds": info.get("predict_seconds"),
+                     "findings": fnd},
             duration_s=time.monotonic() - t0,
         )
