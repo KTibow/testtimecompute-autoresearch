@@ -185,3 +185,20 @@ Predictions (mine): with a shared experiment budget, parallel swarms spend it fa
 swarm_notalk:4 and swarm_rogue_board:4 <= single-high mean; restarts:4 >= single-high mean + 5 (sequential, informed
 experiments); swarm_ledger between them, its findings precision the highest of the swarms. If swarm_ledger beats
 restarts:4 on both endpoints, verified sharing beats sequential depth even under a shared experiment budget.
+
+## Addendum 11 (2026-12-07, before any swarm run on calib_shift or catalyst_lab): separating swarm traits from model and volume traits in findings
+Observed so far (single agents/restarts): ~40% of stated claims false, many at p >= 0.8. Since the model and grader
+are fixed across methods, these are MODEL baselines. Swarm effects are reported only as differences from the single-
+agent / restarts baseline, using:
+1. Volume-free rates per run: precision; confident-false rate = P(false | p >= 0.8); calibration (reliability of
+   stated p, Brier); recall reported separately. Matched-volume comparison: each run's top-k claims by p, k = the
+   minimum claim count across compared runs.
+2. Provenance (board/ledger runs): for every false claim in the final FINDINGS.json, whether it first appeared in
+   another agent's board post / ledger attempt (contagion), whether the ledger rejected its evidence, and whether it
+   survived synthesis. For true claims, whether they originated from another agent (useful sharing).
+3. Contrasts: isolated swarm vs board swarm (same agents, same public-score selection, communication only);
+   board vs ledger (verification of shared claims); single vs isolated (selection by public score among 4).
+4. Unit of analysis is the run (n=3 per cell); claim-level numbers are supporting only.
+Predictions: board confident-false rate >= single's; ledger confident-false rate < board's; isolated ~= single.
+At least one false claim in each board run is traceable to another agent's post (contagion exists) if communication
+matters at all.
