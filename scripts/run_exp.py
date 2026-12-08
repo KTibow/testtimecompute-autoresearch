@@ -23,6 +23,7 @@ from ttc_autoresearch.harness.methods import (
     run_restarts,
     run_swarm,
     run_swarm_evo,
+    run_swarm_ledger,
     run_subagents,
     run_wf_given_loop_verify,
     run_wf_scout_loop,
@@ -58,6 +59,7 @@ def dispatch_method(
     #   swarm_rogue_board:2 | swarm_rogue_board:4 | swarm_rogue_board:8
     #   swarm_rogue_board_rebase:2 | swarm_rogue_board_rebase:4 | swarm_rogue_board_rebase:8
     #   swarm_evo:4 | swarm_evo:4:80:3200 | swarm_evo_seq:4   (island evolution; see run_swarm_evo)
+    #   swarm_ledger:4 | swarm_ledger:4:3200 | swarm_ledger_seq:4   (lenses + verified ledger + synthesis)
     #   wf_scout:loop | wf_scout:verify | wf_scout:dry | wf_scout:dry:5   (scout -> per-item loop -> integrate)
     #   wf_given:verify   (itemloop:all over the task's work_items() + per-item adversarial verifier)
     if ":" not in method_spec:
@@ -130,6 +132,14 @@ def dispatch_method(
         if len(parts) > 2 and parts[2]:
             evo_kw["token_budget"] = float(parts[2]) * 1000
         return run_swarm_evo(client, task, model, run_dir, run_id, effort=effort, **evo_kw)
+    if kind in ("swarm_ledger", "swarm_ledger_seq"):
+        # swarm_ledger:N[:BUDGET_K]  structured swarm (see run_swarm_ledger), e.g. swarm_ledger:4 (natural stopping)
+        # or swarm_ledger:4:3200 (3.2M weighted-token budget incl. synthesizer). _seq runs the agents one at a time.
+        parts = param.split(":")
+        led_kw: dict[str, Any] = {"n_agents": int(parts[0]), "parallel": kind == "swarm_ledger"}
+        if len(parts) > 1 and parts[1]:
+            led_kw["token_budget"] = float(parts[1]) * 1000
+        return run_swarm_ledger(client, task, model, run_dir, run_id, effort=effort, **led_kw)
     if kind.startswith("swarm_"):
         arch = kind[len("swarm_"):]
         if arch.endswith("_witness"):

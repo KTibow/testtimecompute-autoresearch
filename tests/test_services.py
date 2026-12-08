@@ -310,7 +310,7 @@ def _fake_session_factory(seen: list):
 
 @pytest.mark.parametrize("method", ["reasoning", "continue", "restarts", "itemloop", "subagents", "swarm_notalk",
                                     "cascade", "free_indep", "swarm_evo", "wf_scout_loop", "wf_scout_verify",
-                                    "wf_scout_dry", "wf_given_verify"])
+                                    "wf_scout_dry", "wf_given_verify", "swarm_ledger"])
 def test_every_method_gives_every_jail_a_service(tmp_path, monkeypatch, method):
     import ttc_autoresearch.harness.methods as M
 
@@ -344,6 +344,8 @@ def test_every_method_gives_every_jail_a_service(tmp_path, monkeypatch, method):
         M.run_wf_scout_loop_dry(None, task, "m", rd, "r")
     elif method == "wf_given_verify":
         M.run_wf_given_loop_verify(None, task, "m", rd, "r")
+    elif method == "swarm_ledger":
+        M.run_swarm_ledger(None, task, "m", rd, "r", n_agents=2, parallel=False)
 
     assert seen, "no session ran"
     # every session reached a service, and every distinct workspace has its own instance
@@ -360,6 +362,8 @@ def test_every_method_gives_every_jail_a_service(tmp_path, monkeypatch, method):
         assert {a for a, _, _, _ in seen} >= {"orchestrator", "sub_1_w1", "sub_2_w2"}
     if method == "swarm_notalk":
         assert len(by_ws) == 3
+    if method == "swarm_ledger":
+        assert [a for a, _, _, _ in seen] == ["a1", "a2", "synth"] and len(by_ws) == 3
     # the run's end stops every instance and logs its stats
     assert all(not s.running and not s.host_dir.exists() for s in task.services)
     lines = [json.loads(ln) for ln in (rd / "services.jsonl").read_text().splitlines()]

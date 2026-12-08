@@ -1,8 +1,11 @@
-"""Swarm coordination primitives: Codex-style MessageBoard & PHASEONE-inspired RogueBlackboard."""
+"""Swarm coordination primitives: Codex-style MessageBoard, PHASEONE-inspired RogueBlackboard, and the
+harness-verified FindingsLedger (swarm_ledger)."""
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 import shutil
 import subprocess
 import threading
@@ -11,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ttc_autoresearch.jail import GitJail
+from ttc_autoresearch.jail import GitJail, truncate_output
 
 
 @dataclass
@@ -569,3 +572,274 @@ class RogueBlackboard:
                 lambda a: self.memo(agent_id, a["message"]),
             ),
         ]
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Harness-verified findings ledger (swarm_ledger)
+# ---------------------------------------------------------------------------------------------------------------------
+_WORD_RE = re.compile(r"[a-z0-9_.]+")
+
+
+def _claim_tokens(claim: str) -> set[str]:
+    return set(_WORD_RE.findall(claim.lower()))
+
+
+@dataclass
+class Finding:
+    fid: str
+    agent: str
+    lens: str
+    claim: str
+    script: str
+    output: str
+    t: float
+    duration_s: float
+
+    def key_lines(self, max_lines: int = 8, max_chars: int = 600) -> str:
+        """The last non-empty lines of the evidence output (where scripts usually print their result)."""
+        lines = [ln.rstrip() for ln in self.output.splitlines() if ln.strip()][-max_lines:]
+        txt = "\n".join(lines)
+        return txt if len(txt) <= max_chars else "..." + txt[-max_chars:]
+
+
+class FindingsLedger:
+    """Shared ledger of findings whose evidence the HARNESS re-ran (not voluntary self-reports, not forgeable).
+
+    `post()` runs the evidence script (Python 3, piped via stdin, so nothing is written into the workspace) inside the
+    poster's jail with `readonly_workspace=True`: it sees the poster's current files (committed or not) and can run
+    their code, but cannot modify the workspace, has no network and no task service (readonly execs never mount the
+    agent's service instance, so evidence cannot spend a shared probe budget and must come from saved data/code).
+    Accepted iff the script exits 0 within `timeout_s` and its stripped stdout has >= `min_output_chars` chars
+    including at least one digit (quantitative evidence). Near-duplicate claims (token-set Jaccard >=
+    `dedupe_threshold` with an already accepted finding, any author) are rejected before running anything, and again
+    after the run (a teammate may have posted the same claim meanwhile).
+
+    The ledger lives in host memory. It is mirrored to `ledger_dir` (FINDINGS.md + scripts/F-NNN.py, rewritten
+    atomically on every acceptance), which methods bind READ-ONLY into each jail (at /ledger): agents can read it but
+    writes fail, and nothing an agent writes anywhere is ever read back into the ledger.
+    """
+
+    def __init__(
+        self,
+        ledger_dir: Path,
+        *,
+        timeout_s: float = 60.0,
+        max_output_chars: int = 3000,
+        min_output_chars: int = 10,
+        dedupe_threshold: float = 0.8,
+        max_claim_chars: int = 1500,
+        min_claim_chars: int = 15,
+        max_script_chars: int = 20000,
+        log_path: Path | None = None,
+    ):
+        self.ledger_dir = Path(ledger_dir).resolve()
+        (self.ledger_dir / "scripts").mkdir(parents=True, exist_ok=True)
+        self.timeout_s = timeout_s
+        self.max_output_chars = max_output_chars
+        self.min_output_chars = min_output_chars
+        self.dedupe_threshold = dedupe_threshold
+        self.max_claim_chars = max_claim_chars
+        self.min_claim_chars = min_claim_chars
+        self.max_script_chars = max_script_chars
+        self.log_path = log_path
+        self._lock = threading.Lock()
+        self._t0 = time.monotonic()
+        self.findings: list[Finding] = []
+        self.posts: list[dict[str, Any]] = []      # every attempt, accepted or not
+        self.cursor: dict[str, int] = {}           # agent -> number of findings already considered for delivery
+        self.seen: dict[str, list[dict[str, str]]] = {}  # agent -> [{fid, via}] (first delivery of others' findings)
+        self._write_mirror()
+
+    # ---- internals ------------------------------------------------------------------------------------------------
+    def _log(self, rec: dict[str, Any]) -> None:
+        if self.log_path:
+            with self.log_path.open("a") as f:
+                f.write(json.dumps(rec) + "\n")
+
+    def _dup_of(self, claim: str) -> Finding | None:
+        toks = _claim_tokens(claim)
+        for f in self.findings:
+            other = _claim_tokens(f.claim)
+            union = toks | other
+            if union and len(toks & other) / len(union) >= self.dedupe_threshold:
+                return f
+        return None
+
+    def _write_mirror(self) -> None:
+        """Atomic rewrite of the read-only mirror (called with the lock held, or from __init__)."""
+        tmp = self.ledger_dir / ".FINDINGS.md.tmp"
+        tmp.write_text(self.render_markdown())
+        tmp.replace(self.ledger_dir / "FINDINGS.md")
+        for f in self.findings:
+            p = self.ledger_dir / "scripts" / f"{f.fid}.py"
+            if not p.exists():
+                tp = p.with_suffix(".tmp")
+                tp.write_text(f.script)
+                tp.replace(p)
+
+    def _mark_seen(self, agent_id: str, fids: list[str], via: str) -> None:
+        lst = self.seen.setdefault(agent_id, [])
+        have = {x["fid"] for x in lst}
+        lst.extend({"fid": fid, "via": via} for fid in fids if fid not in have)
+
+    def _record(self, author: str, lens: str, claim: str, script: str, accepted: bool, reason: str,
+                fid: str | None = None, output: str = "", duration_s: float = 0.0) -> None:
+        rec = {"fid": fid, "agent": author, "lens": lens, "claim": claim[:2000], "accepted": accepted,
+               "reason": reason[:2000], "output": truncate_output(output, self.max_output_chars),
+               "script": script[: self.max_script_chars],
+               "script_sha": hashlib.sha1(script.encode()).hexdigest()[:12],
+               "t": round(time.monotonic() - self._t0, 2), "duration_s": round(duration_s, 2)}
+        self.posts.append(rec)
+        self._log({"type": "post", **rec})
+
+    # ---- API ------------------------------------------------------------------------------------------------------
+    def post(self, author: str, lens: str, jail: GitJail, claim: str, evidence_script: str) -> str:
+        claim = (claim or "").strip()
+        script = evidence_script or ""
+
+        def _reject(reason: str, output: str = "", dt: float = 0.0) -> str:
+            with self._lock:
+                self._record(author, lens, claim, script, False, reason, output=output, duration_s=dt)
+            return f"REJECTED (not added to the ledger): {reason}"
+
+        if len(claim) < self.min_claim_chars:
+            return _reject(f"claim too short (min {self.min_claim_chars} chars); state the finding precisely")
+        if len(claim) > self.max_claim_chars:
+            return _reject(f"claim too long ({len(claim)} > {self.max_claim_chars} chars); state one finding concisely")
+        if not script.strip():
+            return _reject("empty evidence_script; give a Python 3 script that prints the evidence")
+        if len(script) > self.max_script_chars:
+            return _reject(f"evidence_script too long ({len(script)} > {self.max_script_chars} chars); move code "
+                           "into a file in your workspace and import/run it from a short script")
+        with self._lock:
+            dup = self._dup_of(claim)
+        if dup is not None:
+            return _reject(f"near-duplicate of {dup.fid} by {dup.agent}: {dup.claim[:300]!r}")
+
+        res = jail.exec("python3 -", timeout_s=self.timeout_s, max_output_chars=4 * self.max_output_chars,
+                        readonly_workspace=True, stdin_text=script)
+        out = res.stdout or ""
+        if res.timed_out:
+            return _reject(f"evidence script timed out after {self.timeout_s:g}s", out, res.duration_s)
+        if res.returncode != 0:
+            return _reject(f"evidence script exited with code {res.returncode}. stderr tail:\n"
+                           f"{(res.stderr or '')[-1500:]}", out, res.duration_s)
+        stripped = out.strip()
+        if len(stripped) < self.min_output_chars:
+            return _reject(f"evidence script printed too little ({len(stripped)} chars < {self.min_output_chars}); "
+                           "print the measured numbers that support the claim", out, res.duration_s)
+        if not any(ch.isdigit() for ch in stripped):
+            return _reject("evidence output contains no numbers; print the quantitative evidence (counts, scores, "
+                           "errors, measured values)", out, res.duration_s)
+        with self._lock:
+            dup = self._dup_of(claim)
+            if dup is not None:
+                reason = f"near-duplicate of {dup.fid} by {dup.agent}: {dup.claim[:300]!r}"
+                self._record(author, lens, claim, script, False, reason, output=out, duration_s=res.duration_s)
+                return f"REJECTED (not added to the ledger): {reason}"
+            fid = f"F-{len(self.findings) + 1:03d}"
+            f = Finding(fid=fid, agent=author, lens=lens, claim=claim, script=script,
+                        output=truncate_output(out, self.max_output_chars),
+                        t=round(time.monotonic() - self._t0, 2), duration_s=round(res.duration_s, 2))
+            self.findings.append(f)
+            self._record(author, lens, claim, script, True, "accepted", fid=fid, output=f.output,
+                         duration_s=res.duration_s)
+            self._write_mirror()
+        return (f"ACCEPTED as {fid} and broadcast to all teammates (evidence ran in {res.duration_s:.1f}s). "
+                f"Evidence output (key lines):\n{f.key_lines()}")
+
+    def pop_new(self, agent_id: str) -> list[Finding]:
+        """Accepted findings by OTHER agents not yet delivered to this agent (marks them seen via 'hook')."""
+        with self._lock:
+            start = self.cursor.get(agent_id, 0)
+            new = [f for f in self.findings[start:] if f.agent != agent_id]
+            self.cursor[agent_id] = len(self.findings)
+            self._mark_seen(agent_id, [f.fid for f in new], "hook")
+            return new
+
+    def deliver_all(self, agent_id: str, via: str) -> list[Finding]:
+        """All accepted findings by other agents, marked delivered (e.g. rendered into a session's first prompt)."""
+        with self._lock:
+            self.cursor[agent_id] = len(self.findings)
+            others = [f for f in self.findings if f.agent != agent_id]
+            self._mark_seen(agent_id, [f.fid for f in others], via)
+            return others
+
+    @staticmethod
+    def render_compact(findings: list[Finding], max_lines: int = 8, max_chars: int = 600) -> str:
+        parts = []
+        for f in findings:
+            body = "\n".join("    " + ln for ln in f.key_lines(max_lines, max_chars).splitlines())
+            parts.append(f"- {f.fid} ({f.agent}, {f.lens}): {f.claim}\n  evidence (key output lines):\n{body}")
+        return "\n".join(parts)
+
+    def render_markdown(self) -> str:
+        lines = ["# Verified findings ledger (harness-maintained, read-only)", "",
+                 "Each finding's evidence script was run by the harness in the poster's workspace (read-only) and "
+                 "exited 0 with the output shown. Scripts: /ledger/scripts/<id>.py.", ""]
+        if not self.findings:
+            lines.append("(no findings yet)")
+        for f in self.findings:
+            lines += [f"## {f.fid} by {f.agent} ({f.lens}), t={f.t:.0f}s", "", f.claim, "", "Evidence output:",
+                      "```", f.output.rstrip(), "```", ""]
+        return "\n".join(lines)
+
+    def read_all(self, agent_id: str) -> str:
+        with self._lock:
+            self.cursor[agent_id] = len(self.findings)
+            self._mark_seen(agent_id, [f.fid for f in self.findings if f.agent != agent_id], "read_findings")
+            return self.render_markdown()
+
+    def counts_by_agent(self) -> dict[str, int]:
+        with self._lock:
+            out: dict[str, int] = {}
+            for f in self.findings:
+                out[f.agent] = out.get(f.agent, 0) + 1
+            return out
+
+    def make_tools(self, agent_id: str, lens: str, my_jail: GitJail,
+                   *, allow_post: bool = True) -> list[tuple[dict[str, Any], Any]]:
+        tools: list[tuple[dict[str, Any], Any]] = []
+        if allow_post:
+            tools.append((
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "post_finding",
+                        "description": (
+                            "Post a verified finding to the team's shared ledger. The harness runs `evidence_script` "
+                            f"(Python 3) in a READ-ONLY view of your /workspace (timeout {self.timeout_s:g}s, no "
+                            "network, no task services; scratch files only under /tmp). Accepted only if it exits 0 "
+                            "and prints the quantitative evidence (numbers) supporting the claim; accepted findings "
+                            "are broadcast to all teammates. A rejection returns the reason."
+                        ),
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "claim": {"type": "string", "description": (
+                                    "One precise, self-contained finding with its key numbers (a fact about the "
+                                    "data/system/evaluator, a mechanism, a failure cause, a measured effect of a "
+                                    "change, or a dead end).")},
+                                "evidence_script": {"type": "string", "description": (
+                                    "Python 3 source that reproduces the evidence from files in your workspace and "
+                                    "prints it.")},
+                            },
+                            "required": ["claim", "evidence_script"],
+                        },
+                    },
+                },
+                lambda a: self.post(agent_id, lens, my_jail, str(a.get("claim", "")),
+                                    str(a.get("evidence_script", ""))),
+            ))
+        tools.append((
+            {
+                "type": "function",
+                "function": {
+                    "name": "read_findings",
+                    "description": "Read the full verified-findings ledger (all accepted findings + evidence).",
+                    "parameters": {"type": "object", "properties": {}},
+                },
+            },
+            lambda a: self.read_all(agent_id),
+        ))
+        return tools

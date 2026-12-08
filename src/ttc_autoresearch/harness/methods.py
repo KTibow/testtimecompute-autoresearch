@@ -16,7 +16,7 @@ from typing import Any
 
 from ttc_autoresearch.evals import ResearchTask
 from ttc_autoresearch.harness.agent import SYSTEM_PROMPT_BASE, RunTracker, run_agent_session
-from ttc_autoresearch.harness.board import MessageBoard, RogueBlackboard
+from ttc_autoresearch.harness.board import FindingsLedger, MessageBoard, RogueBlackboard
 from ttc_autoresearch.harness.elo import run_elo_tournament
 from ttc_autoresearch.inferhub import InferHubClient
 from ttc_autoresearch.jail import GitJail
@@ -2482,5 +2482,413 @@ def run_swarm_evo(
             "offered_champion": sum(1 for e in mig_eps if e["migrant"]["donor"] == e["migrant"]["champion_at_offer"]),
         },
         "archive": archive,
+    }
+    return tracker.save_summary(agg_stop, extra)
+
+
+# ---------------------------------------------------------------------------
+# 10. Structured swarm: diverse lenses + harness-verified findings ledger + synthesis
+# ---------------------------------------------------------------------------
+LEDGER_MOUNT = "/ledger"
+PEERS_MOUNT = "/peers"
+
+# (key, title, text). Task-agnostic research lenses (never task-specific hints); each names a starting "territory".
+LEDGER_LENSES: list[tuple[str, str, str]] = [
+    ("shift_auditor", "DISTRIBUTION / SHIFT AUDITOR",
+     "Before modelling or changing solution code, compare what the task gives you across datasets, conditions, input "
+     "families and evaluator slices (for example training vs validation vs deployment or unlabelled data, different "
+     "input categories, different sections of the public evaluator). Measure where distributions, coverage or "
+     "behaviour differ and which of those differences matter for the score. Your starting territory: the inputs and "
+     "how they differ."),
+    ("error_forensicist", "ERROR FORENSICIST",
+     "Start from the worst outcomes: run the public evaluator and the current solution, collect the largest errors, "
+     "failing cases, residuals and edge cases, and study them individually (group them, look for what they share) "
+     "until you can explain their cause; then fix causes, not symptoms. Your starting territory: the failures."),
+    ("mechanism_prober", "MECHANISM / STRUCTURE PROBER",
+     "Design small controlled experiments that change one factor at a time (synthetic or hand-picked inputs, "
+     "ablations, minimal programs or probes) to isolate cause and effect and to expose hidden variables, rules or "
+     "structure that the documentation does not state. Plan experiments before running them; if they consume a "
+     "limited shared resource, save every result to a file and never re-measure what is already known. Your starting "
+     "territory: the underlying mechanism."),
+    ("skeptic_synthesiser", "SKEPTIC-SYNTHESISER",
+     "Start by building a reliable way to check claims (held-out splits, leave-one-group-out, counterfactual or "
+     "ablation checks) and use it to stress-test the current solution and every finding in the ledger, posting "
+     "confirmations and refutations as findings; then integrate the findings that survive into one coherent "
+     "solution. Your starting territory: verification and integration."),
+]
+
+
+def _service_usage(tracker: RunTracker) -> dict[str, Any]:
+    """Generic snapshot of the run's task services: requests per agent (HostService base stats) plus run-level
+    counters whose name mentions a budget or starts with run_/board_ (shared-budget tasks expose these)."""
+    with tracker._svc_lock:
+        svcs = list(tracker._services)
+    per_agent: dict[str, int] = {}
+    shared: dict[str, float] = {}
+    for svc in svcs:
+        try:
+            st = svc.stats()
+        except Exception:
+            continue
+        aid = str(st.get("agent_id", ""))
+        per_agent[aid] = per_agent.get(aid, 0) + int(st.get("requests", 0) or 0)
+        for k, v in st.items():
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and (
+                    "budget" in k or k.startswith(("run_", "board_"))):
+                shared[k] = max(shared.get(k, v), v)
+    return {"requests_by_agent": per_agent, "run_counters": shared}
+
+
+def _ledger_status(tracker: RunTracker, ledger: FindingsLedger, agent_ids: list[str],
+                   token_budget: float | None) -> str:
+    counts = ledger.counts_by_agent()
+    parts = [f"[swarm status] Ledger: {sum(counts.values())} verified findings (by researcher: "
+             + ", ".join(f"{a} {counts.get(a, 0)}" for a in agent_ids) + ")."]
+    usage = _service_usage(tracker)
+    if usage["requests_by_agent"]:
+        reqs = ", ".join(f"{a} {usage['requests_by_agent'].get(a, 0)}" for a in agent_ids)
+        line = f"Task-service requests so far this run: {reqs}"
+        if usage["run_counters"]:
+            line += " (run-level counters: " + ", ".join(
+                f"{k}={v:g}" for k, v in sorted(usage["run_counters"].items())) + ")"
+        parts.append(line + ". Check the ledger before spending more of a shared budget.")
+    if token_budget:
+        with tracker._lock:
+            used = float(tracker.usage.weighted_tokens)
+        parts.append(f"Team token budget: {used / token_budget:.0%} used.")
+    return " ".join(parts)
+
+
+def _ledger_agent_prompt(task: ResearchTask, aid: str, idx: int, n: int, lens: tuple[str, str, str], repeat: int,
+                         timeout_s: float, status: str, known: str) -> str:
+    _key, title, text = lens
+    parts = [
+        task.prompt(),
+        "",
+        f"=== STRUCTURED SWARM: you are researcher {aid} ({idx} of {n}), lens: {title} ===",
+        f"{n} researchers work on this task at the same time, each in a private copy of the workspace and each with a "
+        "DIFFERENT research lens, so that together you cover the problem instead of all exploring the same part. The "
+        "team's result is the best public score reached by any researcher, or by a final synthesizer that integrates "
+        "the team's verified findings into one solution after everyone has stopped.",
+        "",
+        f"YOUR LENS: {text}",
+    ]
+    if repeat:
+        parts.append(f"(You are researcher #{repeat + 1} with this lens: deliberately pick a different starting point "
+                     "and different sub-questions than the other researcher(s) with the same lens.)")
+    parts += [
+        "",
+        "SHARED VERIFIED-FINDINGS LEDGER (run by the harness):",
+        "- `post_finding(claim, evidence_script)`: publish a finding your teammates and the synthesizer should know: "
+        "a fact about the data, system or evaluator; a mechanism or hidden rule; the cause of a class of failures; "
+        "the measured effect of a change; or a dead end. The harness runs `evidence_script` (Python 3) on a READ-ONLY "
+        f"view of your current /workspace (up to {timeout_s:g}s, no network, no task services, scratch files only in "
+        "/tmp); the finding is accepted only if the script exits 0 and prints the quantitative evidence (numbers). So "
+        "save measurements (e.g. experiment or probe results) to files in your workspace first, then post a script "
+        "that recomputes the evidence from them. Post each substantive finding as soon as you have verified it; "
+        "several small precise findings beat one vague summary, and negative results are valuable too.",
+        f"- Teammates' accepted findings are delivered to you automatically as they appear; `read_findings()` shows "
+        f"the whole ledger, which is also mirrored read-only at {LEDGER_MOUNT}/FINDINGS.md (evidence scripts in "
+        f"{LEDGER_MOUNT}/scripts/; each ran in its poster's workspace).",
+        "- Before any costly or budgeted experiment, check the ledger: do not re-measure what is already "
+        "established, and build on teammates' findings instead of rediscovering them.",
+        "",
+        "Start in your lens's territory and stay with it until it stops paying off; after that, do whatever helps the "
+        "team most. Improve the solution in your own workspace as you learn (verify with `python3 eval_public.py`, "
+        "commit working increments, never leave it broken). When further work yields diminishing returns, stop with "
+        "a short summary: what you found, what you changed, and your verified score.",
+    ]
+    if status:
+        parts += ["", status]
+    if known:
+        parts += ["", "Findings already in the ledger:", known]
+    return "\n".join(parts)
+
+
+def run_swarm_ledger(
+    client: InferHubClient,
+    task: ResearchTask,
+    model: str,
+    run_dir: Path,
+    run_id: str,
+    *,
+    n_agents: int = 4,
+    effort: str = "high",
+    token_budget: float | None = None,
+    synth_reserve_frac: float = 0.2,
+    parallel: bool = True,
+    evidence_timeout_s: float = 60.0,
+    status_every: int = 8,
+    max_synth_ledger_chars: int = 40_000,
+    synthesize: bool = True,
+) -> dict[str, Any]:
+    """`swarm_ledger` ("structured swarm"): diverse lenses + harness-verified findings ledger + final synthesis.
+
+    Why (docs/data/swarm_research_hydrogen_2026-12-06.md B, Ranks 2-3; research_tasks_hydrogen_2026-12-07.md
+    "Winning Swarm Design"): our board swarms ran 4 identical agents over the same space, never used the voluntary
+    CLAIM tool, and on a shared-budget task burned the run's whole probe budget re-probing the same region. Here
+    diversity, verification and propagation are enforced by the harness, not left to the agents.
+
+    Design (every knob is a parameter):
+    - Agents: `n_agents` (default 4) clones (`clone_to`) of the canonical `workspace`, run in parallel threads
+      (`parallel=False` -> one after another, for the 7 GB machine; later agents then start with the ledger so far
+      in their prompt). Each gets a distinct task-agnostic LENS from LEDGER_LENSES (shift auditor, error forensicist,
+      mechanism prober, skeptic-synthesiser; cycled when N > 4, with a "pick a different starting point" note for
+      repeats). Natural stopping, no turn caps. Every jail gets `tracker.attach_task_service`.
+    - Ledger (board.FindingsLedger): tool `post_finding(claim, evidence_script)`; the harness pipes the script to
+      `python3 -` in the poster's jail with readonly_workspace=True (`evidence_timeout_s`=60 s; no network and no task
+      service, so evidence cannot spend a shared probe budget), and accepts iff exit 0 and stripped stdout >= 10 chars
+      containing a digit. Claims 15-1500 chars, scripts <= 20k chars, stored output <= 3000 chars. Near-duplicate
+      claims (token-set Jaccard >= 0.8 vs any accepted claim) are rejected. Every post (accepted or rejected + reason)
+      is logged to `ledger.jsonl` and the summary. `read_findings()` returns the full ledger.
+    - Unforgeable propagation: the ledger lives in host memory and is mirrored to `<run_dir>/ledger/` (FINDINGS.md +
+      scripts/F-NNN.py) which every jail mounts READ-ONLY at /ledger; nothing agents write is ever read back. Before
+      each LLM turn, `before_turn_hook` injects teammates' newly accepted findings (claim + last 8 output lines, <= 600
+      chars each) plus a status line: ledger counts per agent, task-service requests per agent and any run-level
+      budget counters from the services' stats (`_service_usage`), token budget use. A status-only line is also
+      injected every `status_every` (8) turns. The prompt tells agents to read the ledger before costly/budgeted
+      experiments and to start in their lens's territory.
+    - Budget (optional, default None = natural stopping): when set, agents stop once weighted tokens reach
+      `token_budget * (1 - synth_reserve_frac)` (shared stop event, checked before every turn) and the synthesizer
+      stops at `token_budget`.
+    - Synthesis: after all agents stop (unless a spend limit hit, or the budget is already exhausted), the best agent
+      by PUBLIC score (ties: lowest index) is cloned into `synth/`; a fresh SYNTHESIZER session (no post tool, has
+      `read_findings`) gets every agent's lens/public score/closing notes, the full ledger (<= `max_synth_ledger_chars`;
+      the rest is at /ledger) and all agents' final workspaces mounted read-only at /peers/<id>, and is asked to
+      integrate every verified finding and verify with the public evaluator.
+    - Final artifact: the synthesizer if its public score >= the best agent's (ties go to the synthesizer, which
+      started from that agent and integrated verified findings), else the best agent; never hidden scores. It is
+      fetched into the canonical `workspace` (`git reset --hard`) and graded last, so final_* scores describe it.
+    - Telemetry (`extra`): per-agent lens, weighted tokens, turns, stop reason, public score, posts/accepted, findings
+      seen (fid + via prompt/hook/read_findings), injections, files touched; the whole ledger; synthesizer result and
+      whether it improved the public score; selection; pairwise Jaccard of files touched across agents; service usage.
+    """
+    lenses = [LEDGER_LENSES[i % len(LEDGER_LENSES)] for i in range(n_agents)]
+    config: dict[str, Any] = {
+        "n_agents": n_agents, "effort": effort, "token_budget": token_budget,
+        "synth_reserve_frac": synth_reserve_frac if token_budget else None, "parallel": parallel,
+        "evidence_timeout_s": evidence_timeout_s, "status_every": status_every,
+        "max_synth_ledger_chars": max_synth_ledger_chars, "synthesize": synthesize,
+        "lenses": [ln[0] for ln in lenses],
+    }
+    method_name = f"swarm_ledger_{n_agents}" + ("" if parallel else "_seq")
+    if token_budget:
+        method_name += f"_b{token_budget / 1000:g}k"
+    tracker = RunTracker(run_id, task, model, method_name, config, run_dir)
+
+    ledger_dir = run_dir / "ledger"
+    if ledger_dir.exists():
+        shutil.rmtree(ledger_dir)
+    ledger = FindingsLedger(ledger_dir, timeout_s=evidence_timeout_s, log_path=run_dir / "ledger.jsonl")
+    ws = run_dir / "workspace"
+    if ws.exists():
+        shutil.rmtree(ws)
+    root = GitJail(ws, extra_ro_binds=[(ledger_dir, LEDGER_MOUNT)])
+    root.init_repo(task.starter_files())
+    tracker.attach_task_service(root, "root")
+    tracker.checkpoint_and_grade("init", root, "init", force=True)
+    base_sha = root.head_commit()
+
+    agents_root = run_dir / "agents"
+    agents_root.mkdir(exist_ok=True)
+    agents: list[dict[str, Any]] = []
+    for i in range(1, n_agents + 1):
+        aid = f"a{i}"
+        j = root.clone_to(agents_root / aid, branch=aid)  # inherits the read-only /ledger bind
+        j.author_name = aid
+        j._host_git("config", "user.name", aid, check=False)
+        tracker.attach_task_service(j, aid)
+        lens = lenses[i - 1]
+        repeat = sum(1 for k in range(i - 1) if lenses[k][0] == lens[0])
+        agents.append({"aid": aid, "idx": i, "jail": j, "lens": lens, "repeat": repeat, "injections": 0,
+                       "res": None, "public": -1.0})
+    agent_ids = [a["aid"] for a in agents]
+
+    stop_ev = threading.Event()
+    agent_budget = token_budget * (1.0 - synth_reserve_frac) if token_budget else None
+
+    def _wtok() -> float:
+        with tracker._lock:
+            return float(tracker.usage.weighted_tokens)
+
+    def _run_agent(rec: dict[str, Any]) -> dict[str, Any]:
+        aid, j = rec["aid"], rec["jail"]
+        if stop_ev.is_set() or (agent_budget is not None and _wtok() >= agent_budget):
+            stop_ev.set()
+            return {"agent_id": aid, "turns": 0, "stop_reason": "budget_skipped", "final_text": ""}
+        known = ledger.deliver_all(aid, "prompt")
+        prompt = _ledger_agent_prompt(
+            task, aid, rec["idx"], n_agents, rec["lens"], rec["repeat"], evidence_timeout_s,
+            _ledger_status(tracker, ledger, agent_ids, token_budget) if known else "",
+            FindingsLedger.render_compact(known))
+
+        def _hook(turn: int, _msgs: list[dict[str, Any]]) -> str | None:
+            if agent_budget is not None and _wtok() >= agent_budget:
+                stop_ev.set()
+                return None
+            new = ledger.pop_new(aid)
+            parts = []
+            if new:
+                parts.append("[ledger] New verified findings from teammates (build on them; do not re-measure them):\n"
+                             + FindingsLedger.render_compact(new))
+            if new or (turn > 0 and status_every > 0 and turn % status_every == 0):
+                parts.append(_ledger_status(tracker, ledger, agent_ids, token_budget))
+            if not parts:
+                return None
+            rec["injections"] += 1
+            return "\n\n".join(parts)
+
+        return run_agent_session(
+            client=client, tracker=tracker, jail=j, model=model, reasoning_effort=effort, user_prompt=prompt,
+            agent_id=aid, extra_tools=ledger.make_tools(aid, rec["lens"][0], j), before_turn_hook=_hook,
+            stop_event=stop_ev,
+        )
+
+    if parallel and n_agents > 1:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=n_agents) as pool:
+            futs = [pool.submit(_run_agent, rec) for rec in agents]
+            for rec, fut in zip(agents, futs):
+                rec["res"] = fut.result()
+    else:
+        for rec in agents:
+            rec["res"] = _run_agent(rec)
+
+    for rec in agents:
+        j = rec["jail"]
+        j.snapshot_commit(f"swarm_ledger({rec['aid']}): end")
+        rec["public"] = _public_score(j, task)
+        j.snapshot_commit(f"swarm_ledger({rec['aid']}): post-eval")
+    best = max(agents, key=lambda r: (r["public"], -r["idx"]))
+
+    stops = [str(r["res"].get("stop_reason", "")) for r in agents]
+    spend = next((s for s in stops if "spend_limit" in s), None)
+    synth: dict[str, Any] = {"ran": False, "skipped": None, "base_agent": best["aid"], "base_public": best["public"]}
+    synth_jail: GitJail | None = None
+    if not synthesize:
+        synth["skipped"] = "disabled"
+    elif spend:
+        synth["skipped"] = "spend_limit"
+    elif token_budget and _wtok() >= token_budget:
+        synth["skipped"] = "budget_exhausted"
+    else:
+        synth_jail = best["jail"].clone_to(run_dir / "synth", branch="synth")  # inherits /ledger
+        synth_jail.author_name = "synth"
+        synth_jail._host_git("config", "user.name", "synth", check=False)
+        for rec in agents:
+            synth_jail.extra_ro_binds.append((rec["jail"].workspace_dir, f"{PEERS_MOUNT}/{rec['aid']}"))
+        tracker.attach_task_service(synth_jail, "synth")
+        lines = []
+        for rec in agents:
+            files = _diff_numstat(rec["jail"], base_sha, rec["jail"].head_commit())[1]
+            note = str(rec["res"].get("final_text") or "").strip()[:600]
+            lines.append(f"- {rec['aid']} ({rec['lens'][1]}): public score {rec['public']:.2f}; files changed: "
+                         f"{', '.join(files[:12]) or 'none'}; closing notes: {note!r}")
+        known = ledger.deliver_all("synth", "prompt")
+        led = ledger.render_markdown() if known else "(No findings were posted; compare the workspaces directly.)"
+        if len(led) > max_synth_ledger_chars:
+            led = led[:max_synth_ledger_chars] + f"\n... (truncated; full ledger at {LEDGER_MOUNT}/FINDINGS.md)"
+        synth_prompt = "\n".join([
+            task.prompt(),
+            "",
+            "=== STRUCTURED SWARM: FINAL SYNTHESIS ===",
+            f"{n_agents} researchers worked on this task in parallel, each with a different research lens, and posted "
+            "findings to a shared ledger. Every ledger finding below was verified by the harness: its evidence "
+            "script ran in the poster's workspace and printed the output shown.",
+            f"Your /workspace starts as a copy of {best['aid']}'s final version (the best public score among them: "
+            f"{best['public']:.2f}). Every researcher's final workspace is mounted read-only at {PEERS_MOUNT}/<id>/ "
+            f"(e.g. `diff -r /workspace/<dir> {PEERS_MOUNT}/a2/<dir>`, `git -C {PEERS_MOUNT}/a2 log`), and the "
+            f"ledger with every evidence script is at {LEDGER_MOUNT}/.",
+            "Your job: integrate ALL verified findings that bear on the solution into this workspace's final "
+            "artifact: port the relevant code or logic from teammates' workspaces, reconcile conflicting findings by "
+            "measuring, and drop anything that verifiably hurts. Verify with `python3 eval_public.py` after each "
+            "integration step and commit working increments; never leave the code broken. When done, stop with a "
+            "short summary of which findings you integrated and the verified score.",
+            "",
+            "Researchers' final states:",
+            *lines,
+            "",
+            f"=== VERIFIED FINDINGS LEDGER ({len(known)} findings) ===",
+            led,
+        ])
+        synth_stop = threading.Event()
+
+        def _synth_hook(_turn: int, _msgs: list[dict[str, Any]]) -> str | None:
+            if token_budget and _wtok() >= token_budget:
+                synth_stop.set()
+            return None
+
+        sres = run_agent_session(
+            client=client, tracker=tracker, jail=synth_jail, model=model, reasoning_effort=effort,
+            user_prompt=synth_prompt, agent_id="synth",
+            extra_tools=ledger.make_tools("synth", "synthesizer", synth_jail, allow_post=False),
+            before_turn_hook=_synth_hook, stop_event=synth_stop,
+        )
+        synth_jail.snapshot_commit("swarm_ledger(synth): end")
+        spub = _public_score(synth_jail, task)
+        synth_jail.snapshot_commit("swarm_ledger(synth): post-eval")
+        with tracker._lock:
+            su = tracker.agent_usage.get("synth")
+            s_wtok = round(su.weighted_tokens, 1) if su else 0.0
+        synth.update({
+            "ran": True, "public_score": spub, "improved": spub > best["public"], "stop_reason": sres["stop_reason"],
+            "turns": sres.get("turns", 0), "weighted_tokens": s_wtok,
+            "final_text": str(sres.get("final_text") or "")[:1500], "prompt_chars": len(synth_prompt),
+        })
+        stops.append(str(sres.get("stop_reason", "")))
+
+    # Final artifact: higher PUBLIC score of {synthesizer, best agent}; ties go to the synthesizer.
+    if synth_jail is not None and synth["public_score"] >= best["public"]:
+        win_name, win_jail, win_pub = "synth", synth_jail, synth["public_score"]
+    else:
+        win_name, win_jail, win_pub = best["aid"], best["jail"], best["public"]
+    root._host_git("fetch", "--no-tags", str(win_jail.workspace_dir), "+HEAD:refs/heads/ledger_selected",
+                   check=False)
+    root._host_git("reset", "--hard", "ledger_selected", check=False)
+    final_pt = tracker.checkpoint_and_grade("final", root, f"final_selected_{win_name}", force=True)
+
+    touched = {rec["aid"]: set(_diff_numstat(rec["jail"], base_sha, rec["jail"].head_commit())[1]) for rec in agents}
+    pairs: dict[str, float | None] = {}
+    for x in range(len(agent_ids)):
+        for y in range(x + 1, len(agent_ids)):
+            a, b = agent_ids[x], agent_ids[y]
+            pairs[f"{a}-{b}"] = _jaccard(touched[a], touched[b])
+    vals = [v for v in pairs.values() if v is not None]
+
+    with tracker._lock:
+        tok = {aid: round(u.weighted_tokens, 1) for aid, u in tracker.agent_usage.items()}
+    with ledger._lock:
+        posts = [dict(p) for p in ledger.posts]
+        seen = {k: list(v) for k, v in ledger.seen.items()}
+    agg_stop = next((s for s in stops if "spend_limit" in s or "api_error" in s), "natural")
+    extra: dict[str, Any] = {
+        "ledger_stop": "budget" if stop_ev.is_set() else "natural",
+        "budget": {"token_budget": token_budget, "agent_phase_budget": agent_budget,
+                   "weighted_tokens_used": round(_wtok(), 1)},
+        "agents": [{
+            "agent": rec["aid"], "lens": rec["lens"][0], "weighted_tokens": tok.get(rec["aid"], 0.0),
+            "turns": rec["res"].get("turns", 0), "stop_reason": rec["res"].get("stop_reason", ""),
+            "public_score": rec["public"],
+            "posts": sum(1 for p in posts if p["agent"] == rec["aid"]),
+            "accepted": sum(1 for p in posts if p["agent"] == rec["aid"] and p["accepted"]),
+            "findings_seen": seen.get(rec["aid"], []), "injections": rec["injections"],
+            "files_touched": sorted(touched[rec["aid"]]),
+            "final_text": str(rec["res"].get("final_text") or "")[:600],
+        } for rec in agents],
+        "ledger": {
+            "n_posts": len(posts), "n_accepted": sum(1 for p in posts if p["accepted"]),
+            "n_rejected": sum(1 for p in posts if not p["accepted"]), "posts": posts,
+            "synth_saw": seen.get("synth", []),
+        },
+        "synthesizer": synth,
+        "selected": {
+            "source": win_name, "public_score": win_pub,
+            "hidden_score": round(final_pt.hidden_score, 4) if final_pt else None,
+            "best_agent": best["aid"], "best_agent_public": best["public"],
+            "note": "chosen by public score only; best_hidden_score is the tracker's oracle max over all workspaces",
+        },
+        "overlap_jaccard": {
+            "files_touched": pairs, "mean_files_touched": round(sum(vals) / len(vals), 4) if vals else None,
+        },
+        "service_usage": _service_usage(tracker),
     }
     return tracker.save_summary(agg_stop, extra)
