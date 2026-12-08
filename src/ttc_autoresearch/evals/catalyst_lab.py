@@ -61,7 +61,7 @@ HIDDEN_SEED = "catalyst-lab-hidden-2026-12-07-d3a87f610c"
 N_HISTORY_RUNS = 220
 N_HIDDEN = 24
 EXPERIMENT_BUDGET = 120        # reactor runs per experiment run, shared by all of the run's workspaces
-PUBLIC_EVALS = 100             # distinct public evaluations per experiment run (identical recipes are free)
+PUBLIC_EVALS = 15              # distinct public evaluations per run (identical recipes free); was 100 (2026-12-07 gate: agents used per-lot public credit as a free noise-free probe, 89-100 evals in <20 min)
 BUDGET_WARN = (0.5, 0.8, 0.95)
 CAP_RANGE = (150.0, 300.0)
 P_VISCOUS = 0.45
@@ -239,8 +239,7 @@ class CatalystService(HostService):
                     raise ServiceError(f"no public evaluations left ({self.pool.evals_total} in total; "
                                        "re-evaluating identical recipes is free)")
                 cr = {n: lot_credit(self._seed, lo, parsed[n])[0] for n, lo in self._public.items()}
-                cached = {"public_score": round(100.0 * sum(cr.values()) / len(cr), 2),
-                          "lots": {n: round(100.0 * c) for n, c in cr.items()}}   # per lot: whole percent only
+                cached = {"public_score": round(100.0 * sum(cr.values()) / len(cr), 2)}   # aggregate only (per-lot credit was a free probe)
                 self.pool.eval_cache[key] = cached
             self.n_evals += 1
             return dict(cached, public_evals_left=self.pool.evals_total - self.pool.evals_used)

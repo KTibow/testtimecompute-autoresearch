@@ -56,7 +56,7 @@ def main() -> None:
     except lab.LabError as e:
         print(json.dumps({"public_score": -1.0, "all_ok": False, "error": str(e), "errors": errors}, indent=1))
         return
-    print(json.dumps({"public_score": res["public_score"], "all_ok": not errors, "lots": res["lots"],
+    print(json.dumps({"public_score": res["public_score"], "all_ok": not errors,
                       "public_evals_left": res["public_evals_left"], "errors": errors, "recipes": recipes},
                      indent=1))
 

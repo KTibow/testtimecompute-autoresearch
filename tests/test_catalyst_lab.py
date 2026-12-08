@@ -180,7 +180,7 @@ def test_lab_protocol_and_budgets(task):
         # public evaluation: needs every public lot, identical recipes are cached for free, allowance enforced
         sop = {n: S.sop_recipe(task.world, lo.sulfur_ppm) for n, lo in zip(T.PUBLIC_NAMES, task.lots()["public"])}
         r1 = call(sp, {"op": "evaluate", "recipes": sop})
-        assert r1["public_score"] == 0 and r1["public_evals_left"] == 1 and set(r1["lots"]) == set(T.PUBLIC_NAMES)
+        assert r1["public_score"] == 0 and r1["public_evals_left"] == 1 and "lots" not in r1  # aggregate only
         assert call(sp, {"op": "evaluate", "recipes": sop})["public_evals_left"] == 1
         other = dict(sop, P1={"temp_C": 150.0})
         assert call(sp, {"op": "evaluate", "recipes": other})["public_evals_left"] == 0
