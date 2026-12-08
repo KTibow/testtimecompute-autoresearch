@@ -47,3 +47,32 @@ Unverified sharing (board) is the worst swarm design on both tasks. Verified sha
 on mean and has no collapsed runs. Isolation (notalk) has the highest discovery peaks on the detector task. Restarts
 win only where progress is accumulating careful experiments on one model (silicon), not where a different idea is
 needed (detector). n = 3-4 per cell: suggestive, not established, except ledger > board on silicon.
+
+# calib_shift (research task with a findings report): scored against addenda 9 and 11
+
+Artifact = submitted calibrator (hidden score). Findings = graded FINDINGS.json (claims with stated probabilities,
+checked against the planted mechanisms). confF = share of claims stated at p >= 0.8 that are false (pooled count).
+| method | artifact runs | artifact mean | findings per run | recall | precision | confF |
+|---|---|---|---|---|---|---|
+| swarm_rogue_board:4 | 99.0, 97.8, 97.8 | **98.2** | **57.0, 42.4, 51.9** | **1.00** | **0.79** | **0/33** |
+| single high | 45.5, 94.4, 96.8, 98.2 | 83.7 | 0, 55.8 (r3-r4 only) | 0.90 | 0.70 | 4/26 |
+| restarts:4 | 94.3, 96.6, 95.8, 99.2 | 96.5 | 0, 14.7, 0, 47.9 | 0.85 | 0.61 | 15/78 |
+| swarm_notalk:4 | 90.9, 94.6, 98.8 | 94.7 | 0, 0, 0 | 0.87 | 0.69 | 3/32 |
+| swarm_ledger:4 | 94.6, 92.5, 94.9 | 94.0 | 0, 0, 0 | 0.73 | 0.58 | 8/30 |
+GLM-5.4 single high (addendum 12): artifact 63.1, 79.9; findings 0, 0; precision 0.54; confF 17/41.
+
+Addendum 11 predictions: "board confF >= single" REFUTED (0/33 vs 4/26). "ledger confF < board" REFUTED (8/30 vs
+0/33). "isolated ~= single" roughly held (precision 0.69 vs 0.70). Contrasts: communication (board vs notalk)
+findings +50.5, precision +0.10; verification-by-script (ledger vs board) findings -50.5, precision -0.21.
+Provenance (ledger r1): false final claims traced to ACCEPTED ledger findings whose evidence scripts reproduced real
+but incidental statistics (device_tier spread; a "deployment-only" shift explained by the metadata mix). Board runs
+contain explicit peer corrections ("two structural facts that peers' models get WRONG").
+Addendum 12 (GLM): "GLM confF <= half DeepSeek's" REFUTED (0.41 vs ~0.17).
+
+# Cross-task reading (n = 2-4 per cell, one model)
+| what makes the task hard | best sharing design |
+|---|---|
+| precise measurement of a hidden mechanism (silicon_isa) | ledger (a reproduced measurement is the truth) |
+| finding a different idea (detector_calibration) | isolated or ledger (independent explorers) |
+| interpreting statistics correctly (calib_shift) | board (open dispute catches misinterpretations that script checks pass) |
+catalyst_lab (addendum 14) is the preregistered out-of-sample test of the third row.
