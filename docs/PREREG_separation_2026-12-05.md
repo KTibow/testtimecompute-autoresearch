@@ -212,3 +212,21 @@ Predictions: GLM single confident-false rate (p >= 0.8 claims that are false) <=
 GLM artifact score within +-15 of DeepSeek's single mean. The ledger's precision gain over single (if any) is
 smaller for GLM than for DeepSeek (less to filter). If the ledger helps DeepSeek but not GLM, its value is a
 patch for overclaiming models rather than a general swarm advantage.
+
+## Addendum 13 (2026-12-08, design only, before any implementation or run): adversarial-gate ledger
+Observation motivating it (calib_shift, swarm_ledger r1-r2): accepted ledger findings were reproducible but
+misinterpreted (e.g. a real spread difference on device_tier==2 that is a side effect of another mechanism; a
+"deployment-only" inflation that the metadata mix explains). The ledger gate checks that an evidence script runs and
+reproduces a number, so incidental correlations get a "verified" stamp and spread. On silicon_isa, where a reproduced
+measurement IS the mechanism, the same ledger was the best method (97.1).
+Design (swarm_ledger_adv): same as swarm_ledger, plus a gate step: before a posted finding is accepted, a fresh
+skeptic session (no shared context with the poster, same model, capped at ~60k tokens) gets the claim + evidence
+script and must try to produce a simpler explanation (confounder, metadata mix, proxy, selection) with its own
+script. The finding is accepted only if the skeptic's alternative fails its own test or the skeptic concedes; rejected
+findings are logged with the alternative so other agents can see them. Same total token budget as swarm_ledger
+(skeptic tokens count). Run on calib_shift and catalyst_lab (statistical-interpretation tasks) x3, and silicon_isa x2
+as a control where it should change little.
+Predictions: calib_shift precision >= swarm_ledger + 0.10 and >= single high; confident-false rate <= single high;
+artifact within 3 of swarm_ledger. silicon_isa within 5 of swarm_ledger (the gate costs tokens but finds little to
+reject). If precision does not rise on calib_shift, the gate's skeptic shares the poster's blind spots (same model)
+and adversarial verification by the same model is not enough.
