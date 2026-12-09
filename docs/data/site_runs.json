@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-09T04:12:32",
+ "generated": "2026-12-09T06:36:40",
  "metric": "best_hidden = hidden score of the checkpoint the method would submit (max public score, latest on ties; analyze_separation.score). Natural-stopping runs only. cost_list_usd = official list prices.",
  "lambda": "Ord lambda vs a serial curve built from public-selected best-so-far of reasoning_high / restarts_2 / restarts_4 / continue_2 runs on the same task; lambda_lb = score above the serial ceiling (lower bound).",
  "wall_note": "active_wall_min excludes grading; some 2026-12-06 runs still include a spend-governor pause.",
@@ -1746,6 +1746,26 @@
    "tail_wall_frac": 0.0247,
    "n_agents": 4,
    "lambda": 1.041,
+   "lambda_lb": false
+  },
+  {
+   "run_id": "silicon_isa__mv__deepseek-v4-1-flash-1017__swarm_ledger_adv_4_6280__r2",
+   "suite": "portfolio",
+   "task": "silicon_isa",
+   "model": "mv/deepseek-v4-1-flash-1017",
+   "method": "swarm_ledger_adv_4",
+   "effort": "high",
+   "best_hidden": 93.49,
+   "best_public": 92.88,
+   "weighted_tokens": 4291904.2,
+   "cost_actual_usd": 0.3824,
+   "cost_list_usd": 5.7129,
+   "active_wall_min": 43.4,
+   "stop_reason": "natural",
+   "tail_tok_frac": 0.032,
+   "tail_wall_frac": 0.1331,
+   "n_agents": 4,
+   "lambda": 0.035,
    "lambda_lb": false
   },
   {

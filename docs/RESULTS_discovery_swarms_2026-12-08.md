@@ -133,7 +133,8 @@ No precision gain (+0.05), worse confF, artifact -6.3 vs ledger (p=0.24), +14 vs
 Many reviews ended with no verdict (7/11 in r1). Reading: skeptics only see saved data (by design, so they cannot
 spend the shared experiment budget); on catalyst_lab evidence comes from a few expensive reactor runs, so there is
 too little saved data to test an alternative. On calib_shift all evidence is in a fixed dataset.
-silicon_isa control (x2) pending.
+silicon_isa control: swarm_ledger_adv 97.6, 93.5 (95.6) vs swarm_ledger 97.1 -> within 5, prediction MET; the gate
+changes little where a reproduced measurement is the mechanism.
 
 # GLM-5.4 ledger on calib_shift (addendum 12)
 | method | artifact | findings | precision | confF |

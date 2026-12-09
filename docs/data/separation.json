@@ -660,17 +660,18 @@
     "method": "swarm_ledger_adv_4",
     "label": "swarm \u00d74, ledger + skeptic",
     "family": "multi",
-    "n": 1,
+    "n": 2,
     "scores": [
-     97.5917
+     97.5917,
+     93.4875
     ],
-    "mean": 97.5917,
-    "ci95": 0.0,
-    "tokens_mean": 4138302.21,
-    "wall_mean_s": 4461.084,
-    "cost_actual_mean": 0.30073495,
-    "tokens_x_high": 2.8277806211726264,
-    "wall_x_high": 1.2762665172519818
+    "mean": 95.53960000000001,
+    "ci95": 26.082191000000034,
+    "tokens_mean": 4215103.205,
+    "wall_mean_s": 3533.6279999999997,
+    "cost_actual_mean": 0.34157464000000004,
+    "tokens_x_high": 2.8802602020072454,
+    "wall_x_high": 1.0109316706038456
    }
   ],
   "detector_calibration": [
