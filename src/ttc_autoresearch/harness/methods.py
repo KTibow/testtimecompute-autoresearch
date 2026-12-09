@@ -2623,6 +2623,7 @@ def run_swarm_ledger(
     synthesize: bool = True,
     adversarial_gate: bool = False,
     skeptic_max_tokens: float = 60_000,
+    skeptic_service: bool = False,
 ) -> dict[str, Any]:
     """`swarm_ledger` ("structured swarm"): diverse lenses + harness-verified findings ledger + final synthesis.
 
@@ -2674,6 +2675,8 @@ def run_swarm_ledger(
       rejected and listed as Disputed (with the alternative) for everyone. No verdict, a failed test, or
       refuted=false -> accepted. Each skeptic is capped at `skeptic_max_tokens` weighted tokens; skeptic tokens
       count toward the run's usage and `token_budget`. Reviews are in extra["skeptic_reviews"].
+      `skeptic_service=True` (method `swarm_ledger_adv_svc`; prereg addendum 15) instead attaches the task service to
+      each skeptic jail, so skeptics can run experiments drawn from the run's SAME shared probe budget.
     """
     lenses = [LEDGER_LENSES[i % len(LEDGER_LENSES)] for i in range(n_agents)]
     config: dict[str, Any] = {
@@ -2684,8 +2687,10 @@ def run_swarm_ledger(
         "lenses": [ln[0] for ln in lenses],
         "adversarial_gate": adversarial_gate,
         "skeptic_max_tokens": skeptic_max_tokens if adversarial_gate else None,
+        "skeptic_service": skeptic_service if adversarial_gate else None,
     }
-    method_name = ("swarm_ledger_adv_" if adversarial_gate else "swarm_ledger_") + f"{n_agents}" + (
+    method_name = ("swarm_ledger_adv_svc_" if adversarial_gate and skeptic_service else
+                   "swarm_ledger_adv_" if adversarial_gate else "swarm_ledger_") + f"{n_agents}" + (
         "" if parallel else "_seq")
     if token_budget:
         method_name += f"_b{token_budget / 1000:g}k"
@@ -2705,8 +2710,10 @@ def run_swarm_ledger(
             sk_count[0] += 1
             sid = f"sk{sk_count[0]}-{author}"
         poster_jail.snapshot_commit(f"swarm_ledger({author}): pre-skeptic snapshot")
-        sj = poster_jail.clone_to(run_dir / "skeptics" / sid, branch=sid)  # no service; inherits /ledger
+        sj = poster_jail.clone_to(run_dir / "skeptics" / sid, branch=sid)  # clones never inherit a service
         sj.author_name = sid
+        if skeptic_service:
+            tracker.attach_task_service(sj, sid)  # experiments come out of the run's shared budget
         verdict: dict[str, Any] = {}
         local_stop = threading.Event()
 
@@ -2762,8 +2769,12 @@ def run_swarm_ledger(
             "compared), a proxy for some other mechanism, a measurement or logging artifact, noise or too few "
             "samples, or evidence that does not actually test what the claim says.",
             "/workspace is a copy of the teammate's workspace (data, code, saved results). Write and run your own "
-            "analysis there. You have no access to live experiments or services; use saved data only. Be quick and "
-            "focused: you have a small budget.",
+            "analysis there. " + (
+                "You CAN run live experiments through the task's service, but every run comes out of the team's "
+                "shared budget: run only the few that decide between the claim and your alternative. "
+                if skeptic_service else
+                "You have no access to live experiments or services; use saved data only. ") +
+            "Be quick and focused: you have a small budget.",
             "Finish by calling verdict(...) exactly once. Set refuted=true ONLY if your alternative explains the "
             "evidence at least as well AND your test_script supports it (the harness re-runs it). If the claim "
             "survives your checks, set refuted=false and say briefly what you checked.",
@@ -2790,7 +2801,7 @@ def run_swarm_ledger(
         res = run_agent_session(
             client=client, tracker=tracker, jail=sj, model=model, reasoning_effort=effort, user_prompt=sk_prompt,
             agent_id=sid, extra_tools=[vtool], before_turn_hook=_sk_hook, stop_event=local_stop,
-            grade=False, attach_service=False,
+            grade=False, attach_service=skeptic_service,
         )
         u = tracker.agent_usage.get(sid)
         refuted = bool(verdict.get("refuted_claimed") and verdict.get("test_ok"))

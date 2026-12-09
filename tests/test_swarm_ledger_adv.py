@@ -177,6 +177,9 @@ def test_dispatch_swarm_ledger_adv_spec(monkeypatch):
     monkeypatch.setattr(run_exp, "run_swarm_ledger", lambda *a, **kw: got.append(kw) or {})
     run_exp.dispatch_method(None, "t", "m", "swarm_ledger_adv:4:2876", Path("/nonexistent"), "r")
     run_exp.dispatch_method(None, "t", "m", "swarm_ledger:4", Path("/nonexistent"), "r")
+    run_exp.dispatch_method(None, "t", "m", "swarm_ledger_adv_svc:4:2220", Path("/nonexistent"), "r")
     assert got[0] == {"effort": "high", "n_agents": 4, "parallel": True, "token_budget": 2_876_000.0,
                       "adversarial_gate": True}
     assert got[1] == {"effort": "high", "n_agents": 4, "parallel": True}
+    assert got[2] == {"effort": "high", "n_agents": 4, "parallel": True, "token_budget": 2_220_000.0,
+                      "adversarial_gate": True, "skeptic_service": True}

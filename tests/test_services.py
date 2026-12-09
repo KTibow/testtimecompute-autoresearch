@@ -433,3 +433,36 @@ def test_interactive_grading_gets_a_fresh_grade_instance(tmp_path):
     assert task.services[0].count == 0 and task.services[0].running        # agent instance untouched
     assert all(not s.running for s in task.services[1:])
     tr.close_services()
+
+
+@pytest.mark.parametrize("skeptic_service", [False, True])
+def test_ledger_skeptics_get_a_service_only_when_asked(tmp_path, monkeypatch, skeptic_service):
+    """swarm_ledger_adv keeps skeptics off the task service; swarm_ledger_adv_svc (addendum 15) gives each one."""
+    import ttc_autoresearch.harness.methods as M
+
+    seen: dict[str, dict] = {}
+
+    def fake_session(client, tracker, jail, model, reasoning_effort, user_prompt, agent_id, extra_tools=None, **kw):
+        tools = {spec["function"]["name"]: fn for spec, fn in (extra_tools or [])}
+        if agent_id.startswith("sk"):
+            info = {"service": jail.service_dir is not None, "attach_kw": kw.get("attach_service"),
+                    "can_run": "CAN run live experiments" in user_prompt}
+            if jail.service_dir is not None:
+                info["tag"] = _jail_call(jail, {"op": "inc"})["tag"]
+            seen[agent_id] = info
+            tools["verdict"]({"refuted": False, "alternative": "checked; holds"})
+        elif agent_id == "a1":
+            out = tools["post_finding"]({"claim": "val.txt holds the value 1 in this workspace",
+                                         "evidence_script": "print('value in val.txt:', open('val.txt').read().strip())"})
+            assert out.startswith("ACCEPTED"), out
+        return {"stop_reason": "natural", "turns": 1, "final_text": "done"}
+
+    monkeypatch.setattr(M, "run_agent_session", fake_session)
+    task = SvcTask()
+    s = M.run_swarm_ledger(None, task, "m", tmp_path / "run", "r", n_agents=1, adversarial_gate=True,
+                           skeptic_service=skeptic_service)
+    assert s["method"] == ("swarm_ledger_adv_svc_1" if skeptic_service else "swarm_ledger_adv_1")
+    (sk,) = seen.values()
+    assert sk["service"] is skeptic_service and sk["attach_kw"] is skeptic_service and sk["can_run"] is skeptic_service
+    if skeptic_service:
+        assert sk["tag"].startswith("agent:sk1-a1")  # its own instance, not the poster's
