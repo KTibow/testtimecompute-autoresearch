@@ -243,3 +243,11 @@ recall and precision used because the findings score floors near 0 on this task)
 Artifact endpoint: no prediction of ordering (single and restarts are flat at ~45; the shared 120-run budget binds).
 If board does not beat ledger on precision here, the calib_shift result is task-specific, not a general property of
 interpretation tasks.
+
+## Deviation note (2026-12-09): superopt_v3 screen stopped at n=3 (addendum 5 planned n=4)
+The r4 round's first run (itemloop_all r4) was OOM-killed at the unit's 4 GB cap (agent search code plus the jail's
+RAM-backed /tmp); a subagents_4 r2 attempt had died the same way at 3 GB earlier. Raising the cap is not possible
+alongside the user's other workloads on this 7 GB machine. Each compared method has n=3 natural-stopping runs
+(itemloop_all 166.6/165.1/173.0, restarts_4 175.2/162.2/167.5, subagents_4 177.2/160.2/173.0, reasoning_high
+126.4/142.9/132.4). The partial r4 run is in results/aborted_memory_reaped/ and excluded. Decided after seeing n=3
+results; reported as a deviation.
