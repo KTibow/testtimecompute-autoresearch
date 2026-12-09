@@ -12,7 +12,7 @@ import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from ttc_autoresearch.jail import GitJail, truncate_output
 
@@ -614,6 +614,11 @@ class FindingsLedger:
     `dedupe_threshold` with an already accepted finding, any author) are rejected before running anything, and again
     after the run (a teammate may have posted the same claim meanwhile).
 
+    Optional `gate(author, claim, script, output, jail) -> (accept, reason)` runs after the evidence passed and before
+    acceptance, outside the lock (it may take minutes, e.g. a skeptic session). A gate rejection is recorded with its
+    reason, listed under "Disputed" in the mirror so every agent sees the alternative explanation, and returned to
+    the poster. A gate that raises counts as no objection (the finding is accepted and the error is noted).
+
     The ledger lives in host memory. It is mirrored to `ledger_dir` (FINDINGS.md + scripts/F-NNN.py, rewritten
     atomically on every acceptance), which methods bind READ-ONLY into each jail (at /ledger): agents can read it but
     writes fail, and nothing an agent writes anywhere is ever read back into the ledger.
@@ -631,6 +636,7 @@ class FindingsLedger:
         min_claim_chars: int = 15,
         max_script_chars: int = 20000,
         log_path: Path | None = None,
+        gate: Callable[[str, str, str, str, GitJail], tuple[bool, str]] | None = None,
     ):
         self.ledger_dir = Path(ledger_dir).resolve()
         (self.ledger_dir / "scripts").mkdir(parents=True, exist_ok=True)
@@ -644,7 +650,9 @@ class FindingsLedger:
         self.log_path = log_path
         self._lock = threading.Lock()
         self._t0 = time.monotonic()
+        self.gate = gate
         self.findings: list[Finding] = []
+        self.disputed: list[dict[str, Any]] = []   # passed the evidence check, rejected by the gate (with its reason)
         self.posts: list[dict[str, Any]] = []      # every attempt, accepted or not
         self.cursor: dict[str, int] = {}           # agent -> number of findings already considered for delivery
         self.seen: dict[str, list[dict[str, str]]] = {}  # agent -> [{fid, via}] (first delivery of others' findings)
@@ -731,6 +739,23 @@ class FindingsLedger:
         if not any(ch.isdigit() for ch in stripped):
             return _reject("evidence output contains no numbers; print the quantitative evidence (counts, scores, "
                            "errors, measured values)", out, res.duration_s)
+        gate_note = ""
+        if self.gate is not None:
+            try:
+                ok, why = self.gate(author, claim, script, truncate_output(out, self.max_output_chars), jail)
+            except Exception as e:  # a broken gate must not silently block every finding
+                ok, why = True, f"gate error ({type(e).__name__}: {e}); accepted without review"
+            if not ok:
+                with self._lock:
+                    self.disputed.append({"agent": author, "lens": lens, "claim": claim, "reason": why[:3000],
+                                          "t": round(time.monotonic() - self._t0, 2)})
+                    self._record(author, lens, claim, script, False, f"disputed by skeptic: {why}", output=out,
+                                 duration_s=res.duration_s)
+                    self._write_mirror()
+                return ("REJECTED (not added to the ledger): an independent skeptic found a simpler explanation "
+                        f"that its own test supports:\n{why[:3000]}\nRevise the claim (e.g. control for this) and "
+                        "post again, or drop it.")
+            gate_note = why
         with self._lock:
             dup = self._dup_of(claim)
             if dup is not None:
@@ -742,8 +767,8 @@ class FindingsLedger:
                         output=truncate_output(out, self.max_output_chars),
                         t=round(time.monotonic() - self._t0, 2), duration_s=round(res.duration_s, 2))
             self.findings.append(f)
-            self._record(author, lens, claim, script, True, "accepted", fid=fid, output=f.output,
-                         duration_s=res.duration_s)
+            self._record(author, lens, claim, script, True, "accepted" + (f" ({gate_note})" if gate_note else ""),
+                         fid=fid, output=f.output, duration_s=res.duration_s)
             self._write_mirror()
         return (f"ACCEPTED as {fid} and broadcast to all teammates (evidence ran in {res.duration_s:.1f}s). "
                 f"Evidence output (key lines):\n{f.key_lines()}")
@@ -782,6 +807,11 @@ class FindingsLedger:
         for f in self.findings:
             lines += [f"## {f.fid} by {f.agent} ({f.lens}), t={f.t:.0f}s", "", f.claim, "", "Evidence output:",
                       "```", f.output.rstrip(), "```", ""]
+        if self.disputed:
+            lines += ["# Disputed (evidence ran, but an independent skeptic's alternative explanation passed its own "
+                      "test; NOT verified)", ""]
+            for d in self.disputed:
+                lines += [f"- by {d['agent']} ({d['lens']}): {d['claim']}", f"  skeptic: {d['reason'][:1200]}", ""]
         return "\n".join(lines)
 
     def read_all(self, agent_id: str) -> str:

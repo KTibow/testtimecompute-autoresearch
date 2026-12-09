@@ -19,7 +19,7 @@ from ttc_autoresearch.harness.agent import SYSTEM_PROMPT_BASE, RunTracker, run_a
 from ttc_autoresearch.harness.board import FindingsLedger, MessageBoard, RogueBlackboard
 from ttc_autoresearch.harness.elo import run_elo_tournament
 from ttc_autoresearch.inferhub import InferHubClient
-from ttc_autoresearch.jail import GitJail
+from ttc_autoresearch.jail import GitJail, truncate_output
 
 
 def _init_workspace(run_dir: Path, task: ResearchTask, name: str = "workspace") -> GitJail:
@@ -2621,6 +2621,8 @@ def run_swarm_ledger(
     status_every: int = 8,
     max_synth_ledger_chars: int = 40_000,
     synthesize: bool = True,
+    adversarial_gate: bool = False,
+    skeptic_max_tokens: float = 60_000,
 ) -> dict[str, Any]:
     """`swarm_ledger` ("structured swarm"): diverse lenses + harness-verified findings ledger + final synthesis.
 
@@ -2662,6 +2664,16 @@ def run_swarm_ledger(
     - Telemetry (`extra`): per-agent lens, weighted tokens, turns, stop reason, public score, posts/accepted, findings
       seen (fid + via prompt/hook/read_findings), injections, files touched; the whole ledger; synthesizer result and
       whether it improved the public score; selection; pairwise Jaccard of files touched across agents; service usage.
+    - Adversarial gate (`adversarial_gate=True`, method `swarm_ledger_adv`; prereg addendum 13): after a finding's
+      evidence passes, the poster's workspace is committed and cloned into `skeptics/<sid>` and a fresh, UNGRADED
+      skeptic session (same model/effort, no task service so it cannot spend a shared probe budget, nothing it does
+      is graded or selectable) gets the claim, script and output and must look for a simpler or different
+      explanation (confounder, mix/selection, proxy, artifact, noise, evidence not testing the claim). It ends by
+      calling `verdict(refuted, alternative, test_script)`. A refutation counts only if the harness re-runs
+      `test_script` read-only in the skeptic's workspace and it exits 0 printing numbers; then the finding is
+      rejected and listed as Disputed (with the alternative) for everyone. No verdict, a failed test, or
+      refuted=false -> accepted. Each skeptic is capped at `skeptic_max_tokens` weighted tokens; skeptic tokens
+      count toward the run's usage and `token_budget`. Reviews are in extra["skeptic_reviews"].
     """
     lenses = [LEDGER_LENSES[i % len(LEDGER_LENSES)] for i in range(n_agents)]
     config: dict[str, Any] = {
@@ -2670,8 +2682,11 @@ def run_swarm_ledger(
         "evidence_timeout_s": evidence_timeout_s, "status_every": status_every,
         "max_synth_ledger_chars": max_synth_ledger_chars, "synthesize": synthesize,
         "lenses": [ln[0] for ln in lenses],
+        "adversarial_gate": adversarial_gate,
+        "skeptic_max_tokens": skeptic_max_tokens if adversarial_gate else None,
     }
-    method_name = f"swarm_ledger_{n_agents}" + ("" if parallel else "_seq")
+    method_name = ("swarm_ledger_adv_" if adversarial_gate else "swarm_ledger_") + f"{n_agents}" + (
+        "" if parallel else "_seq")
     if token_budget:
         method_name += f"_b{token_budget / 1000:g}k"
     tracker = RunTracker(run_id, task, model, method_name, config, run_dir)
@@ -2679,7 +2694,122 @@ def run_swarm_ledger(
     ledger_dir = run_dir / "ledger"
     if ledger_dir.exists():
         shutil.rmtree(ledger_dir)
-    ledger = FindingsLedger(ledger_dir, timeout_s=evidence_timeout_s, log_path=run_dir / "ledger.jsonl")
+    skeptic_reviews: list[dict[str, Any]] = []
+    sk_lock = threading.Lock()
+    sk_count = [0]
+
+    def _skeptic_gate(author: str, claim: str, script: str, output: str, poster_jail: GitJail) -> tuple[bool, str]:
+        if stop_ev.is_set():
+            return True, "skeptic skipped (swarm stopping)"
+        with sk_lock:
+            sk_count[0] += 1
+            sid = f"sk{sk_count[0]}-{author}"
+        poster_jail.snapshot_commit(f"swarm_ledger({author}): pre-skeptic snapshot")
+        sj = poster_jail.clone_to(run_dir / "skeptics" / sid, branch=sid)  # no service; inherits /ledger
+        sj.author_name = sid
+        verdict: dict[str, Any] = {}
+        local_stop = threading.Event()
+
+        def _verdict(a: dict[str, Any]) -> str:
+            refuted = bool(a.get("refuted"))
+            alt = str(a.get("alternative") or "").strip()
+            test = str(a.get("test_script") or "")
+            rec: dict[str, Any] = {"refuted_claimed": refuted, "alternative": alt[:2000]}
+            if refuted:
+                if not alt or not test.strip():
+                    return ("A refutation needs both `alternative` and a `test_script` that prints the numbers "
+                            "supporting it. Call verdict again.")
+                r = sj.exec("python3 -", timeout_s=evidence_timeout_s, max_output_chars=12_000,
+                            readonly_workspace=True, stdin_text=test)
+                out = (r.stdout or "").strip()
+                rec["test_output"] = truncate_output(out, 3000)
+                rec["test_ok"] = (not r.timed_out and r.returncode == 0 and len(out) >= 10
+                                  and any(ch.isdigit() for ch in out))
+                if not rec["test_ok"]:
+                    rec["test_error"] = ("timed out" if r.timed_out else
+                                         f"exit {r.returncode}: {(r.stderr or '')[-800:]}" if r.returncode else
+                                         "printed no numbers")
+            verdict.update(rec)
+            local_stop.set()
+            return "Verdict recorded. You are done; stop now."
+
+        vtool = ({
+            "type": "function",
+            "function": {
+                "name": "verdict",
+                "description": "Finish your review. Call exactly once.",
+                "parameters": {"type": "object", "properties": {
+                    "refuted": {"type": "boolean", "description": (
+                        "true only if you found an alternative explanation that accounts for the evidence at least "
+                        "as well and your own test supports it")},
+                    "alternative": {"type": "string", "description": "The alternative explanation, with its numbers."},
+                    "test_script": {"type": "string", "description": (
+                        "Python 3 that reproduces your test from files in /workspace and prints the numbers "
+                        "(re-run by the harness read-only). Required if refuted.")},
+                }, "required": ["refuted", "alternative"]},
+            },
+        }, _verdict)
+        task_ctx = task.prompt()
+        if len(task_ctx) > 8000:
+            task_ctx = task_ctx[:8000] + "\n... (task description truncated)"
+        sk_prompt = "\n".join([
+            "=== SKEPTIC REVIEW ===",
+            "You are an independent skeptic on a research team. A teammate wants to add the finding below to the "
+            "team's verified ledger. Their evidence script already ran and printed the output shown, so the NUMBERS "
+            "reproduce. Your job is to check whether the CLAIM follows from them.",
+            "Look for a simpler or different explanation of the same evidence: a confounder or another variable that "
+            "moves with the one blamed, a change in mix or selection (e.g. different composition of the data being "
+            "compared), a proxy for some other mechanism, a measurement or logging artifact, noise or too few "
+            "samples, or evidence that does not actually test what the claim says.",
+            "/workspace is a copy of the teammate's workspace (data, code, saved results). Write and run your own "
+            "analysis there. You have no access to live experiments or services; use saved data only. Be quick and "
+            "focused: you have a small budget.",
+            "Finish by calling verdict(...) exactly once. Set refuted=true ONLY if your alternative explains the "
+            "evidence at least as well AND your test_script supports it (the harness re-runs it). If the claim "
+            "survives your checks, set refuted=false and say briefly what you checked.",
+            "",
+            "Task context (for orientation only; do not work on the task itself):",
+            task_ctx,
+            "",
+            f"Finding posted by {author}:",
+            claim,
+            "",
+            "Evidence script:",
+            "```python", script[:8000], "```",
+            "",
+            "Evidence output:",
+            "```", output[:3000], "```",
+        ])
+
+        def _sk_hook(_turn: int, _msgs: list[dict[str, Any]]) -> str | None:
+            u = tracker.agent_usage.get(sid)
+            if stop_ev.is_set() or (u is not None and float(u.weighted_tokens) >= skeptic_max_tokens):
+                local_stop.set()
+            return None
+
+        res = run_agent_session(
+            client=client, tracker=tracker, jail=sj, model=model, reasoning_effort=effort, user_prompt=sk_prompt,
+            agent_id=sid, extra_tools=[vtool], before_turn_hook=_sk_hook, stop_event=local_stop,
+            grade=False, attach_service=False,
+        )
+        u = tracker.agent_usage.get(sid)
+        refuted = bool(verdict.get("refuted_claimed") and verdict.get("test_ok"))
+        review = {"sid": sid, "author": author, "claim": claim[:600], "refuted": refuted,
+                  "verdict_given": bool(verdict), **verdict,
+                  "weighted_tokens": round(float(u.weighted_tokens), 1) if u is not None else 0.0,
+                  "turns": res.get("turns"), "stop_reason": res.get("stop_reason")}
+        with sk_lock:
+            skeptic_reviews.append(review)
+        if refuted:
+            return False, f"{verdict.get('alternative', '')}\nSkeptic's test output:\n{verdict.get('test_output', '')}"
+        if not verdict:
+            return True, f"skeptic {sid} gave no verdict"
+        if verdict.get("refuted_claimed"):
+            return True, f"skeptic {sid}'s refutation failed its own test ({verdict.get('test_error', '')[:200]})"
+        return True, f"survived skeptic {sid}"
+
+    ledger = FindingsLedger(ledger_dir, timeout_s=evidence_timeout_s, log_path=run_dir / "ledger.jsonl",
+                            gate=_skeptic_gate if adversarial_gate else None)
     ws = run_dir / "workspace"
     if ws.exists():
         shutil.rmtree(ws)
@@ -2878,7 +3008,9 @@ def run_swarm_ledger(
             "n_posts": len(posts), "n_accepted": sum(1 for p in posts if p["accepted"]),
             "n_rejected": sum(1 for p in posts if not p["accepted"]), "posts": posts,
             "synth_saw": seen.get("synth", []),
+            "n_disputed": len(ledger.disputed),
         },
+        "skeptic_reviews": skeptic_reviews if adversarial_gate else None,
         "synthesizer": synth,
         "selected": {
             "source": win_name, "public_score": win_pub,

@@ -313,14 +313,21 @@ def run_agent_session(
     max_wall_s: float | None = None,
     max_context_tokens: int | None = None,
     context_warn_frac: float = 0.8,
+    grade: bool = True,
+    attach_service: bool = True,
 ) -> dict[str, Any]:
     """Run a single agent conversation naturally until it stops calling tools (NO turn caps!).
 
     `max_context_tokens` (default None = off, so existing methods are unchanged) caps one session's context: once the
     last call's prompt_tokens reaches `context_warn_frac` of the cap the agent gets ONE wrap-up note, and once it
     exceeds the cap the session stops cleanly (after its tool calls ran) with stop_reason "context_cap".
+
+    `grade=False` runs an UNGRADED helper session (e.g. a ledger skeptic): no checkpoint is graded or added to the run's
+    curve, so a helper's workspace can never be selected as the run's artifact. `attach_service=False` keeps the task
+    service (and any shared probe budget) away from the session's jail. Both default to the old behaviour.
     """
-    tracker.attach_task_service(jail, agent_id)  # idempotent; methods normally attach when creating the jail
+    if attach_service:
+        tracker.attach_task_service(jail, agent_id)  # idempotent; methods normally attach when creating the jail
     dispatcher = ToolDispatcher(jail, allowed_base_tools=allowed_base_tools)
     for schema, fn in (extra_tools or []):
         dispatcher.register(schema, fn)
@@ -432,7 +439,8 @@ def run_agent_session(
                 continue
             final_text = resp.content or ""
             # Grade final state of this segment
-            tracker.checkpoint_and_grade(agent_id, jail, f"turn_{turn}_done")
+            if grade:
+                tracker.checkpoint_and_grade(agent_id, jail, f"turn_{turn}_done")
             if nudges_used < continue_nudges:
                 # Track whether agent did zero work since the last nudge
                 if nudges_used > 0 and not mutated_since_nudge:
@@ -469,7 +477,7 @@ def run_agent_session(
             })
 
         # Continuous scoring whenever workspace actually changed!
-        if grade_each_mutation and mutated_this_turn and jail.has_uncommitted_changes():
+        if grade and grade_each_mutation and mutated_this_turn and jail.has_uncommitted_changes():
             tracker.checkpoint_and_grade(agent_id, jail, f"turn_{turn}")
 
         # Pathological infinite identical-loop detector (NEVER triggers on normal work)
@@ -482,7 +490,8 @@ def run_agent_session(
             break
 
     # Ensure final workspace state is graded & committed
-    tracker.checkpoint_and_grade(agent_id, jail, "session_end", force=True)
+    if grade:
+        tracker.checkpoint_and_grade(agent_id, jail, "session_end", force=True)
     if messages_out is not None:
         messages_out.clear()
         messages_out.extend(messages)
