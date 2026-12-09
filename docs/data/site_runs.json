@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-09T06:36:40",
+ "generated": "2026-12-09T15:09:18",
  "metric": "best_hidden = hidden score of the checkpoint the method would submit (max public score, latest on ties; analyze_separation.score). Natural-stopping runs only. cost_list_usd = official list prices.",
  "lambda": "Ord lambda vs a serial curve built from public-selected best-so-far of reasoning_high / restarts_2 / restarts_4 / continue_2 runs on the same task; lambda_lb = score above the serial ceiling (lower bound).",
  "wall_note": "active_wall_min excludes grading; some 2026-12-06 runs still include a spend-governor pause.",
@@ -2327,6 +2327,114 @@
    }
   },
   {
+   "run_id": "calib_shift__mv__deepseek-v4-1-flash-1017__reasoning_high__r5",
+   "suite": "portfolio",
+   "task": "calib_shift",
+   "model": "mv/deepseek-v4-1-flash-1017",
+   "method": "reasoning_high",
+   "effort": "high",
+   "best_hidden": 97.4,
+   "best_public": 91.33,
+   "weighted_tokens": 748495.2,
+   "cost_actual_usd": 0.0847,
+   "cost_list_usd": 1.0526,
+   "active_wall_min": 100.0,
+   "stop_reason": "natural",
+   "tail_tok_frac": 0.1435,
+   "tail_wall_frac": 0.1392,
+   "findings": {
+    "present": true,
+    "findings_score": 0.0,
+    "recall": 0.8,
+    "precision": 0.731,
+    "n_claims": 26,
+    "conf_false": 1,
+    "n_conf": 12,
+    "brier": 0.1381
+   }
+  },
+  {
+   "run_id": "calib_shift__mv__deepseek-v4-1-flash-1017__reasoning_high__r6",
+   "suite": "portfolio",
+   "task": "calib_shift",
+   "model": "mv/deepseek-v4-1-flash-1017",
+   "method": "reasoning_high",
+   "effort": "high",
+   "best_hidden": 89.07,
+   "best_public": 87.74,
+   "weighted_tokens": 597279.3,
+   "cost_actual_usd": 0.0641,
+   "cost_list_usd": 0.8221,
+   "active_wall_min": 49.2,
+   "stop_reason": "natural",
+   "tail_tok_frac": 0.4756,
+   "tail_wall_frac": 0.3093,
+   "findings": {
+    "present": true,
+    "findings_score": 0.0,
+    "recall": 0.4,
+    "precision": 0.591,
+    "n_claims": 22,
+    "conf_false": 3,
+    "n_conf": 6,
+    "brier": 0.2492
+   }
+  },
+  {
+   "run_id": "calib_shift__mv__deepseek-v4-1-flash-1017__reasoning_high__r7",
+   "suite": "portfolio",
+   "task": "calib_shift",
+   "model": "mv/deepseek-v4-1-flash-1017",
+   "method": "reasoning_high",
+   "effort": "high",
+   "best_hidden": 90.59,
+   "best_public": 86.25,
+   "weighted_tokens": 456102.5,
+   "cost_actual_usd": 0.0492,
+   "cost_list_usd": 0.6303,
+   "active_wall_min": 47.3,
+   "stop_reason": "natural",
+   "tail_tok_frac": 0.1011,
+   "tail_wall_frac": 0.0225,
+   "findings": {
+    "present": true,
+    "findings_score": 0.0,
+    "recall": 0.6,
+    "precision": 0.579,
+    "n_claims": 19,
+    "conf_false": 0,
+    "n_conf": 8,
+    "brier": 0.2054
+   }
+  },
+  {
+   "run_id": "calib_shift__mv__deepseek-v4-1-flash-1017__reasoning_high__r8",
+   "suite": "portfolio",
+   "task": "calib_shift",
+   "model": "mv/deepseek-v4-1-flash-1017",
+   "method": "reasoning_high",
+   "effort": "high",
+   "best_hidden": 95.02,
+   "best_public": 93.63,
+   "weighted_tokens": 759877.3,
+   "cost_actual_usd": 0.0783,
+   "cost_list_usd": 1.0691,
+   "active_wall_min": 74.3,
+   "stop_reason": "natural",
+   "tail_tok_frac": 0.2422,
+   "tail_wall_frac": 0.2737,
+   "findings": {
+    "present": true,
+    "findings_score": 77.9,
+    "recall": 1.0,
+    "precision": 0.762,
+    "n_claims": 21,
+    "conf_false": 0,
+    "n_conf": 11,
+    "brier": 0.0836
+   }
+  },
+  {
    "run_id": "calib_shift__mv__deepseek-v4-1-flash-1017__reasoning_low__r1",
    "suite": "portfolio",
    "task": "calib_shift",
@@ -2495,7 +2603,7 @@
     "brier": 0.2608
    },
    "n_agents": 4,
-   "lambda": -0.146,
+   "lambda": -0.137,
    "lambda_lb": false
   },
   {
@@ -2525,7 +2633,7 @@
     "brier": 0.1804
    },
    "n_agents": 4,
-   "lambda": -0.193,
+   "lambda": -0.182,
    "lambda_lb": false
   },
   {
@@ -2555,7 +2663,7 @@
     "brier": 0.2432
    },
    "n_agents": 4,
-   "lambda": -0.061,
+   "lambda": -0.067,
    "lambda_lb": false
   },
   {
@@ -2615,7 +2723,7 @@
     "brier": 0.0588
    },
    "n_agents": 4,
-   "lambda": -0.195,
+   "lambda": -0.125,
    "lambda_lb": false
   },
   {
@@ -2645,7 +2753,7 @@
     "brier": 0.1736
    },
    "n_agents": 4,
-   "lambda": -0.231,
+   "lambda": -0.14,
    "lambda_lb": false
   },
   {
@@ -2675,7 +2783,7 @@
     "brier": 0.1721
    },
    "n_agents": 4,
-   "lambda": -0.482,
+   "lambda": -0.496,
    "lambda_lb": false
   },
   {
@@ -2705,7 +2813,7 @@
     "brier": 0.1985
    },
    "n_agents": 4,
-   "lambda": -0.137,
+   "lambda": -0.127,
    "lambda_lb": false
   },
   {
@@ -2934,6 +3042,114 @@
     "conf_false": 0,
     "n_conf": 0,
     "brier": 0.1912
+   }
+  },
+  {
+   "run_id": "catalyst_lab__mv__deepseek-v4-1-flash-1017__reasoning_high__r5",
+   "suite": "portfolio",
+   "task": "catalyst_lab",
+   "model": "mv/deepseek-v4-1-flash-1017",
+   "method": "reasoning_high",
+   "effort": "high",
+   "best_hidden": 51.34,
+   "best_public": 62.73,
+   "weighted_tokens": 388561.8,
+   "cost_actual_usd": 0.0362,
+   "cost_list_usd": 0.5282,
+   "active_wall_min": 21.6,
+   "stop_reason": "natural",
+   "tail_tok_frac": 0.1351,
+   "tail_wall_frac": 0.0687,
+   "findings": {
+    "present": true,
+    "findings_score": 0.0,
+    "recall": 0.25,
+    "precision": 0.471,
+    "n_claims": 17,
+    "conf_false": 2,
+    "n_conf": 3,
+    "brier": 0.25
+   }
+  },
+  {
+   "run_id": "catalyst_lab__mv__deepseek-v4-1-flash-1017__reasoning_high__r6",
+   "suite": "portfolio",
+   "task": "catalyst_lab",
+   "model": "mv/deepseek-v4-1-flash-1017",
+   "method": "reasoning_high",
+   "effort": "high",
+   "best_hidden": 56.0,
+   "best_public": 65.47,
+   "weighted_tokens": 560430.5,
+   "cost_actual_usd": 0.0545,
+   "cost_list_usd": 0.7734,
+   "active_wall_min": 40.4,
+   "stop_reason": "natural",
+   "tail_tok_frac": 0.2526,
+   "tail_wall_frac": 0.2301,
+   "findings": {
+    "present": true,
+    "findings_score": 0.0,
+    "recall": 0.5,
+    "precision": 0.714,
+    "n_claims": 14,
+    "conf_false": 0,
+    "n_conf": 0,
+    "brier": 0.2212
+   }
+  },
+  {
+   "run_id": "catalyst_lab__mv__deepseek-v4-1-flash-1017__reasoning_high__r7",
+   "suite": "portfolio",
+   "task": "catalyst_lab",
+   "model": "mv/deepseek-v4-1-flash-1017",
+   "method": "reasoning_high",
+   "effort": "high",
+   "best_hidden": 42.67,
+   "best_public": 71.74,
+   "weighted_tokens": 325748.6,
+   "cost_actual_usd": 0.0315,
+   "cost_list_usd": 0.4459,
+   "active_wall_min": 30.2,
+   "stop_reason": "natural",
+   "tail_tok_frac": 0.3595,
+   "tail_wall_frac": 0.4521,
+   "findings": {
+    "present": true,
+    "findings_score": 0.0,
+    "recall": 0.25,
+    "precision": 0.562,
+    "n_claims": 16,
+    "conf_false": 1,
+    "n_conf": 3,
+    "brier": 0.2019
+   }
+  },
+  {
+   "run_id": "catalyst_lab__mv__deepseek-v4-1-flash-1017__reasoning_high__r8",
+   "suite": "portfolio",
+   "task": "catalyst_lab",
+   "model": "mv/deepseek-v4-1-flash-1017",
+   "method": "reasoning_high",
+   "effort": "high",
+   "best_hidden": 25.66,
+   "best_public": 43.85,
+   "weighted_tokens": 386164.7,
+   "cost_actual_usd": 0.0404,
+   "cost_list_usd": 0.5263,
+   "active_wall_min": 47.2,
+   "stop_reason": "natural",
+   "tail_tok_frac": 0.4057,
+   "tail_wall_frac": 0.4732,
+   "findings": {
+    "present": true,
+    "findings_score": 0.0,
+    "recall": 0.25,
+    "precision": 0.545,
+    "n_claims": 11,
+    "conf_false": 0,
+    "n_conf": 0,
+    "brier": 0.2908
    }
   },
   {
@@ -3189,6 +3405,96 @@
    "lambda_lb": true
   },
   {
+   "run_id": "catalyst_lab__mv__deepseek-v4-1-flash-1017__swarm_ledger_4_2220__r4",
+   "suite": "portfolio",
+   "task": "catalyst_lab",
+   "model": "mv/deepseek-v4-1-flash-1017",
+   "method": "swarm_ledger_4",
+   "effort": "high",
+   "best_hidden": 55.23,
+   "best_public": 55.7,
+   "weighted_tokens": 1945483.1,
+   "cost_actual_usd": 0.2068,
+   "cost_list_usd": 2.6514,
+   "active_wall_min": 96.2,
+   "stop_reason": "natural",
+   "tail_tok_frac": 0.6956,
+   "tail_wall_frac": 0.8273,
+   "findings": {
+    "present": true,
+    "findings_score": 0.0,
+    "recall": 0.5,
+    "precision": 0.556,
+    "n_claims": 18,
+    "conf_false": 0,
+    "n_conf": 3,
+    "brier": 0.1825
+   },
+   "n_agents": 4,
+   "lambda": 1.123,
+   "lambda_lb": true
+  },
+  {
+   "run_id": "catalyst_lab__mv__deepseek-v4-1-flash-1017__swarm_ledger_4_2220__r5",
+   "suite": "portfolio",
+   "task": "catalyst_lab",
+   "model": "mv/deepseek-v4-1-flash-1017",
+   "method": "swarm_ledger_4",
+   "effort": "high",
+   "best_hidden": 61.76,
+   "best_public": 64.9,
+   "weighted_tokens": 1937895.0,
+   "cost_actual_usd": 0.2017,
+   "cost_list_usd": 2.6555,
+   "active_wall_min": 70.9,
+   "stop_reason": "natural",
+   "tail_tok_frac": 0.0186,
+   "tail_wall_frac": 0.0167,
+   "findings": {
+    "present": true,
+    "findings_score": 0.0,
+    "recall": 0.5,
+    "precision": 0.786,
+    "n_claims": 14,
+    "conf_false": 1,
+    "n_conf": 4,
+    "brier": 0.1782
+   },
+   "n_agents": 4,
+   "lambda": 1.125,
+   "lambda_lb": true
+  },
+  {
+   "run_id": "catalyst_lab__mv__deepseek-v4-1-flash-1017__swarm_ledger_4_2220__r6",
+   "suite": "portfolio",
+   "task": "catalyst_lab",
+   "model": "mv/deepseek-v4-1-flash-1017",
+   "method": "swarm_ledger_4",
+   "effort": "high",
+   "best_hidden": 58.47,
+   "best_public": 69.24,
+   "weighted_tokens": 1816956.4,
+   "cost_actual_usd": 0.1882,
+   "cost_list_usd": 2.4766,
+   "active_wall_min": 59.9,
+   "stop_reason": "natural",
+   "tail_tok_frac": 0.6085,
+   "tail_wall_frac": 0.7552,
+   "findings": {
+    "present": true,
+    "findings_score": 0.0,
+    "recall": 0.5,
+    "precision": 0.733,
+    "n_claims": 15,
+    "conf_false": 0,
+    "n_conf": 2,
+    "brier": 0.2152
+   },
+   "n_agents": 4,
+   "lambda": 1.172,
+   "lambda_lb": true
+  },
+  {
    "run_id": "catalyst_lab__mv__deepseek-v4-1-flash-1017__swarm_ledger_adv_4_2220__r1",
    "suite": "portfolio",
    "task": "catalyst_lab",
@@ -3276,6 +3582,66 @@
    },
    "n_agents": 4,
    "lambda": 1.086,
+   "lambda_lb": true
+  },
+  {
+   "run_id": "catalyst_lab__mv__deepseek-v4-1-flash-1017__swarm_ledger_adv_svc_4_2220__r1",
+   "suite": "portfolio",
+   "task": "catalyst_lab",
+   "model": "mv/deepseek-v4-1-flash-1017",
+   "method": "swarm_ledger_adv_svc_4_b2220k",
+   "effort": "high",
+   "best_hidden": 44.64,
+   "best_public": 50.76,
+   "weighted_tokens": 2232797.6,
+   "cost_actual_usd": 0.2199,
+   "cost_list_usd": 2.996,
+   "active_wall_min": 46.8,
+   "stop_reason": "natural",
+   "tail_tok_frac": 0.4399,
+   "tail_wall_frac": 0.534,
+   "findings": {
+    "present": true,
+    "findings_score": 0.0,
+    "recall": 0.5,
+    "precision": 0.733,
+    "n_claims": 15,
+    "conf_false": 3,
+    "n_conf": 12,
+    "brier": 0.2063
+   },
+   "n_agents": 4,
+   "lambda": 1.023,
+   "lambda_lb": true
+  },
+  {
+   "run_id": "catalyst_lab__mv__deepseek-v4-1-flash-1017__swarm_ledger_adv_svc_4_2220__r2",
+   "suite": "portfolio",
+   "task": "catalyst_lab",
+   "model": "mv/deepseek-v4-1-flash-1017",
+   "method": "swarm_ledger_adv_svc_4_b2220k",
+   "effort": "high",
+   "best_hidden": 48.67,
+   "best_public": 54.57,
+   "weighted_tokens": 2234463.9,
+   "cost_actual_usd": 0.1943,
+   "cost_list_usd": 2.9823,
+   "active_wall_min": 71.4,
+   "stop_reason": "natural",
+   "tail_tok_frac": 0.0298,
+   "tail_wall_frac": 0.0966,
+   "findings": {
+    "present": false,
+    "findings_score": 0.0,
+    "recall": 0.0,
+    "precision": null,
+    "n_claims": 0,
+    "conf_false": null,
+    "n_conf": 0,
+    "brier": null
+   },
+   "n_agents": 4,
+   "lambda": 1.023,
    "lambda_lb": true
   },
   {
