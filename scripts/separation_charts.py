@@ -14,6 +14,7 @@ import argparse
 import collections
 import json
 import math
+import re
 import statistics as st
 import sys
 from pathlib import Path
@@ -39,13 +40,17 @@ ORDER = [  # (method key, label, family)
     ("reasoning_max", "single, max effort", "single"),
     ("restarts_4", "restarts ×4", "sequential"),
     ("itemloop_all", "for-loop (1 session / item)", "sequential"),
+    ("wf_scout_loop", "scout → for-loop", "sequential"),
+    ("wf_scout_loop_verify", "scout → for-loop → verify", "sequential"),
     ("subagents_4", "subagents ×4", "multi"),
     ("swarm_notalk_4", "swarm ×4, isolated", "multi"),
     ("swarm_rogue_board_4", "swarm ×4, board", "multi"),
     ("swarm_evo", "swarm ×4, evo-islands", "multi"),
+    ("swarm_ledger_4", "swarm ×4, verified ledger", "multi"),
+    ("swarm_ledger_adv_4", "swarm ×4, ledger + skeptic", "multi"),
 ]
-TASKS = ["reverse_engineer_v3", "accel_kernels", "kestrel_cc", "detector_calibration", "silicon_isa",
-         "riscv_emu_blind", "jq_full_blind", "causal_forensics"]
+TASKS = ["reverse_engineer_v3", "accel_kernels", "kestrel_cc", "superopt_v3", "silicon_isa", "detector_calibration",
+         "calib_shift", "catalyst_lab", "riscv_emu_blind", "jq_full_blind", "causal_forensics"]
 TITLES = {
     "reverse_engineer_v3": "reverse_engineer_v3: 24 independent functions",
     "accel_kernels": "accel_kernels: 10 kernels for an invented accelerator",
@@ -55,6 +60,9 @@ TITLES = {
     "riscv_emu_blind": "riscv_emu_blind: emulator without visible tests",
     "jq_full_blind": "jq_full_blind: jq CLI without visible tests",
     "causal_forensics": "causal_forensics: data forensics + causal estimates",
+    "superopt_v3": "superopt_v3: 16 routines to shorten (no ceiling)",
+    "calib_shift": "calib_shift: fraud-score calibration under shift",
+    "catalyst_lab": "catalyst_lab: undocumented reactor, 120 shared runs",
 }
 
 plt.rcParams.update({
@@ -66,7 +74,9 @@ T975 = {1: 12.71, 2: 4.30, 3: 3.18, 4: 2.78, 5: 2.57, 6: 2.45, 7: 2.36, 8: 2.31,
 
 
 def method_key(m: str) -> str:
-    return "swarm_evo" if m.startswith("swarm_evo") else m
+    if m.startswith("swarm_evo"):
+        return "swarm_evo"
+    return re.sub(r"^(swarm_ledger(?:_adv)?_\d+)_b[\d.]+k$", r"\1", m)
 
 
 def load(task: str) -> dict[str, list[dict]]:
@@ -120,47 +130,61 @@ def chart_scores(summary: dict, tasks: list[str], path: Path) -> None:
     for ax, t in zip(axes.flat, tasks):
         rows = summary[t]
         ys = list(range(len(rows)))[::-1]
+        top = max(max(r["scores"]) for r in rows)
+        xmax = 100 if top <= 100 else 10 * math.ceil((top + 5) / 10)  # superopt_v3 has no ceiling
         for y, r in zip(ys, rows):
             c = FAMILY[r["family"]]
             ax.scatter(r["scores"], [y] * len(r["scores"]), s=22, color=c, alpha=0.45, linewidths=0, zorder=2)
             if r["n"] >= 3:   # 95% interval of the mean
-                ax.plot([max(0, r["mean"] - r["ci95"]), min(100, r["mean"] + r["ci95"])], [y, y], color=c, lw=2.5,
+                ax.plot([max(0, r["mean"] - r["ci95"]), min(xmax, r["mean"] + r["ci95"])], [y, y], color=c, lw=2.5,
                         zorder=3, solid_capstyle="round")
             elif r["n"] == 2:  # t(0.975, 1) = 12.7 makes a 95% interval meaningless; show the two runs' range
                 ax.plot([min(r["scores"]), max(r["scores"])], [y, y], color=c, lw=1.2, alpha=0.8, zorder=3,
                         ls=(0, (1, 1.5)))
             ax.scatter([r["mean"]], [y], s=64, color=c, edgecolors=SURFACE, linewidths=2, zorder=4)
-            ax.text(101, y, f"n={r['n']}", va="center", fontsize=8, color=INK2)
+            ax.text(xmax + 1, y, f"n={r['n']}", va="center", fontsize=8, color=INK2)
         hi = next((r for r in rows if r["method"] == "reasoning_high"), None)
         if hi:
             ax.axvline(hi["mean"], color=INK2, lw=1, ls=(0, (2, 3)), zorder=1)
         ax.set_yticks(ys)
         ax.set_yticklabels([r["label"] for r in rows], fontsize=9)
-        ax.set_xlim(0, 100)
+        ax.set_xlim(0, xmax)
         ax.grid(axis="x", color=GRID, lw=0.8)
         ax.set_axisbelow(True)
         ax.set_title(TITLES.get(t, t), fontsize=10, loc="left", color=INK)
     for ax in list(axes.flat)[len(tasks):]:
         ax.axis("off")
     for ax in axes[-1]:
-        ax.set_xlabel("hidden score of the submitted artifact (0-100)")
+        ax.set_xlabel("hidden score of the submitted artifact")
     handles = [plt.Line2D([], [], marker="o", ls="", color=c, markersize=7, label=l)
                for l, c in (("single agent", FAMILY["single"]), ("sequential fresh sessions", FAMILY["sequential"]),
                             ("multi-agent", FAMILY["multi"]))]
     handles.append(plt.Line2D([], [], color=INK2, lw=2.5, label="95% interval (n ≥ 3)"))
     handles.append(plt.Line2D([], [], color=INK2, lw=1.2, ls=(0, (1, 1.5)), label="range of 2 runs"))
     handles.append(plt.Line2D([], [], color=INK2, lw=1, ls=(0, (2, 3)), label="single high-effort mean"))
-    fig.legend(handles=handles, loc="upper center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 0.975))
-    fig.suptitle("Score by method (small dots: individual runs; large dot: mean)", y=0.995, fontsize=12,
+    fig_h = fig.get_size_inches()[1]
+    top_in = 0.72  # inches reserved for title + legend, independent of how many task rows there are
+    fig.legend(handles=handles, loc="upper center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 1 - 0.32 / fig_h))
+    fig.suptitle("Score by method (small dots: individual runs; large dot: mean)", y=1 - 0.05 / fig_h, fontsize=12,
                  color=INK)
-    fig.tight_layout(rect=(0, 0, 1, 0.92))
+    fig.tight_layout(rect=(0, 0, 1, 1 - top_in / fig_h))
     fig.savefig(path, dpi=150, bbox_inches="tight")
     plt.close(fig)
 
 
 SHORT = {"reasoning_low": "low", "reasoning_high": "high", "reasoning_max": "max", "restarts_4": "restarts",
          "itemloop_all": "for-loop", "subagents_4": "subagents", "swarm_notalk_4": "swarm (isolated)",
-         "swarm_rogue_board_4": "swarm (board)", "swarm_evo": "evo-islands"}
+         "swarm_rogue_board_4": "swarm (board)", "swarm_evo": "evo-islands", "wf_scout_loop": "scout→loop",
+         "wf_scout_loop_verify": "scout→loop→verify", "swarm_ledger_4": "ledger", "swarm_ledger_adv_4": "ledger+skeptic"}
+
+
+# Hand placement where the automatic rule collides (reverse_engineer_v3's top-right cluster near 100).
+LABEL_NUDGE = {
+    ("reverse_engineer_v3", "wf_scout_loop"): (-6, -13),
+    ("reverse_engineer_v3", "subagents_4"): (6, -13),
+    ("reverse_engineer_v3", "wf_scout_loop_verify"): (4, 7),
+    ("reverse_engineer_v3", "itemloop_all"): (-6, 6),
+}
 
 
 def chart_efficiency(summary: dict, tasks: list[str], path: Path) -> None:
@@ -177,6 +201,7 @@ def chart_efficiency(summary: dict, tasks: list[str], path: Path) -> None:
             near_higher = any(o is not r and abs(math.log2(o["tokens_x_high"] / r["tokens_x_high"])) < 0.7
                               and 0 < o["mean"] - r["mean"] < 10 for o in rows)
             dx, dy = (6, -11) if near_higher else (6, 4)
+            dx, dy = LABEL_NUDGE.get((t, r["method"]), (dx, dy))
             ax.annotate(short, (r["tokens_x_high"], r["mean"]), xytext=(dx, dy), textcoords="offset points",
                         fontsize=8, color=INK, ha="left" if dx >= 0 else "right")
         ax.set_xscale("log", base=2)

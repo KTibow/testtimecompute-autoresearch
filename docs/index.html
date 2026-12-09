@@ -31,6 +31,7 @@
     --board: light-dark(#d91b42, #fb7185);
     --evo: light-dark(#c2410c, #fb923c);
     --sub: light-dark(#0f766e, #2dd4bf);
+    --ledger: light-dark(#a21caf, #f0abfc);
     --warn: light-dark(#b45309, #fbbf24);
 
     --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
@@ -253,6 +254,18 @@
   .suite-switch { margin: -0.35rem 0 0.9rem; font-size: 12.5px; color: var(--muted); }
   .suite-switch a { color: var(--ink2); }
   .suite-switch strong { color: var(--ink); font-weight: 700; }
+  .rt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1.2rem 1.6rem; margin-top: 0.8rem; }
+  .rt.wide { grid-column: 1 / -1; }
+  .rt h3 { font-size: 13px; margin: 0 0 0.15rem; }
+  .rt p { font-size: 12.5px; color: var(--muted); margin: 0 0 0.4rem; }
+  .rt table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .rt th { text-align: left; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--hair); padding: 3px 6px 3px 0; }
+  .rt td { padding: 3px 6px 3px 0; border-bottom: 1px solid var(--hair); vertical-align: top; }
+  .rt td.num, .rt th.num { text-align: right; font-family: var(--mono); }
+  .rt td.runs { font-family: var(--mono); color: var(--muted); font-size: 11.5px; }
+  .rt .gap { padding-left: 1.6rem; }
+  .rt tr.best td { font-weight: 650; }
+  .rt .sw { display: inline-block; width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
 </style>
 </head>
 <body>
@@ -281,6 +294,7 @@
       <span class="leg" data-fam="board"><i class="sw" style="background:var(--board)"></i>Shared board</span>
       <span class="leg" data-fam="evo"><i class="sw" style="background:var(--evo)"></i>Evo islands</span>
       <span class="leg" data-fam="sub"><i class="sw" style="background:var(--sub)"></i>Subagents (lead + fresh clones)</span>
+      <span class="leg" data-fam="ledger"><i class="sw" style="background:var(--ledger)"></i>Verified-findings ledger swarm</span>
       <span class="leg"><i class="sw-hollow"></i>n = 1</span>
     </div>
     <div class="twin">
@@ -341,6 +355,14 @@
       <div id="field-chart"></div>
       <figcaption id="field-cap"></figcaption>
     </figure>
+  </section>
+
+  <!-- 04 · RESEARCH TASKS -->
+  <section>
+    <div class="sec-head"><span class="idx">04</span><h2>Research Tasks: Which Swarm Design Helps</h2></div>
+    <p class="claim" id="rt-claim"></p>
+    <div class="rt-grid" id="rt-grid"></div>
+    <figcaption id="rt-cap" style="margin-top:0.8rem"></figcaption>
   </section>
 
   <footer>
@@ -420,9 +442,12 @@ const RUNS = D.runs.filter(r => r.suite === SUITE && r.best_hidden > HFLOOR);
 const TSHORT = {
   reverse_engineer_v3: 'Reverse-eng', accel_kernels: 'Accel kernels', kestrel_cc: 'Kestrel CC',
   detector_calibration: 'Detector cal', silicon_isa: 'Silicon ISA', riscv_emu_blind: 'RISC-V emu',
-  jq_full_blind: 'jq port', causal_forensics: 'Causal forensics',
+  jq_full_blind: 'jq port', causal_forensics: 'Causal forensics', superopt_v3: 'Superopt',
+  calib_shift: 'Calib shift', catalyst_lab: 'Catalyst lab',
   vliw_kernel: 'VLIW', spectral_compress: 'Spectral', circuit_synth: 'Circuit',
 };
+// superopt_v3 has no ceiling (score = summed per-kernel improvement), so the [0, 100] clamps below skip it.
+const UNBOUNDED = new Set(['superopt_v3']);
 const isEvo = m => m.startsWith('swarm_evo') && !/_e(none|low|medium|max)$/.test(m);
 
 $('#foot-meta').innerHTML = `Metric: hidden score of the artifact each method would submit (the checkpoint with the best <em>public</em> score). `
@@ -433,20 +458,24 @@ $('#suite-switch').innerHTML = PORT
   : `Tasks: <a href="?">many-item task set</a> · <strong>earlier open-ended tasks (VLIW, spectral, circuit)</strong>`;
 
 /* ============ FINDINGS ============ */
+const PRUNS = D.runs.filter(r => r.suite === 'portfolio');
+const cellRuns = (t, m) => PRUNS.filter(r => r.task === t && r.method === m);
+const cmean = (t, m) => { const v = cellRuns(t, m); return v.length ? mean(v.map(r => r.best_hidden)) : NaN; };
+const ctok = (t, m) => mean(cellRuns(t, m).map(r => r.weighted_tokens));
+const f1 = v => Number.isFinite(v) ? (v >= 99.95 && v < 100.05 ? '100' : v.toFixed(1)) : '—';
 {
-  const P = D.runs.filter(r => r.suite === 'portfolio');
-  const cm = (t, m) => { const v = P.filter(r => r.task === t && r.method === m); return v.length ? mean(v.map(r => r.best_hidden)) : NaN; };
-  const ct = (t, m) => mean(P.filter(r => r.task === t && r.method === m).map(r => r.weighted_tokens));
-  const f1 = v => Number.isFinite(v) ? (v >= 99.95 ? '100' : v.toFixed(1)) : '—';
-  const ladder = t => ['reasoning_high', 'restarts_4', 'itemloop_all', 'subagents_4'].map(m => f1(cm(t, m))).join(' → ');
+  const cm = cmean, ct = ctok;
   const tokR = ['reverse_engineer_v3', 'accel_kernels'].map(t => ct(t, 'itemloop_all') / ct(t, 'subagents_4')).filter(Number.isFinite);
+  const multi = ['itemloop_all', 'restarts_4', 'subagents_4'].map(m => cm('superopt_v3', m));
+  const kc = cellRuns('kestrel_cc', 'itemloop_all');
   const items = [
-    `<strong>Effort rarely moves scores.</strong> Low, high and max effort are within noise on most tasks. Exceptions: <code>silicon_isa</code>, where low effort scores ~8 vs ~74 at high because it burns the finite probe budget on blind sweeps; and possibly <code>circuit_synth</code>, where max adds +9 on the current route (n=3 vs 4) but only +4 when three earlier runs on another provider route are included.`,
-    `<strong>Separation appears on coverage tasks</strong> (many independent items). Single high → restarts ×4 → scripted for-loop → subagents ×4: <code>reverse_engineer_v3</code> ${ladder('reverse_engineer_v3')}; <code>accel_kernels</code> ${ladder('accel_kernels')}.`,
-    `<strong>A scripted for-loop matches subagents at about half the tokens</strong> (${tokR.map(v => v.toFixed(2) + '×').join(', ')} of subagent tokens). One fresh session per known item, no orchestrator: the multi-agent win there is fresh scoped context, not coordination.`,
-    `<strong>Swarms of 4 identical agents lose on coverage tasks</strong> (${f1(cm('reverse_engineer_v3', 'swarm_notalk_4'))} isolated, ${f1(cm('reverse_engineer_v3', 'swarm_rogue_board_4'))} shared board on <code>reverse_engineer_v3</code>). They solve the same easy items and stall on the same hard ones; merging their best per-item work adds only 0–11 points.`,
-    `<strong>Tasks with any internal way to verify</strong> (tests, checksums, code reading) saturate for a single agent within an hour; <code>causal_forensics</code> and <code>jq_full_blind</code> are flat across all methods.`,
-    `<strong>Without independent items, nothing separates so far.</strong> On <code>kestrel_cc</code> (one compiler graded on unseen programs; its 15 program families are visible but share code) restarts ×4 adds +7.5, subagents +4.8 and the new evo-islands swarm −2.4 (n=2, at 2.2× tokens), none past the preregistered rule. <code>detector_calibration</code> and <code>silicon_isa</code> are too noisy run-to-run to compare methods.`,
+    `<strong>On research tasks where evidence has to be gathered by experiment, a swarm that shares only verified findings is the best design.</strong> Four agents with different angles share a ledger; a finding enters it only if the harness re-runs its evidence script. Undocumented chip (<code>silicon_isa</code>): ${f1(cm('silicon_isa', 'swarm_ledger_4'))} vs ${f1(cm('silicon_isa', 'reasoning_high'))} for a single agent; reactor (<code>catalyst_lab</code>): ${f1(cm('catalyst_lab', 'swarm_ledger_4'))} vs ${f1(cm('catalyst_lab', 'reasoning_high'))} (p ≈ 0.01 against single agents and restarts); undocumented instrument (<code>detector_calibration</code>): ${f1(cm('detector_calibration', 'swarm_ledger_4'))} vs ${f1(cm('detector_calibration', 'reasoning_high'))}. The same four agents with a free-for-all board score ${f1(cm('silicon_isa', 'swarm_rogue_board_4'))} on the chip (p = 0.04 vs the ledger): unchecked ideas spread and everyone chases them.`,
+    `<strong>Swarms find hidden structure that single agents miss.</strong> On <code>detector_calibration</code>, 4 of 9 swarm runs found the hidden instrument behaviour (score ≥ 80) against 0 of 8 single-agent and restart runs (one-sided Fisher p ≈ 0.05).`,
+    `<strong>Understanding is a separate question from the artifact.</strong> <code>calib_shift</code> and <code>catalyst_lab</code> also grade a findings report: claims about how the system works, each with a stated probability. On <code>calib_shift</code> almost every method builds a near-perfect calibrator, but only the board swarm wrote a good report every time (0 of 33 confident claims false); the verified ledger scored 0 in all 3 runs, because its check confirms that a number reproduces, not that the explanation is right. Adding a skeptic that must find a simpler explanation before a finding is accepted gave the most precise reports (90% of claims true) but missed in 1 of 3 runs. Neither advantage carried over to <code>catalyst_lab</code> (preregistered prediction refuted).`,
+    `<strong>On coverage tasks (many independent items) a scripted for-loop matches a manager with subagents for fewer tokens</strong> (${tokR.map(v => v.toFixed(2) + '×').join(', ')} of subagent tokens on <code>reverse_engineer_v3</code> and <code>accel_kernels</code>). A scout that writes its own item list works as well as being given the list; adding a skeptic per item reached ${f1(cm('reverse_engineer_v3', 'wf_scout_loop_verify'))} on <code>reverse_engineer_v3</code> in both runs. On <code>superopt_v3</code> for-loop, restarts and subagents tie (${multi.map(f1).join(', ')}), all about ${Math.round(mean(multi) - cm('superopt_v3', 'reasoning_high'))} points above a single agent (p < 0.01).`,
+    `<strong>Reasoning effort rarely matters.</strong> Exceptions: on <code>silicon_isa</code> low effort collapses (${f1(cm('silicon_isa', 'reasoning_low'))} vs ${f1(cm('silicon_isa', 'reasoning_high'))}) because it burns the probe budget on blind sweeps; on <code>superopt_v3</code> low effort beats high (${f1(cm('superopt_v3', 'reasoning_low'))} vs ${f1(cm('superopt_v3', 'reasoning_high'))}, p ≈ 0.07).`,
+    `<strong>A better-calibrated model is not a more careful analyst.</strong> GLM-5.4 hallucinates far less than DeepSeek on a standard benchmark (12% vs 64% on AA-Omniscience), yet on <code>calib_shift</code> 41% of its confident claims were false (DeepSeek: about 15–19%). Its verified-ledger swarm lifted its calibrator from 71.5 to 98.1. (GLM runs are not plotted below.)`,
+    `<strong>Still open.</strong> <code>kestrel_cc</code> (one compiler, 15 program types sharing code): the for-loop over program types scored ${kc.length ? kc.map(r => f1(r.best_hidden)).join(', ') : '—'} (n=${kc.length}; restarts ×4: ${f1(cm('kestrel_cc', 'restarts_4'))}), but each run takes about a day. Most cells have 2–4 runs, so only the contrasts with a p-value above are more than suggestive.`,
   ];
   $('#findings').innerHTML = items.map((h, i) => `<li${i === items.length - 1 ? ' class="pending"' : ''}>${h}</li>`).join('');
 }
@@ -464,6 +493,8 @@ const NODES = [
   { id: 'R4', m: 'restarts_4',           fam: 'restart', from: 'R2', short: 'Restart ×4',  name: 'Fresh restart ×4 (scripted chain)' },
   { id: 'F4', m: 'itemloop_4',           fam: 'loop',    from: 'H',  short: 'Loop ×4 shards', name: 'Scripted loop: 4 fresh sessions, each given a quarter of the items' },
   { id: 'FA', m: 'itemloop_all',         fam: 'loop',    from: 'F4', short: 'For-loop',    name: 'Scripted for-loop: one fresh session per item, no orchestrator' },
+  { id: 'WS', m: 'wf_scout_loop',        fam: 'loop',    from: 'H',  short: 'Scout→loop',  name: 'Workflow: a scout session writes the item list, then one fresh session per item' },
+  { id: 'WV', m: 'wf_scout_loop_verify', fam: 'loop',    from: 'WS', short: 'Scout→loop→verify', name: 'Workflow: scout, one session per item, then a skeptic session re-checks each item' },
   { id: 'I2', m: 'swarm_notalk_2',       fam: 'indep',   from: 'H',  short: 'Indep ×2',    name: '2× Independent worktrees' },
   { id: 'I4', m: 'swarm_notalk_4',       fam: 'indep',   from: 'I2', short: 'Indep ×4',    name: '4× Independent worktrees' },
   { id: 'I8', m: 'swarm_notalk_8',       fam: 'indep',   from: 'I4', short: 'Indep ×8',    name: '8× Independent worktrees' },
@@ -473,6 +504,8 @@ const NODES = [
   { id: 'EV', match: isEvo,              fam: 'evo',     from: 'H',  short: 'Evo islands', name: 'Evo-islands swarm' },
   { id: 'S2', m: 'subagents_2',          fam: 'sub',     from: 'H',  short: 'Subagents ×2', name: 'Lead + 2 fresh isolated clones' },
   { id: 'S4', m: 'subagents_4',          fam: 'sub',     from: 'S2', short: 'Subagents',   name: 'Lead + 4 fresh isolated clones' },
+  { id: 'LG', m: 'swarm_ledger_4',       fam: 'ledger',  from: 'H',  short: 'Ledger ×4',   name: '4 agents, different research angles; share only findings whose evidence script the harness re-ran; a synthesizer merges' },
+  { id: 'LA', m: 'swarm_ledger_adv_4',   fam: 'ledger',  from: 'LG', short: 'Ledger + skeptic', name: 'Ledger swarm where every finding must also survive a fresh skeptic session looking for a simpler explanation' },
   { id: 'RL', m: 'restarts_2_elow',      fam: 'restart', from: 'L',  short: 'Restart ×2 (low)', name: 'Restart ×2 at low effort', variant: true },
   { id: 'IL', m: 'swarm_notalk_4_elow',  fam: 'indep',   from: 'L',  short: 'Indep ×4 (low)',   name: '4× Independent at low effort', variant: true },
   { id: 'RX', m: 'restarts_2_emax',      fam: 'restart', from: 'X',  short: 'Restart ×2 (max)', name: 'Restart ×2 at max effort', variant: true },
@@ -488,6 +521,7 @@ const FAM = {
   board:   { col: 'var(--board)',   dash: null },
   evo:     { col: 'var(--evo)',     dash: null },
   sub:     { col: 'var(--sub)',     dash: null },
+  ledger:  { col: 'var(--ledger)',  dash: null },
 };
 
 function physVal(t, r) {
@@ -891,12 +925,15 @@ const TBLURB = {
   circuit_synth: 'Synthesize minimum-cost Boolean circuits for GF(2) linear layers, S-boxes and arithmetic specs; graded by exact verification on held-out seeds.',
   reverse_engineer_v3: 'Recover 24 undocumented integer-list functions from 120 logged I/O calls each; graded chance-corrected on 400 fresh hidden inputs per function.',
   accel_kernels: 'Hand-schedule 10 assembly kernels for an invented VLIW accelerator with a banked scratchpad and async DMA; any wrong output word zeroes a kernel, cycles between a naive and a strong reference earn credit.',
-  kestrel_cc: 'Write an optimising compiler from a small loop language to the same invented accelerator; graded on 36 unseen generated programs, so there is no item list to loop over.',
+  kestrel_cc: 'Write an optimising compiler from a small loop language to the same invented accelerator; graded on 36 unseen generated programs; its 15 program types are visible but share one compiler.',
   detector_calibration: 'Write an automatic calibration routine for an undocumented multi-channel detector learned by probing a bench unit; graded on unseen units with a 250-probe budget each.',
   silicon_isa: 'Bring up an undocumented NPU (encoding, timing, hidden instructions) through a finite probe budget and write a fast code generator; graded on hidden shapes for correctness and cycles.',
   riscv_emu_blind: 'Write an RV64GC emulator in Python (privileged modes, Sv39, floating point); graded on hidden official riscv-tests binaries, each paired with a self-check mutant.',
   jq_full_blind: 'Port the whole jq 1.8 CLI to Python (filters, options, I/O modes, modules, exit codes); graded on exact stdout and exit code for hidden cases.',
   causal_forensics: 'Audit confounded multi-source logs generated by a hidden causal model: find silent data breakages and fraud, estimate 12 causal effects with intervals, reconcile masked KPIs.',
+  superopt_v3: 'Shorten 16 routines for an invented machine as far as possible; the score sums per-routine improvement over a baseline, so it has no ceiling.',
+  calib_shift: 'Calibrate a fraud detector\u2019s scores for new deployment batches whose mix has shifted; hidden traps (retry storms, a client build that compresses scores, a copied sub-score) do not show in the overall validation score. Also graded: a findings report of claims with stated probabilities.',
+  catalyst_lab: 'Pick reactor settings for new feed batches using messy logs and 120 shared lab runs; four hidden mechanisms (preheat cliff, a poison the QC assay misreads, a narrow pH window, foaming) must be found by experiment. Also graded: a findings report.',
 };
 
 function drawRates(g) {
@@ -938,7 +975,7 @@ function drawGeo() {
   const yMaxRaw = Math.max(...g.nodes.map(n => n.proto ? (abs ? n.absY : n.dh) : (abs ? n.absYHi : n.dhHi)));
   const span = Math.max(2, yMaxRaw - yMinRaw);
   const yDom = abs
-    ? (PORT // many-item scores are bounded by [0, 100]; do not let a bootstrap tail stretch the axis
+    ? (PORT && !UNBOUNDED.has(t) // many-item scores are bounded by [0, 100]; do not let a bootstrap tail stretch the axis
       ? [Math.max(-4, Math.floor(yMinRaw - span * 0.14)), Math.min(106, Math.ceil(yMaxRaw + span * 0.18))]
       : [Math.floor(yMinRaw - span * 0.14), Math.ceil(yMaxRaw + span * 0.18)])
     : [Math.min(-2, Math.floor(yMinRaw - 1)), Math.max(2, Math.ceil(yMaxRaw + 1))];
@@ -979,6 +1016,8 @@ const LAM_M = [
   { name: '4× Independent', fam: 'indep', shape: 'square', test: m => m === 'swarm_notalk_4' },
   { name: '4× Shared board', fam: 'board', shape: 'diamond', test: m => m === 'swarm_rogue_board_4' },
   { name: 'Evo islands', fam: 'evo', shape: 'triangle', test: isEvo },
+  { name: 'Ledger ×4', fam: 'ledger', shape: 'circle', test: m => m === 'swarm_ledger_4' },
+  { name: 'Ledger + skeptic', fam: 'ledger', shape: 'square', test: m => m === 'swarm_ledger_adv_4' },
 ];
 function shapePath(shape, cx, cy, r) {
   if (shape === 'square') return `M${cx - r * 0.9},${cy - r * 0.9}h${r * 1.8}v${r * 1.8}h${-r * 1.8}z`;
@@ -1034,11 +1073,12 @@ const TAIL_FAMS = [
   ['Single agent', m => m.startsWith('reasoning_')],
   ['Fresh restarts', m => m.startsWith('restarts_') && !m.startsWith('restarts_handoff')],
   ['Same-context continue', m => m.startsWith('continue_')],
-  ['Scripted for-loop', m => m.startsWith('itemloop_')],
+  ['Scripted for-loop', m => m.startsWith('itemloop_') || m.startsWith('wf_scout')],
   ['Subagents', m => m.startsWith('subagents_')],
   ['Shared board', m => m.startsWith('swarm_rogue_board')],
   ['Independent worktrees', m => m.startsWith('swarm_notalk')],
   ['Evo islands', isEvo],
+  ['Ledger swarms', m => m.startsWith('swarm_ledger')],
 ];
 function drawTailAndStop() {
   const th = $('#tail-chart'); th.innerHTML = '';
@@ -1135,7 +1175,9 @@ const SLICES = {
     ['Loop, 4 shards', pick(S, 'depth_memory_DM', 'itemloop', '4')], ['For-loop per item', pick(S, 'depth_memory_DM', 'itemloop', 'all')],
     ['4× Independent', pick(S, 'width_coupling_WC', 'isolated', '4')], ['4× Shared board', pick(S, 'width_coupling_WC', 'board', '4')],
     ...evoRows,
+    ['Scout → loop', pick(S, 'depth_memory_DM', 'workflow', 'scout_loop')], ['Scout → loop → verify', pick(S, 'depth_memory_DM', 'workflow', 'scout_verify')],
     ['4× Subagents', pick(S, 'width_coupling_WC', 'subagents', '4')],
+    ['4× Ledger', pick(S, 'width_coupling_WC', 'ledger', '4')], ['4× Ledger + skeptic', pick(S, 'width_coupling_WC', 'ledger_adv', '4')],
   ] },
   E: { label: 'Effort', rows: [['No thinking', pick(S, 'effort_E', 'none')], ['Low', pick(S, 'effort_E', 'low')], ['High', pick(S, 'effort_E', 'high')], ['Max', pick(S, 'effort_E', 'max')]] },
   DM: { label: 'Sequential', rows: [
@@ -1143,6 +1185,7 @@ const SLICES = {
     ['Handoff ×2', pick(S, 'depth_memory_DM', 'handoff', '2')], ['Handoff ×4', pick(S, 'depth_memory_DM', 'handoff', '4')],
     ['Restart ×2', pick(S, 'depth_memory_DM', 'restart', '2')], ['Restart ×4', pick(S, 'depth_memory_DM', 'restart', '4')],
     ['Loop, 4 shards', pick(S, 'depth_memory_DM', 'itemloop', '4')], ['For-loop per item', pick(S, 'depth_memory_DM', 'itemloop', 'all')],
+    ['Scout → loop', pick(S, 'depth_memory_DM', 'workflow', 'scout_loop')], ['Scout → loop → verify', pick(S, 'depth_memory_DM', 'workflow', 'scout_verify')],
   ] },
   WC: { label: 'Parallel', rows: [
     ['2× Independent', pick(S, 'width_coupling_WC', 'isolated', '2')], ['4× Independent', pick(S, 'width_coupling_WC', 'isolated', '4')], ['8× Independent', pick(S, 'width_coupling_WC', 'isolated', '8')],
@@ -1150,6 +1193,7 @@ const SLICES = {
     ...evoRows,
     ['4× Code-only', pick(S, 'width_coupling_WC', 'artifacts', '4')], ['4× Phase-barrier', pick(S, 'width_coupling_WC', 'phase_barrier', '4')],
     ['2× Subagents', pick(S, 'width_coupling_WC', 'subagents', '2')], ['4× Subagents', pick(S, 'width_coupling_WC', 'subagents', '4')],
+    ['4× Ledger', pick(S, 'width_coupling_WC', 'ledger', '4')], ['4× Ledger + skeptic', pick(S, 'width_coupling_WC', 'ledger_adv', '4')],
   ] },
   ES: { label: 'Effort × scaffold', rows: ['single', 'continue_2', 'restarts_2', 'isolated_4'].flatMap(k => ['low', 'high', 'max'].map(e => [
     `${({ single: 'Single', continue_2: 'Continue +2', restarts_2: 'Restart ×2', isolated_4: '4× Indep' })[k]} · ${e}`, pick(S, 'effort_scaffolding_ES', k, e),
@@ -1169,7 +1213,7 @@ CORE.forEach(t => {
     if (o[t] && typeof o[t] === 'object' && 'n' in o[t]) {
       const c = o[t];
       // Many-item task scores live in [0, 100]: keep bootstrap bands from stretching the axis past that.
-      const cl = v => PORT ? Math.max(0, Math.min(100, v)) : v;
+      const cl = v => PORT && !UNBOUNDED.has(t) ? Math.max(0, Math.min(100, v)) : v;
       if (c.n > 0) vs.push(...(c.vals || []), cl(c.p05 ?? c.mean), cl(c.p95 ?? c.mean));
     }
     Object.values(o).forEach(v => { if (v && typeof v === 'object' && !('n' in v)) walk(v); });
@@ -1231,6 +1275,49 @@ function drawField() {
 function renderAll() { drawGeo(); drawLambda(); drawTailAndStop(); drawField(); }
 renderAll();
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(renderAll, 150); });
+
+/* ============ SECTION 04: RESEARCH TASKS ============ */
+{
+  const RT_METHODS = [
+    ['reasoning_high', 'Single agent', 'effort'],
+    ['restarts_4', 'Restarts ×4', 'restart'],
+    ['swarm_notalk_4', 'Swarm ×4, isolated', 'indep'],
+    ['swarm_rogue_board_4', 'Swarm ×4, shared board', 'board'],
+    ['swarm_ledger_4', 'Swarm ×4, verified ledger', 'ledger'],
+    ['swarm_ledger_adv_4', 'Swarm ×4, ledger + skeptic', 'ledger'],
+  ];
+  const RT_TASKS = [
+    ['silicon_isa', 'Undocumented chip (silicon_isa)', 'Find hidden instructions with a shared probe budget, then write a fast code generator.'],
+    ['detector_calibration', 'Undocumented instrument (detector_calibration)', 'Probe a bench unit with a shared budget; calibrate unseen units. Score ≥ 80 means the hidden behaviour was found.'],
+    ['catalyst_lab', 'Chemical reactor (catalyst_lab)', 'Messy logs plus 120 shared lab runs; four hidden mechanisms. Also graded: a findings report.'],
+    ['calib_shift', 'Fraud-score calibration (calib_shift)', 'A fixed dataset with traps that the validation score does not show. Also graded: a findings report.'],
+  ];
+  const pct = v => v == null ? '—' : Math.round(v * 100) + '%';
+  const html = RT_TASKS.map(([t, title, blurb]) => {
+    const rows = RT_METHODS.map(([m, lbl, fam]) => ({ m, lbl, fam, rs: cellRuns(t, m) })).filter(x => x.rs.length);
+    const withF = rows.some(x => x.rs.some(r => r.findings));
+    // Highlight the best mean among rows with at least 2 runs (a single run is not a result).
+    const best = Math.max(...rows.filter(x => x.rs.length >= 2).map(x => mean(x.rs.map(r => r.best_hidden))));
+    const body = rows.map(x => {
+      const sc = x.rs.map(r => r.best_hidden), mu = mean(sc);
+      let extra = '';
+      if (withF) {
+        const fs = x.rs.map(r => r.findings).filter(Boolean);
+        const prec = fs.map(f => f.precision).filter(v => v != null);
+        const cf = fs.reduce((a, f) => a + (f.conf_false || 0), 0), nc = fs.reduce((a, f) => a + (f.n_conf || 0), 0);
+        extra = fs.length
+          ? `<td class="runs gap">${fs.map(f => f.present ? f.findings_score.toFixed(0) : 'none').join(', ')}</td><td class="num">${prec.length ? pct(mean(prec)) : '—'}</td><td class="num">${nc ? `${cf}/${nc}` : '—'}</td>`
+          : '<td class="runs gap">—</td><td class="num">—</td><td class="num">—</td>';
+      }
+      return `<tr class="${mu === best && x.rs.length >= 2 ? 'best' : ''}"><td><i class="sw" style="background:${FAM[x.fam].col}"></i>${x.lbl}</td><td class="runs">${sc.map(v => v.toFixed(0)).join(', ')}</td><td class="num">${f1(mu)}</td>${extra}</tr>`;
+    }).join('');
+    const head = `<tr><th>Method</th><th>Runs (one score per run)</th><th class="num">Mean</th>${withF ? '<th class="gap">Report score</th><th class="num">Claims true</th><th class="num">Sure &amp; wrong</th>' : ''}</tr>`;
+    return `<div class="rt${withF ? ' wide' : ''}"><h3>${title}</h3><p>${blurb}</p><table>${head}${body}</table></div>`;
+  }).join('');
+  $('#rt-grid').innerHTML = html;
+  $('#rt-claim').innerHTML = `<strong>What the agents share decides whether a swarm helps.</strong> Same model, same task, same budget, four agents in every swarm: sharing only findings the harness has re-checked is the best design wherever new evidence has to be bought with experiments, while a free-for-all board is often the worst. On the one task whose evidence is a fixed dataset (<code>calib_shift</code>), open argument on a board produced the most reliable understanding.`;
+  $('#rt-cap').innerHTML = `Scores are the hidden score of the artifact each method submits. “Report score” is the graded findings report per run (0 when wrong claims outweigh right ones; “none” = no report submitted). “Claims true” = share of the report’s claims that match what was planted; “Sure &amp; wrong” = false claims among those stated with ≥ 80% confidence. On <code>calib_shift</code> the first two single-agent runs predate the findings report, so only two report scores are listed. 2–4 runs per row: treat differences under ~15 points as noise unless the text above gives a p-value. Full write-up: <a href="https://github.com/KTibow/testtimecompute-autoresearch/blob/main/docs/RESULTS_discovery_swarms_2026-12-08.md">RESULTS_discovery_swarms_2026-12-08.md</a>.`;
+}
 </script>
 </body>
 </html>

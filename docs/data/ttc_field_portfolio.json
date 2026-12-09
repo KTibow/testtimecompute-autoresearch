@@ -1,14 +1,17 @@
 {
-  "n_core_deepseek": 101,
+  "n_core_deepseek": 207,
   "prior_sd": {
     "vliw_kernel": 2.5,
     "spectral_compress": 2.2,
     "circuit_synth": 3.2,
-    "reverse_engineer_v3": 7.973,
+    "reverse_engineer_v3": 7.599,
     "accel_kernels": 5.209,
-    "kestrel_cc": 10.987,
-    "detector_calibration": 5.0,
-    "silicon_isa": 5.0,
+    "kestrel_cc": 10.831,
+    "superopt_v3": 6.096,
+    "silicon_isa": 13.093,
+    "detector_calibration": 21.588,
+    "calib_shift": 12.197,
+    "catalyst_lab": 12.114,
     "riscv_emu_blind": 14.964,
     "jq_full_blind": 2.313,
     "causal_forensics": 2.232
@@ -61,7 +64,7 @@
           "med_wall_min": 0.0,
           "confidence": "prototype_n1"
         },
-        "detector_calibration": {
+        "superopt_v3": {
           "n": 0,
           "mean": 0.0,
           "sd": 0.0,
@@ -77,6 +80,51 @@
           "confidence": "prototype_n1"
         },
         "silicon_isa": {
+          "n": 0,
+          "mean": 0.0,
+          "sd": 0.0,
+          "p05": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "vals": [],
+          "med_wtok_m": 0.0,
+          "med_list_usd": 0.0,
+          "med_wall_min": 0.0,
+          "confidence": "prototype_n1"
+        },
+        "detector_calibration": {
+          "n": 0,
+          "mean": 0.0,
+          "sd": 0.0,
+          "p05": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "vals": [],
+          "med_wtok_m": 0.0,
+          "med_list_usd": 0.0,
+          "med_wall_min": 0.0,
+          "confidence": "prototype_n1"
+        },
+        "calib_shift": {
+          "n": 0,
+          "mean": 0.0,
+          "sd": 0.0,
+          "p05": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "vals": [],
+          "med_wtok_m": 0.0,
+          "med_list_usd": 0.0,
+          "med_wall_min": 0.0,
+          "confidence": "prototype_n1"
+        },
+        "catalyst_lab": {
           "n": 0,
           "mean": 0.0,
           "sd": 0.0,
@@ -142,11 +190,11 @@
           "n": 2,
           "mean": 47.82,
           "sd": 8.82,
-          "p05": 38.7,
-          "p50": 47.79,
-          "p95": 57.86,
-          "ci_lo": 37.0,
-          "ci_hi": 59.46,
+          "p05": 38.71,
+          "p50": 47.8,
+          "p95": 57.08,
+          "ci_lo": 36.85,
+          "ci_hi": 58.64,
           "vals": [
             41.58,
             54.06
@@ -181,8 +229,8 @@
           "p05": 52.3,
           "p50": 63.88,
           "p95": 75.45,
-          "ci_lo": 49.16,
-          "ci_hi": 78.59,
+          "ci_lo": 49.58,
+          "ci_hi": 78.17,
           "vals": [
             50.99,
             76.76
@@ -192,15 +240,51 @@
           "med_wall_min": 77.8,
           "confidence": "medium"
         },
+        "superopt_v3": {
+          "n": 2,
+          "mean": 150.53,
+          "sd": 0.87,
+          "p05": 143.37,
+          "p50": 150.52,
+          "p95": 157.51,
+          "ci_lo": 142.06,
+          "ci_hi": 158.57,
+          "vals": [
+            149.92,
+            151.15
+          ],
+          "med_wtok_m": 0.591,
+          "med_list_usd": 0.76,
+          "med_wall_min": 28.1,
+          "confidence": "medium"
+        },
+        "silicon_isa": {
+          "n": 2,
+          "mean": 7.6,
+          "sd": 10.75,
+          "p05": -4.09,
+          "p50": 6.66,
+          "p95": 25.74,
+          "ci_lo": -5.1,
+          "ci_hi": 30.71,
+          "vals": [
+            0.0,
+            15.2
+          ],
+          "med_wtok_m": 0.518,
+          "med_list_usd": 0.7,
+          "med_wall_min": 23.7,
+          "confidence": "medium"
+        },
         "detector_calibration": {
           "n": 2,
           "mean": 57.99,
           "sd": 17.58,
-          "p05": 27.09,
-          "p50": 57.99,
-          "p95": 88.89,
-          "ci_lo": 27.09,
-          "ci_hi": 88.89,
+          "p05": 32.8,
+          "p50": 56.69,
+          "p95": 82.45,
+          "ci_lo": 29.3,
+          "ci_hi": 90.91,
           "vals": [
             45.56,
             70.42
@@ -210,22 +294,40 @@
           "med_wall_min": 45.5,
           "confidence": "medium"
         },
-        "silicon_isa": {
+        "calib_shift": {
           "n": 2,
-          "mean": 7.6,
-          "sd": 10.75,
-          "p05": -25.04,
-          "p50": 7.6,
-          "p95": 40.24,
-          "ci_lo": -25.04,
-          "ci_hi": 40.24,
+          "mean": 66.27,
+          "sd": 14.91,
+          "p05": 57.12,
+          "p50": 65.97,
+          "p95": 87.96,
+          "ci_lo": 52.68,
+          "ci_hi": 88.73,
           "vals": [
-            0.0,
-            15.2
+            55.73,
+            76.82
           ],
-          "med_wtok_m": 0.518,
-          "med_list_usd": 0.7,
-          "med_wall_min": 23.7,
+          "med_wtok_m": 0.272,
+          "med_list_usd": 0.37,
+          "med_wall_min": 27.4,
+          "confidence": "medium"
+        },
+        "catalyst_lab": {
+          "n": 2,
+          "mean": 39.38,
+          "sd": 3.42,
+          "p05": 24.79,
+          "p50": 40.35,
+          "p95": 51.86,
+          "ci_lo": 23.41,
+          "ci_hi": 55.51,
+          "vals": [
+            36.97,
+            41.8
+          ],
+          "med_wtok_m": 0.325,
+          "med_list_usd": 0.44,
+          "med_wall_min": 17.7,
           "confidence": "medium"
         },
         "riscv_emu_blind": {
@@ -288,11 +390,11 @@
           "n": 4,
           "mean": 51.74,
           "sd": 5.41,
-          "p05": 44.98,
-          "p50": 51.68,
-          "p95": 58.59,
-          "ci_lo": 43.92,
-          "ci_hi": 59.72,
+          "p05": 45.45,
+          "p50": 51.65,
+          "p95": 58.14,
+          "ci_lo": 44.18,
+          "ci_hi": 59.44,
           "vals": [
             44.15,
             52.03,
@@ -328,11 +430,11 @@
           "n": 2,
           "mean": 69.73,
           "sd": 10.36,
-          "p05": 58.16,
+          "p05": 55.62,
           "p50": 69.73,
-          "p95": 84.03,
-          "ci_lo": 55.02,
-          "ci_hi": 84.45,
+          "p95": 83.85,
+          "ci_lo": 55.44,
+          "ci_hi": 84.03,
           "vals": [
             62.41,
             77.06
@@ -342,41 +444,104 @@
           "med_wall_min": 63.6,
           "confidence": "medium"
         },
-        "detector_calibration": {
-          "n": 2,
-          "mean": 48.81,
-          "sd": 30.9,
-          "p05": 17.91,
-          "p50": 48.81,
-          "p95": 79.71,
-          "ci_lo": 17.91,
-          "ci_hi": 79.71,
+        "superopt_v3": {
+          "n": 3,
+          "mean": 133.88,
+          "sd": 8.36,
+          "p05": 128.36,
+          "p50": 133.93,
+          "p95": 139.59,
+          "ci_lo": 127.49,
+          "ci_hi": 140.71,
           "vals": [
-            26.96,
-            70.66
+            126.36,
+            132.4,
+            142.89
           ],
-          "med_wtok_m": 0.683,
-          "med_list_usd": 0.95,
-          "med_wall_min": 56.0,
+          "med_wtok_m": 0.455,
+          "med_list_usd": 0.59,
+          "med_wall_min": 31.8,
           "confidence": "medium"
         },
         "silicon_isa": {
-          "n": 2,
-          "mean": 74.36,
-          "sd": 32.64,
-          "p05": 41.72,
-          "p50": 74.36,
-          "p95": 107.0,
-          "ci_lo": 41.72,
-          "ci_hi": 107.0,
+          "n": 4,
+          "mean": 83.62,
+          "sd": 21.71,
+          "p05": 74.32,
+          "p50": 82.67,
+          "p95": 95.93,
+          "ci_lo": 73.2,
+          "ci_hi": 98.39,
           "vals": [
             51.28,
+            91.21,
+            94.53,
             97.44
           ],
-          "med_wtok_m": 1.57,
-          "med_list_usd": 2.22,
-          "med_wall_min": 79.7,
-          "confidence": "medium"
+          "med_wtok_m": 1.408,
+          "med_list_usd": 1.98,
+          "med_wall_min": 54.7,
+          "confidence": "high"
+        },
+        "detector_calibration": {
+          "n": 4,
+          "mean": 41.79,
+          "sd": 22.38,
+          "p05": 24.16,
+          "p50": 41.67,
+          "p95": 59.82,
+          "ci_lo": 21.17,
+          "ci_hi": 63.31,
+          "vals": [
+            21.53,
+            26.96,
+            47.99,
+            70.66
+          ],
+          "med_wtok_m": 0.575,
+          "med_list_usd": 0.79,
+          "med_wall_min": 24.8,
+          "confidence": "high"
+        },
+        "calib_shift": {
+          "n": 4,
+          "mean": 83.72,
+          "sd": 25.52,
+          "p05": 75.73,
+          "p50": 82.99,
+          "p95": 95.09,
+          "ci_lo": 74.47,
+          "ci_hi": 96.44,
+          "vals": [
+            45.52,
+            94.36,
+            96.82,
+            98.19
+          ],
+          "med_wtok_m": 0.77,
+          "med_list_usd": 1.08,
+          "med_wall_min": 30.4,
+          "confidence": "high"
+        },
+        "catalyst_lab": {
+          "n": 4,
+          "mean": 44.6,
+          "sd": 18.2,
+          "p05": 34.44,
+          "p50": 44.89,
+          "p95": 53.76,
+          "ci_lo": 32.54,
+          "ci_hi": 55.51,
+          "vals": [
+            23.72,
+            40.19,
+            46.78,
+            67.7
+          ],
+          "med_wtok_m": 0.409,
+          "med_list_usd": 0.56,
+          "med_wall_min": 16.6,
+          "confidence": "high"
         },
         "riscv_emu_blind": {
           "n": 4,
@@ -444,11 +609,11 @@
           "n": 4,
           "mean": 55.64,
           "sd": 7.12,
-          "p05": 48.88,
-          "p50": 55.57,
-          "p95": 62.57,
-          "ci_lo": 47.92,
-          "ci_hi": 64.12,
+          "p05": 49.09,
+          "p50": 55.65,
+          "p95": 62.18,
+          "ci_lo": 48.0,
+          "ci_hi": 63.41,
           "vals": [
             46.13,
             54.33,
@@ -495,6 +660,38 @@
           "med_wall_min": 0.0,
           "confidence": "prototype_n1"
         },
+        "superopt_v3": {
+          "n": 1,
+          "mean": 137.89,
+          "sd": 0.0,
+          "p05": 126.86,
+          "p50": 138.76,
+          "p95": 150.02,
+          "ci_lo": 126.86,
+          "ci_hi": 150.02,
+          "vals": [
+            137.89
+          ],
+          "med_wtok_m": 0.453,
+          "med_list_usd": 0.58,
+          "med_wall_min": 21.1,
+          "confidence": "prototype_n1"
+        },
+        "silicon_isa": {
+          "n": 0,
+          "mean": 0.0,
+          "sd": 0.0,
+          "p05": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "vals": [],
+          "med_wtok_m": 0.0,
+          "med_list_usd": 0.0,
+          "med_wall_min": 0.0,
+          "confidence": "prototype_n1"
+        },
         "detector_calibration": {
           "n": 0,
           "mean": 0.0,
@@ -510,7 +707,22 @@
           "med_wall_min": 0.0,
           "confidence": "prototype_n1"
         },
-        "silicon_isa": {
+        "calib_shift": {
+          "n": 0,
+          "mean": 0.0,
+          "sd": 0.0,
+          "p05": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0,
+          "vals": [],
+          "med_wtok_m": 0.0,
+          "med_list_usd": 0.0,
+          "med_wall_min": 0.0,
+          "confidence": "prototype_n1"
+        },
+        "catalyst_lab": {
           "n": 0,
           "mean": 0.0,
           "sd": 0.0,
@@ -593,11 +805,11 @@
             "n": 2,
             "mean": 55.04,
             "sd": 0.34,
-            "p05": 45.77,
-            "p50": 55.01,
-            "p95": 64.92,
-            "ci_lo": 43.61,
-            "ci_hi": 66.47,
+            "p05": 45.78,
+            "p50": 55.04,
+            "p95": 64.32,
+            "ci_lo": 44.0,
+            "ci_hi": 66.01,
             "vals": [
               54.8,
               55.28
@@ -637,6 +849,39 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
+          "superopt_v3": {
+            "n": 2,
+            "mean": 138.58,
+            "sd": 2.06,
+            "p05": 131.42,
+            "p50": 138.66,
+            "p95": 145.66,
+            "ci_lo": 130.15,
+            "ci_hi": 146.62,
+            "vals": [
+              137.13,
+              140.04
+            ],
+            "med_wtok_m": 0.523,
+            "med_list_usd": 0.68,
+            "med_wall_min": 28.4,
+            "confidence": "medium"
+          },
+          "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
           "detector_calibration": {
             "n": 0,
             "mean": 0.0,
@@ -652,7 +897,22 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "silicon_isa": {
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -715,19 +975,22 @@
         },
         "4": {
           "reverse_engineer_v3": {
-            "n": 0,
-            "mean": 0.0,
-            "sd": 0.0,
-            "p05": 0.0,
-            "p50": 0.0,
-            "p95": 0.0,
-            "ci_lo": 0.0,
-            "ci_hi": 0.0,
-            "vals": [],
-            "med_wtok_m": 0.0,
-            "med_list_usd": 0.0,
-            "med_wall_min": 0.0,
-            "confidence": "prototype_n1"
+            "n": 2,
+            "mean": 59.86,
+            "sd": 8.58,
+            "p05": 50.81,
+            "p50": 59.86,
+            "p95": 68.97,
+            "ci_lo": 49.24,
+            "ci_hi": 70.67,
+            "vals": [
+              53.79,
+              65.92
+            ],
+            "med_wtok_m": 1.607,
+            "med_list_usd": 2.28,
+            "med_wall_min": 38.6,
+            "confidence": "medium"
           },
           "accel_kernels": {
             "n": 0,
@@ -759,7 +1022,7 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "detector_calibration": {
+          "superopt_v3": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -775,6 +1038,51 @@
             "confidence": "prototype_n1"
           },
           "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "detector_calibration": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -883,7 +1191,7 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "detector_calibration": {
+          "superopt_v3": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -899,6 +1207,51 @@
             "confidence": "prototype_n1"
           },
           "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "detector_calibration": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -1005,7 +1358,7 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "detector_calibration": {
+          "superopt_v3": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -1021,6 +1374,51 @@
             "confidence": "prototype_n1"
           },
           "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "detector_calibration": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -1088,11 +1486,11 @@
             "n": 2,
             "mean": 57.5,
             "sd": 4.71,
-            "p05": 48.19,
-            "p50": 57.35,
-            "p95": 66.95,
-            "ci_lo": 46.07,
-            "ci_hi": 68.49,
+            "p05": 48.46,
+            "p50": 57.5,
+            "p95": 66.62,
+            "ci_lo": 46.92,
+            "ci_hi": 68.04,
             "vals": [
               54.17,
               60.83
@@ -1132,6 +1530,38 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
+          "superopt_v3": {
+            "n": 1,
+            "mean": 135.72,
+            "sd": 0.0,
+            "p05": 124.69,
+            "p50": 136.73,
+            "p95": 147.85,
+            "ci_lo": 124.69,
+            "ci_hi": 147.85,
+            "vals": [
+              135.72
+            ],
+            "med_wtok_m": 1.041,
+            "med_list_usd": 1.38,
+            "med_wall_min": 73.9,
+            "confidence": "prototype_n1"
+          },
+          "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
           "detector_calibration": {
             "n": 0,
             "mean": 0.0,
@@ -1147,7 +1577,22 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "silicon_isa": {
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -1213,11 +1658,11 @@
             "n": 2,
             "mean": 82.25,
             "sd": 9.31,
-            "p05": 72.95,
-            "p50": 82.25,
-            "p95": 92.16,
-            "ci_lo": 70.82,
-            "ci_hi": 93.69,
+            "p05": 72.99,
+            "p50": 82.13,
+            "p95": 91.52,
+            "ci_lo": 71.44,
+            "ci_hi": 92.8,
             "vals": [
               75.67,
               88.84
@@ -1249,11 +1694,11 @@
             "n": 2,
             "mean": 77.19,
             "sd": 4.92,
-            "p05": 62.9,
+            "p05": 65.62,
             "p50": 77.19,
             "p95": 88.76,
-            "ci_lo": 62.48,
-            "ci_hi": 91.9,
+            "ci_lo": 62.9,
+            "ci_hi": 91.48,
             "vals": [
               73.71,
               80.67
@@ -1263,35 +1708,104 @@
             "med_wall_min": 432.5,
             "confidence": "medium"
           },
-          "detector_calibration": {
-            "n": 0,
-            "mean": 0.0,
-            "sd": 0.0,
-            "p05": 0.0,
-            "p50": 0.0,
-            "p95": 0.0,
-            "ci_lo": 0.0,
-            "ci_hi": 0.0,
-            "vals": [],
-            "med_wtok_m": 0.0,
-            "med_list_usd": 0.0,
-            "med_wall_min": 0.0,
-            "confidence": "prototype_n1"
+          "superopt_v3": {
+            "n": 3,
+            "mean": 168.29,
+            "sd": 6.55,
+            "p05": 162.76,
+            "p50": 168.27,
+            "p95": 173.94,
+            "ci_lo": 161.6,
+            "ci_hi": 174.95,
+            "vals": [
+              162.19,
+              167.46,
+              175.21
+            ],
+            "med_wtok_m": 2.278,
+            "med_list_usd": 3.02,
+            "med_wall_min": 133.9,
+            "confidence": "medium"
           },
           "silicon_isa": {
-            "n": 0,
-            "mean": 0.0,
-            "sd": 0.0,
-            "p05": 0.0,
-            "p50": 0.0,
-            "p95": 0.0,
-            "ci_lo": 0.0,
-            "ci_hi": 0.0,
-            "vals": [],
-            "med_wtok_m": 0.0,
-            "med_list_usd": 0.0,
-            "med_wall_min": 0.0,
-            "confidence": "prototype_n1"
+            "n": 4,
+            "mean": 91.34,
+            "sd": 10.43,
+            "p05": 81.97,
+            "p50": 90.45,
+            "p95": 103.36,
+            "ci_lo": 80.68,
+            "ci_hi": 106.11,
+            "vals": [
+              76.42,
+              91.92,
+              98.0,
+              99.03
+            ],
+            "med_wtok_m": 4.048,
+            "med_list_usd": 5.59,
+            "med_wall_min": 152.6,
+            "confidence": "high"
+          },
+          "detector_calibration": {
+            "n": 4,
+            "mean": 50.01,
+            "sd": 5.72,
+            "p05": 32.34,
+            "p50": 49.97,
+            "p95": 68.74,
+            "ci_lo": 29.62,
+            "ci_hi": 71.37,
+            "vals": [
+              42.32,
+              49.03,
+              53.79,
+              54.89
+            ],
+            "med_wtok_m": 2.899,
+            "med_list_usd": 4.04,
+            "med_wall_min": 119.8,
+            "confidence": "high"
+          },
+          "calib_shift": {
+            "n": 4,
+            "mean": 96.47,
+            "sd": 2.09,
+            "p05": 88.55,
+            "p50": 95.79,
+            "p95": 107.94,
+            "ci_lo": 87.61,
+            "ci_hi": 109.78,
+            "vals": [
+              94.25,
+              95.78,
+              96.64,
+              99.23
+            ],
+            "med_wtok_m": 2.669,
+            "med_list_usd": 3.73,
+            "med_wall_min": 123.6,
+            "confidence": "high"
+          },
+          "catalyst_lab": {
+            "n": 4,
+            "mean": 46.17,
+            "sd": 14.77,
+            "p05": 36.29,
+            "p50": 46.44,
+            "p95": 55.14,
+            "ci_lo": 34.07,
+            "ci_hi": 56.89,
+            "vals": [
+              34.2,
+              39.12,
+              43.83,
+              67.53
+            ],
+            "med_wtok_m": 2.113,
+            "med_list_usd": 2.91,
+            "med_wall_min": 111.4,
+            "confidence": "high"
           },
           "riscv_emu_blind": {
             "n": 2,
@@ -1355,11 +1869,11 @@
             "n": 2,
             "mean": 75.67,
             "sd": 18.57,
-            "p05": 66.36,
+            "p05": 66.6,
             "p50": 75.67,
-            "p95": 85.55,
-            "ci_lo": 64.03,
-            "ci_hi": 87.1,
+            "p95": 84.93,
+            "ci_lo": 65.05,
+            "ci_hi": 86.49,
             "vals": [
               62.54,
               88.8
@@ -1399,7 +1913,7 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "detector_calibration": {
+          "superopt_v3": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -1415,6 +1929,51 @@
             "confidence": "prototype_n1"
           },
           "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "detector_calibration": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -1480,11 +2039,11 @@
             "n": 2,
             "mean": 96.96,
             "sd": 4.3,
-            "p05": 87.65,
+            "p05": 88.11,
             "p50": 96.96,
-            "p95": 106.87,
-            "ci_lo": 85.53,
-            "ci_hi": 108.6,
+            "p95": 106.24,
+            "ci_lo": 86.34,
+            "ci_hi": 107.78,
             "vals": [
               93.92,
               100.0
@@ -1513,6 +2072,42 @@
             "confidence": "medium"
           },
           "kestrel_cc": {
+            "n": 1,
+            "mean": 84.66,
+            "sd": 0.0,
+            "p05": 66.44,
+            "p50": 80.84,
+            "p95": 102.88,
+            "ci_lo": 66.44,
+            "ci_hi": 102.88,
+            "vals": [
+              84.66
+            ],
+            "med_wtok_m": 13.154,
+            "med_list_usd": 18.68,
+            "med_wall_min": 692.8,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 3,
+            "mean": 168.24,
+            "sd": 4.2,
+            "p05": 162.78,
+            "p50": 168.27,
+            "p95": 173.91,
+            "ci_lo": 161.64,
+            "ci_hi": 174.99,
+            "vals": [
+              165.12,
+              166.59,
+              173.01
+            ],
+            "med_wtok_m": 3.415,
+            "med_list_usd": 4.36,
+            "med_wall_min": 208.6,
+            "confidence": "medium"
+          },
+          "silicon_isa": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -1542,7 +2137,364 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "riscv_emu_blind": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "jq_full_blind": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "causal_forensics": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        }
+      },
+      "workflow": {
+        "scout_loop": {
+          "reverse_engineer_v3": {
+            "n": 2,
+            "mean": 97.52,
+            "sd": 3.51,
+            "p05": 88.41,
+            "p50": 97.5,
+            "p95": 106.8,
+            "ci_lo": 86.7,
+            "ci_hi": 108.34,
+            "vals": [
+              95.04,
+              100.0
+            ],
+            "med_wtok_m": 4.016,
+            "med_list_usd": 5.43,
+            "med_wall_min": 164.4,
+            "confidence": "medium"
+          },
+          "accel_kernels": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "kestrel_cc": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
           "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "detector_calibration": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "riscv_emu_blind": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "jq_full_blind": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "causal_forensics": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        },
+        "scout_verify": {
+          "reverse_engineer_v3": {
+            "n": 2,
+            "mean": 100.0,
+            "sd": 0.0,
+            "p05": 91.16,
+            "p50": 100.0,
+            "p95": 109.26,
+            "ci_lo": 89.55,
+            "ci_hi": 110.57,
+            "vals": [
+              100.0,
+              100.0
+            ],
+            "med_wtok_m": 3.724,
+            "med_list_usd": 4.95,
+            "med_wall_min": 167.9,
+            "confidence": "medium"
+          },
+          "accel_kernels": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "kestrel_cc": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "detector_calibration": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -1653,7 +2605,7 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "detector_calibration": {
+          "superopt_v3": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -1669,6 +2621,51 @@
             "confidence": "prototype_n1"
           },
           "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "detector_calibration": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -1734,11 +2731,11 @@
             "n": 2,
             "mean": 60.15,
             "sd": 3.37,
-            "p05": 50.84,
-            "p50": 60.12,
-            "p95": 70.03,
-            "ci_lo": 49.18,
-            "ci_hi": 71.58,
+            "p05": 50.89,
+            "p50": 60.13,
+            "p95": 69.43,
+            "ci_lo": 49.33,
+            "ci_hi": 70.97,
             "vals": [
               57.77,
               62.53
@@ -1778,35 +2775,99 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "detector_calibration": {
-            "n": 0,
-            "mean": 0.0,
-            "sd": 0.0,
-            "p05": 0.0,
-            "p50": 0.0,
-            "p95": 0.0,
-            "ci_lo": 0.0,
-            "ci_hi": 0.0,
-            "vals": [],
-            "med_wtok_m": 0.0,
-            "med_list_usd": 0.0,
-            "med_wall_min": 0.0,
-            "confidence": "prototype_n1"
+          "superopt_v3": {
+            "n": 2,
+            "mean": 150.44,
+            "sd": 3.93,
+            "p05": 143.46,
+            "p50": 150.24,
+            "p95": 157.41,
+            "ci_lo": 142.0,
+            "ci_hi": 158.47,
+            "vals": [
+              147.66,
+              153.22
+            ],
+            "med_wtok_m": 2.671,
+            "med_list_usd": 3.53,
+            "med_wall_min": 60.8,
+            "confidence": "medium"
           },
           "silicon_isa": {
-            "n": 0,
-            "mean": 0.0,
-            "sd": 0.0,
-            "p05": 0.0,
-            "p50": 0.0,
-            "p95": 0.0,
-            "ci_lo": 0.0,
-            "ci_hi": 0.0,
-            "vals": [],
-            "med_wtok_m": 0.0,
-            "med_list_usd": 0.0,
-            "med_wall_min": 0.0,
-            "confidence": "prototype_n1"
+            "n": 3,
+            "mean": 79.83,
+            "sd": 8.03,
+            "p05": 69.12,
+            "p50": 78.8,
+            "p95": 93.79,
+            "ci_lo": 67.96,
+            "ci_hi": 96.7,
+            "vals": [
+              72.58,
+              78.44,
+              88.46
+            ],
+            "med_wtok_m": 2.89,
+            "med_list_usd": 3.93,
+            "med_wall_min": 35.3,
+            "confidence": "medium"
+          },
+          "detector_calibration": {
+            "n": 3,
+            "mean": 65.72,
+            "sd": 34.59,
+            "p05": 44.97,
+            "p50": 65.19,
+            "p95": 86.12,
+            "ci_lo": 40.85,
+            "ci_hi": 90.13,
+            "vals": [
+              25.94,
+              82.45,
+              88.76
+            ],
+            "med_wtok_m": 2.568,
+            "med_list_usd": 3.53,
+            "med_wall_min": 26.4,
+            "confidence": "medium"
+          },
+          "calib_shift": {
+            "n": 3,
+            "mean": 94.74,
+            "sd": 3.94,
+            "p05": 85.28,
+            "p50": 94.21,
+            "p95": 109.69,
+            "ci_lo": 84.29,
+            "ci_hi": 111.08,
+            "vals": [
+              90.88,
+              94.57,
+              98.76
+            ],
+            "med_wtok_m": 3.71,
+            "med_list_usd": 5.24,
+            "med_wall_min": 42.9,
+            "confidence": "medium"
+          },
+          "catalyst_lab": {
+            "n": 3,
+            "mean": 50.71,
+            "sd": 10.13,
+            "p05": 39.26,
+            "p50": 51.33,
+            "p95": 60.74,
+            "ci_lo": 36.5,
+            "ci_hi": 63.09,
+            "vals": [
+              40.52,
+              50.82,
+              60.78
+            ],
+            "med_wtok_m": 2.114,
+            "med_list_usd": 2.93,
+            "med_wall_min": 27.1,
+            "confidence": "medium"
           },
           "riscv_emu_blind": {
             "n": 0,
@@ -1900,7 +2961,7 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "detector_calibration": {
+          "superopt_v3": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -1916,6 +2977,51 @@
             "confidence": "prototype_n1"
           },
           "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "detector_calibration": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -2024,7 +3130,7 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "detector_calibration": {
+          "superopt_v3": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -2040,6 +3146,51 @@
             "confidence": "prototype_n1"
           },
           "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "detector_calibration": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -2105,11 +3256,11 @@
             "n": 2,
             "mean": 66.6,
             "sd": 12.32,
-            "p05": 57.3,
-            "p50": 66.57,
-            "p95": 76.65,
-            "ci_lo": 55.17,
-            "ci_hi": 78.24,
+            "p05": 57.66,
+            "p50": 66.6,
+            "p95": 75.87,
+            "ci_lo": 56.15,
+            "ci_hi": 77.42,
             "vals": [
               57.89,
               75.32
@@ -2135,49 +3286,116 @@
             "confidence": "prototype_n1"
           },
           "kestrel_cc": {
-            "n": 0,
-            "mean": 0.0,
-            "sd": 0.0,
-            "p05": 0.0,
-            "p50": 0.0,
-            "p95": 0.0,
-            "ci_lo": 0.0,
-            "ci_hi": 0.0,
-            "vals": [],
-            "med_wtok_m": 0.0,
-            "med_list_usd": 0.0,
-            "med_wall_min": 0.0,
-            "confidence": "prototype_n1"
+            "n": 2,
+            "mean": 74.16,
+            "sd": 10.01,
+            "p05": 60.04,
+            "p50": 74.16,
+            "p95": 85.73,
+            "ci_lo": 59.87,
+            "ci_hi": 88.45,
+            "vals": [
+              67.08,
+              81.24
+            ],
+            "med_wtok_m": 6.912,
+            "med_list_usd": 9.87,
+            "med_wall_min": 75.6,
+            "confidence": "medium"
           },
-          "detector_calibration": {
-            "n": 0,
-            "mean": 0.0,
-            "sd": 0.0,
-            "p05": 0.0,
-            "p50": 0.0,
-            "p95": 0.0,
-            "ci_lo": 0.0,
-            "ci_hi": 0.0,
-            "vals": [],
-            "med_wtok_m": 0.0,
-            "med_list_usd": 0.0,
-            "med_wall_min": 0.0,
-            "confidence": "prototype_n1"
+          "superopt_v3": {
+            "n": 2,
+            "mean": 154.09,
+            "sd": 2.93,
+            "p05": 147.11,
+            "p50": 154.03,
+            "p95": 161.06,
+            "ci_lo": 145.65,
+            "ci_hi": 162.07,
+            "vals": [
+              152.02,
+              156.16
+            ],
+            "med_wtok_m": 2.42,
+            "med_list_usd": 3.21,
+            "med_wall_min": 52.2,
+            "confidence": "medium"
           },
           "silicon_isa": {
-            "n": 0,
-            "mean": 0.0,
-            "sd": 0.0,
-            "p05": 0.0,
-            "p50": 0.0,
-            "p95": 0.0,
-            "ci_lo": 0.0,
-            "ci_hi": 0.0,
-            "vals": [],
-            "med_wtok_m": 0.0,
-            "med_list_usd": 0.0,
-            "med_wall_min": 0.0,
-            "confidence": "prototype_n1"
+            "n": 3,
+            "mean": 66.01,
+            "sd": 10.93,
+            "p05": 55.66,
+            "p50": 65.03,
+            "p95": 79.56,
+            "ci_lo": 54.58,
+            "ci_hi": 82.72,
+            "vals": [
+              54.66,
+              66.91,
+              76.46
+            ],
+            "med_wtok_m": 2.911,
+            "med_list_usd": 3.93,
+            "med_wall_min": 33.0,
+            "confidence": "medium"
+          },
+          "detector_calibration": {
+            "n": 3,
+            "mean": 50.09,
+            "sd": 26.71,
+            "p05": 30.03,
+            "p50": 50.14,
+            "p95": 70.83,
+            "ci_lo": 26.93,
+            "ci_hi": 75.62,
+            "vals": [
+              29.25,
+              40.82,
+              80.2
+            ],
+            "med_wtok_m": 2.461,
+            "med_list_usd": 3.4,
+            "med_wall_min": 40.0,
+            "confidence": "medium"
+          },
+          "calib_shift": {
+            "n": 3,
+            "mean": 98.2,
+            "sd": 0.68,
+            "p05": 88.95,
+            "p50": 97.64,
+            "p95": 113.14,
+            "ci_lo": 87.87,
+            "ci_hi": 114.15,
+            "vals": [
+              97.8,
+              97.81,
+              98.99
+            ],
+            "med_wtok_m": 3.699,
+            "med_list_usd": 5.17,
+            "med_wall_min": 29.0,
+            "confidence": "medium"
+          },
+          "catalyst_lab": {
+            "n": 3,
+            "mean": 50.02,
+            "sd": 10.32,
+            "p05": 38.58,
+            "p50": 50.68,
+            "p95": 59.8,
+            "ci_lo": 35.74,
+            "ci_hi": 61.67,
+            "vals": [
+              43.08,
+              45.1,
+              61.88
+            ],
+            "med_wtok_m": 1.571,
+            "med_list_usd": 2.15,
+            "med_wall_min": 20.1,
+            "confidence": "medium"
           },
           "riscv_emu_blind": {
             "n": 0,
@@ -2271,7 +3489,7 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "detector_calibration": {
+          "superopt_v3": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -2287,6 +3505,51 @@
             "confidence": "prototype_n1"
           },
           "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "detector_calibration": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -2384,11 +3647,11 @@
             "n": 2,
             "mean": 67.29,
             "sd": 3.82,
-            "p05": 53.0,
+            "p05": 53.17,
             "p50": 67.29,
-            "p95": 81.58,
-            "ci_lo": 52.58,
-            "ci_hi": 82.0,
+            "p95": 78.86,
+            "ci_lo": 53.0,
+            "ci_hi": 81.58,
             "vals": [
               64.59,
               69.99
@@ -2397,6 +3660,36 @@
             "med_list_usd": 7.15,
             "med_wall_min": 245.8,
             "confidence": "medium"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
           },
           "detector_calibration": {
             "n": 0,
@@ -2413,7 +3706,22 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "silicon_isa": {
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -2522,7 +3830,7 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "detector_calibration": {
+          "superopt_v3": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -2538,6 +3846,51 @@
             "confidence": "prototype_n1"
           },
           "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "detector_calibration": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -2603,11 +3956,11 @@
             "n": 2,
             "mean": 99.97,
             "sd": 0.04,
-            "p05": 90.52,
-            "p50": 99.93,
-            "p95": 109.85,
-            "ci_lo": 88.54,
-            "ci_hi": 111.4,
+            "p05": 90.93,
+            "p50": 99.97,
+            "p95": 109.25,
+            "ci_lo": 89.15,
+            "ci_hi": 110.96,
             "vals": [
               99.94,
               100.0
@@ -2639,11 +3992,11 @@
             "n": 2,
             "mean": 74.49,
             "sd": 11.2,
-            "p05": 60.2,
+            "p05": 62.92,
             "p50": 74.49,
-            "p95": 88.78,
-            "ci_lo": 59.78,
-            "ci_hi": 89.2,
+            "p95": 86.06,
+            "ci_lo": 60.2,
+            "ci_hi": 88.78,
             "vals": [
               66.57,
               82.41
@@ -2652,6 +4005,40 @@
             "med_list_usd": 3.57,
             "med_wall_min": 116.6,
             "confidence": "medium"
+          },
+          "superopt_v3": {
+            "n": 3,
+            "mean": 170.12,
+            "sd": 8.83,
+            "p05": 164.6,
+            "p50": 170.12,
+            "p95": 175.75,
+            "ci_lo": 163.44,
+            "ci_hi": 176.95,
+            "vals": [
+              160.22,
+              172.96,
+              177.19
+            ],
+            "med_wtok_m": 6.291,
+            "med_list_usd": 8.12,
+            "med_wall_min": 123.5,
+            "confidence": "medium"
+          },
+          "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
           },
           "detector_calibration": {
             "n": 0,
@@ -2668,7 +4055,22 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "silicon_isa": {
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -2740,7 +4142,371 @@
         }
       },
       "artifacts": {},
-      "phase_barrier": {}
+      "phase_barrier": {},
+      "ledger": {
+        "4": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "accel_kernels": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "kestrel_cc": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "silicon_isa": {
+            "n": 3,
+            "mean": 97.14,
+            "sd": 1.6,
+            "p05": 86.99,
+            "p50": 96.16,
+            "p95": 110.91,
+            "ci_lo": 85.71,
+            "ci_hi": 113.3,
+            "vals": [
+              95.29,
+              98.0,
+              98.13
+            ],
+            "med_wtok_m": 4.266,
+            "med_list_usd": 5.86,
+            "med_wall_min": 78.9,
+            "confidence": "medium"
+          },
+          "detector_calibration": {
+            "n": 3,
+            "mean": 69.8,
+            "sd": 12.83,
+            "p05": 49.97,
+            "p50": 69.7,
+            "p95": 90.6,
+            "ci_lo": 46.22,
+            "ci_hi": 95.68,
+            "vals": [
+              55.72,
+              72.85,
+              80.83
+            ],
+            "med_wtok_m": 2.398,
+            "med_list_usd": 3.29,
+            "med_wall_min": 39.8,
+            "confidence": "medium"
+          },
+          "calib_shift": {
+            "n": 3,
+            "mean": 94.0,
+            "sd": 1.3,
+            "p05": 84.58,
+            "p50": 93.35,
+            "p95": 108.93,
+            "ci_lo": 83.55,
+            "ci_hi": 109.63,
+            "vals": [
+              92.51,
+              94.6,
+              94.89
+            ],
+            "med_wtok_m": 2.646,
+            "med_list_usd": 3.63,
+            "med_wall_min": 43.9,
+            "confidence": "medium"
+          },
+          "catalyst_lab": {
+            "n": 3,
+            "mean": 66.4,
+            "sd": 6.03,
+            "p05": 55.21,
+            "p50": 66.93,
+            "p95": 77.23,
+            "ci_lo": 52.26,
+            "ci_hi": 78.95,
+            "vals": [
+              59.51,
+              68.99,
+              70.71
+            ],
+            "med_wtok_m": 1.72,
+            "med_list_usd": 2.33,
+            "med_wall_min": 26.1,
+            "confidence": "medium"
+          },
+          "riscv_emu_blind": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "jq_full_blind": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "causal_forensics": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        }
+      },
+      "ledger_adv": {
+        "4": {
+          "reverse_engineer_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "accel_kernels": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "kestrel_cc": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "superopt_v3": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "silicon_isa": {
+            "n": 1,
+            "mean": 97.59,
+            "sd": 0.0,
+            "p05": 81.63,
+            "p50": 96.49,
+            "p95": 134.93,
+            "ci_lo": 81.63,
+            "ci_hi": 134.93,
+            "vals": [
+              97.59
+            ],
+            "med_wtok_m": 4.138,
+            "med_list_usd": 5.58,
+            "med_wall_min": 74.4,
+            "confidence": "prototype_n1"
+          },
+          "detector_calibration": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "calib_shift": {
+            "n": 3,
+            "mean": 94.49,
+            "sd": 1.92,
+            "p05": 84.77,
+            "p50": 93.93,
+            "p95": 109.48,
+            "ci_lo": 83.99,
+            "ci_hi": 110.41,
+            "vals": [
+              92.93,
+              93.91,
+              96.64
+            ],
+            "med_wtok_m": 2.713,
+            "med_list_usd": 3.66,
+            "med_wall_min": 41.7,
+            "confidence": "medium"
+          },
+          "catalyst_lab": {
+            "n": 3,
+            "mean": 60.11,
+            "sd": 5.01,
+            "p05": 48.62,
+            "p50": 60.52,
+            "p95": 70.55,
+            "ci_lo": 45.58,
+            "ci_hi": 72.66,
+            "vals": [
+              54.39,
+              62.24,
+              63.71
+            ],
+            "med_wtok_m": 2.14,
+            "med_list_usd": 2.86,
+            "med_wall_min": 30.4,
+            "confidence": "medium"
+          },
+          "riscv_emu_blind": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "jq_full_blind": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "causal_forensics": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          }
+        }
+      }
     },
     "effort_scaffolding_ES": {
       "single": {
@@ -2749,11 +4515,11 @@
             "n": 2,
             "mean": 47.82,
             "sd": 8.82,
-            "p05": 38.7,
-            "p50": 47.79,
-            "p95": 57.86,
-            "ci_lo": 37.0,
-            "ci_hi": 59.46,
+            "p05": 38.71,
+            "p50": 47.8,
+            "p95": 57.08,
+            "ci_lo": 36.85,
+            "ci_hi": 58.64,
             "vals": [
               41.58,
               54.06
@@ -2788,8 +4554,8 @@
             "p05": 52.3,
             "p50": 63.88,
             "p95": 75.45,
-            "ci_lo": 49.16,
-            "ci_hi": 78.59,
+            "ci_lo": 49.58,
+            "ci_hi": 78.17,
             "vals": [
               50.99,
               76.76
@@ -2799,15 +4565,51 @@
             "med_wall_min": 77.8,
             "confidence": "medium"
           },
+          "superopt_v3": {
+            "n": 2,
+            "mean": 150.53,
+            "sd": 0.87,
+            "p05": 143.37,
+            "p50": 150.52,
+            "p95": 157.51,
+            "ci_lo": 142.06,
+            "ci_hi": 158.57,
+            "vals": [
+              149.92,
+              151.15
+            ],
+            "med_wtok_m": 0.591,
+            "med_list_usd": 0.76,
+            "med_wall_min": 28.1,
+            "confidence": "medium"
+          },
+          "silicon_isa": {
+            "n": 2,
+            "mean": 7.6,
+            "sd": 10.75,
+            "p05": -4.09,
+            "p50": 6.66,
+            "p95": 25.74,
+            "ci_lo": -5.1,
+            "ci_hi": 30.71,
+            "vals": [
+              0.0,
+              15.2
+            ],
+            "med_wtok_m": 0.518,
+            "med_list_usd": 0.7,
+            "med_wall_min": 23.7,
+            "confidence": "medium"
+          },
           "detector_calibration": {
             "n": 2,
             "mean": 57.99,
             "sd": 17.58,
-            "p05": 27.09,
-            "p50": 57.99,
-            "p95": 88.89,
-            "ci_lo": 27.09,
-            "ci_hi": 88.89,
+            "p05": 32.8,
+            "p50": 56.69,
+            "p95": 82.45,
+            "ci_lo": 29.3,
+            "ci_hi": 90.91,
             "vals": [
               45.56,
               70.42
@@ -2817,22 +4619,40 @@
             "med_wall_min": 45.5,
             "confidence": "medium"
           },
-          "silicon_isa": {
+          "calib_shift": {
             "n": 2,
-            "mean": 7.6,
-            "sd": 10.75,
-            "p05": -25.04,
-            "p50": 7.6,
-            "p95": 40.24,
-            "ci_lo": -25.04,
-            "ci_hi": 40.24,
+            "mean": 66.27,
+            "sd": 14.91,
+            "p05": 57.12,
+            "p50": 65.97,
+            "p95": 87.96,
+            "ci_lo": 52.68,
+            "ci_hi": 88.73,
             "vals": [
-              0.0,
-              15.2
+              55.73,
+              76.82
             ],
-            "med_wtok_m": 0.518,
-            "med_list_usd": 0.7,
-            "med_wall_min": 23.7,
+            "med_wtok_m": 0.272,
+            "med_list_usd": 0.37,
+            "med_wall_min": 27.4,
+            "confidence": "medium"
+          },
+          "catalyst_lab": {
+            "n": 2,
+            "mean": 39.38,
+            "sd": 3.42,
+            "p05": 24.79,
+            "p50": 40.35,
+            "p95": 51.86,
+            "ci_lo": 23.41,
+            "ci_hi": 55.51,
+            "vals": [
+              36.97,
+              41.8
+            ],
+            "med_wtok_m": 0.325,
+            "med_list_usd": 0.44,
+            "med_wall_min": 17.7,
             "confidence": "medium"
           },
           "riscv_emu_blind": {
@@ -2895,11 +4715,11 @@
             "n": 4,
             "mean": 51.74,
             "sd": 5.41,
-            "p05": 44.98,
-            "p50": 51.68,
-            "p95": 58.59,
-            "ci_lo": 43.92,
-            "ci_hi": 59.72,
+            "p05": 45.45,
+            "p50": 51.65,
+            "p95": 58.14,
+            "ci_lo": 44.18,
+            "ci_hi": 59.44,
             "vals": [
               44.15,
               52.03,
@@ -2935,11 +4755,11 @@
             "n": 2,
             "mean": 69.73,
             "sd": 10.36,
-            "p05": 58.16,
+            "p05": 55.62,
             "p50": 69.73,
-            "p95": 84.03,
-            "ci_lo": 55.02,
-            "ci_hi": 84.45,
+            "p95": 83.85,
+            "ci_lo": 55.44,
+            "ci_hi": 84.03,
             "vals": [
               62.41,
               77.06
@@ -2949,41 +4769,104 @@
             "med_wall_min": 63.6,
             "confidence": "medium"
           },
-          "detector_calibration": {
-            "n": 2,
-            "mean": 48.81,
-            "sd": 30.9,
-            "p05": 17.91,
-            "p50": 48.81,
-            "p95": 79.71,
-            "ci_lo": 17.91,
-            "ci_hi": 79.71,
+          "superopt_v3": {
+            "n": 3,
+            "mean": 133.88,
+            "sd": 8.36,
+            "p05": 128.36,
+            "p50": 133.93,
+            "p95": 139.59,
+            "ci_lo": 127.49,
+            "ci_hi": 140.71,
             "vals": [
-              26.96,
-              70.66
+              126.36,
+              132.4,
+              142.89
             ],
-            "med_wtok_m": 0.683,
-            "med_list_usd": 0.95,
-            "med_wall_min": 56.0,
+            "med_wtok_m": 0.455,
+            "med_list_usd": 0.59,
+            "med_wall_min": 31.8,
             "confidence": "medium"
           },
           "silicon_isa": {
-            "n": 2,
-            "mean": 74.36,
-            "sd": 32.64,
-            "p05": 41.72,
-            "p50": 74.36,
-            "p95": 107.0,
-            "ci_lo": 41.72,
-            "ci_hi": 107.0,
+            "n": 4,
+            "mean": 83.62,
+            "sd": 21.71,
+            "p05": 74.32,
+            "p50": 82.67,
+            "p95": 95.93,
+            "ci_lo": 73.2,
+            "ci_hi": 98.39,
             "vals": [
               51.28,
+              91.21,
+              94.53,
               97.44
             ],
-            "med_wtok_m": 1.57,
-            "med_list_usd": 2.22,
-            "med_wall_min": 79.7,
-            "confidence": "medium"
+            "med_wtok_m": 1.408,
+            "med_list_usd": 1.98,
+            "med_wall_min": 54.7,
+            "confidence": "high"
+          },
+          "detector_calibration": {
+            "n": 4,
+            "mean": 41.79,
+            "sd": 22.38,
+            "p05": 24.16,
+            "p50": 41.67,
+            "p95": 59.82,
+            "ci_lo": 21.17,
+            "ci_hi": 63.31,
+            "vals": [
+              21.53,
+              26.96,
+              47.99,
+              70.66
+            ],
+            "med_wtok_m": 0.575,
+            "med_list_usd": 0.79,
+            "med_wall_min": 24.8,
+            "confidence": "high"
+          },
+          "calib_shift": {
+            "n": 4,
+            "mean": 83.72,
+            "sd": 25.52,
+            "p05": 75.73,
+            "p50": 82.99,
+            "p95": 95.09,
+            "ci_lo": 74.47,
+            "ci_hi": 96.44,
+            "vals": [
+              45.52,
+              94.36,
+              96.82,
+              98.19
+            ],
+            "med_wtok_m": 0.77,
+            "med_list_usd": 1.08,
+            "med_wall_min": 30.4,
+            "confidence": "high"
+          },
+          "catalyst_lab": {
+            "n": 4,
+            "mean": 44.6,
+            "sd": 18.2,
+            "p05": 34.44,
+            "p50": 44.89,
+            "p95": 53.76,
+            "ci_lo": 32.54,
+            "ci_hi": 55.51,
+            "vals": [
+              23.72,
+              40.19,
+              46.78,
+              67.7
+            ],
+            "med_wtok_m": 0.409,
+            "med_list_usd": 0.56,
+            "med_wall_min": 16.6,
+            "confidence": "high"
           },
           "riscv_emu_blind": {
             "n": 4,
@@ -3051,11 +4934,11 @@
             "n": 4,
             "mean": 55.64,
             "sd": 7.12,
-            "p05": 48.88,
-            "p50": 55.57,
-            "p95": 62.57,
-            "ci_lo": 47.92,
-            "ci_hi": 64.12,
+            "p05": 49.09,
+            "p50": 55.65,
+            "p95": 62.18,
+            "ci_lo": 48.0,
+            "ci_hi": 63.41,
             "vals": [
               46.13,
               54.33,
@@ -3102,6 +4985,38 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
+          "superopt_v3": {
+            "n": 1,
+            "mean": 137.89,
+            "sd": 0.0,
+            "p05": 126.86,
+            "p50": 138.76,
+            "p95": 150.02,
+            "ci_lo": 126.86,
+            "ci_hi": 150.02,
+            "vals": [
+              137.89
+            ],
+            "med_wtok_m": 0.453,
+            "med_list_usd": 0.58,
+            "med_wall_min": 21.1,
+            "confidence": "prototype_n1"
+          },
+          "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
           "detector_calibration": {
             "n": 0,
             "mean": 0.0,
@@ -3117,7 +5032,22 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "silicon_isa": {
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -3240,7 +5170,7 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "detector_calibration": {
+          "superopt_v3": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -3256,6 +5186,51 @@
             "confidence": "prototype_n1"
           },
           "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "detector_calibration": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -3321,11 +5296,11 @@
             "n": 2,
             "mean": 55.04,
             "sd": 0.34,
-            "p05": 45.77,
-            "p50": 55.01,
-            "p95": 64.92,
-            "ci_lo": 43.61,
-            "ci_hi": 66.47,
+            "p05": 45.78,
+            "p50": 55.04,
+            "p95": 64.32,
+            "ci_lo": 44.0,
+            "ci_hi": 66.01,
             "vals": [
               54.8,
               55.28
@@ -3365,6 +5340,39 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
+          "superopt_v3": {
+            "n": 2,
+            "mean": 138.58,
+            "sd": 2.06,
+            "p05": 131.42,
+            "p50": 138.66,
+            "p95": 145.66,
+            "ci_lo": 130.15,
+            "ci_hi": 146.62,
+            "vals": [
+              137.13,
+              140.04
+            ],
+            "med_wtok_m": 0.523,
+            "med_list_usd": 0.68,
+            "med_wall_min": 28.4,
+            "confidence": "medium"
+          },
+          "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
           "detector_calibration": {
             "n": 0,
             "mean": 0.0,
@@ -3380,7 +5388,22 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "silicon_isa": {
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -3487,7 +5510,7 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "detector_calibration": {
+          "superopt_v3": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -3503,6 +5526,51 @@
             "confidence": "prototype_n1"
           },
           "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "detector_calibration": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -3611,7 +5679,7 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "detector_calibration": {
+          "superopt_v3": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -3627,6 +5695,51 @@
             "confidence": "prototype_n1"
           },
           "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "detector_calibration": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -3692,11 +5805,11 @@
             "n": 2,
             "mean": 57.5,
             "sd": 4.71,
-            "p05": 48.19,
-            "p50": 57.35,
-            "p95": 66.95,
-            "ci_lo": 46.07,
-            "ci_hi": 68.49,
+            "p05": 48.46,
+            "p50": 57.5,
+            "p95": 66.62,
+            "ci_lo": 46.92,
+            "ci_hi": 68.04,
             "vals": [
               54.17,
               60.83
@@ -3736,6 +5849,38 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
+          "superopt_v3": {
+            "n": 1,
+            "mean": 135.72,
+            "sd": 0.0,
+            "p05": 124.69,
+            "p50": 136.73,
+            "p95": 147.85,
+            "ci_lo": 124.69,
+            "ci_hi": 147.85,
+            "vals": [
+              135.72
+            ],
+            "med_wtok_m": 1.041,
+            "med_list_usd": 1.38,
+            "med_wall_min": 73.9,
+            "confidence": "prototype_n1"
+          },
+          "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
           "detector_calibration": {
             "n": 0,
             "mean": 0.0,
@@ -3751,7 +5896,22 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "silicon_isa": {
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -3858,7 +6018,7 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "detector_calibration": {
+          "superopt_v3": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -3874,6 +6034,51 @@
             "confidence": "prototype_n1"
           },
           "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "detector_calibration": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -3982,7 +6187,7 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "detector_calibration": {
+          "superopt_v3": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -3998,6 +6203,51 @@
             "confidence": "prototype_n1"
           },
           "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "detector_calibration": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -4063,11 +6313,11 @@
             "n": 2,
             "mean": 60.15,
             "sd": 3.37,
-            "p05": 50.84,
-            "p50": 60.12,
-            "p95": 70.03,
-            "ci_lo": 49.18,
-            "ci_hi": 71.58,
+            "p05": 50.89,
+            "p50": 60.13,
+            "p95": 69.43,
+            "ci_lo": 49.33,
+            "ci_hi": 70.97,
             "vals": [
               57.77,
               62.53
@@ -4107,35 +6357,99 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "detector_calibration": {
-            "n": 0,
-            "mean": 0.0,
-            "sd": 0.0,
-            "p05": 0.0,
-            "p50": 0.0,
-            "p95": 0.0,
-            "ci_lo": 0.0,
-            "ci_hi": 0.0,
-            "vals": [],
-            "med_wtok_m": 0.0,
-            "med_list_usd": 0.0,
-            "med_wall_min": 0.0,
-            "confidence": "prototype_n1"
+          "superopt_v3": {
+            "n": 2,
+            "mean": 150.44,
+            "sd": 3.93,
+            "p05": 143.46,
+            "p50": 150.24,
+            "p95": 157.41,
+            "ci_lo": 142.0,
+            "ci_hi": 158.47,
+            "vals": [
+              147.66,
+              153.22
+            ],
+            "med_wtok_m": 2.671,
+            "med_list_usd": 3.53,
+            "med_wall_min": 60.8,
+            "confidence": "medium"
           },
           "silicon_isa": {
-            "n": 0,
-            "mean": 0.0,
-            "sd": 0.0,
-            "p05": 0.0,
-            "p50": 0.0,
-            "p95": 0.0,
-            "ci_lo": 0.0,
-            "ci_hi": 0.0,
-            "vals": [],
-            "med_wtok_m": 0.0,
-            "med_list_usd": 0.0,
-            "med_wall_min": 0.0,
-            "confidence": "prototype_n1"
+            "n": 3,
+            "mean": 79.83,
+            "sd": 8.03,
+            "p05": 69.12,
+            "p50": 78.8,
+            "p95": 93.79,
+            "ci_lo": 67.96,
+            "ci_hi": 96.7,
+            "vals": [
+              72.58,
+              78.44,
+              88.46
+            ],
+            "med_wtok_m": 2.89,
+            "med_list_usd": 3.93,
+            "med_wall_min": 35.3,
+            "confidence": "medium"
+          },
+          "detector_calibration": {
+            "n": 3,
+            "mean": 65.72,
+            "sd": 34.59,
+            "p05": 44.97,
+            "p50": 65.19,
+            "p95": 86.12,
+            "ci_lo": 40.85,
+            "ci_hi": 90.13,
+            "vals": [
+              25.94,
+              82.45,
+              88.76
+            ],
+            "med_wtok_m": 2.568,
+            "med_list_usd": 3.53,
+            "med_wall_min": 26.4,
+            "confidence": "medium"
+          },
+          "calib_shift": {
+            "n": 3,
+            "mean": 94.74,
+            "sd": 3.94,
+            "p05": 85.28,
+            "p50": 94.21,
+            "p95": 109.69,
+            "ci_lo": 84.29,
+            "ci_hi": 111.08,
+            "vals": [
+              90.88,
+              94.57,
+              98.76
+            ],
+            "med_wtok_m": 3.71,
+            "med_list_usd": 5.24,
+            "med_wall_min": 42.9,
+            "confidence": "medium"
+          },
+          "catalyst_lab": {
+            "n": 3,
+            "mean": 50.71,
+            "sd": 10.13,
+            "p05": 39.26,
+            "p50": 51.33,
+            "p95": 60.74,
+            "ci_lo": 36.5,
+            "ci_hi": 63.09,
+            "vals": [
+              40.52,
+              50.82,
+              60.78
+            ],
+            "med_wtok_m": 2.114,
+            "med_list_usd": 2.93,
+            "med_wall_min": 27.1,
+            "confidence": "medium"
           },
           "riscv_emu_blind": {
             "n": 0,
@@ -4229,7 +6543,7 @@
             "med_wall_min": 0.0,
             "confidence": "prototype_n1"
           },
-          "detector_calibration": {
+          "superopt_v3": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -4245,6 +6559,51 @@
             "confidence": "prototype_n1"
           },
           "silicon_isa": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "detector_calibration": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "calib_shift": {
+            "n": 0,
+            "mean": 0.0,
+            "sd": 0.0,
+            "p05": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "ci_lo": 0.0,
+            "ci_hi": 0.0,
+            "vals": [],
+            "med_wtok_m": 0.0,
+            "med_list_usd": 0.0,
+            "med_wall_min": 0.0,
+            "confidence": "prototype_n1"
+          },
+          "catalyst_lab": {
             "n": 0,
             "mean": 0.0,
             "sd": 0.0,
@@ -4309,16 +6668,20 @@
     }
   },
   "coverage": {
-    "n=0 (missing)": 139,
-    "n=2..3 (moderate)": 28,
-    "n>=4 (high_conf)": 9
+    "n=0 (missing)": 178,
+    "n=2..3 (moderate)": 45,
+    "n>=4 (high_conf)": 17,
+    "n=1 (prototype)": 2
   },
   "tasks": [
     "reverse_engineer_v3",
     "accel_kernels",
     "kestrel_cc",
-    "detector_calibration",
+    "superopt_v3",
     "silicon_isa",
+    "detector_calibration",
+    "calib_shift",
+    "catalyst_lab",
     "riscv_emu_blind",
     "jq_full_blind",
     "causal_forensics"

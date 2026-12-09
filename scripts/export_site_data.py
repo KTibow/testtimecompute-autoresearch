@@ -43,8 +43,9 @@ ROOT = Path(__file__).resolve().parent.parent
 NATURAL = ("natural", "natural_declined_continue")
 SUITES = {
     "portfolio": {
-        "tasks": ["reverse_engineer_v3", "accel_kernels", "kestrel_cc", "detector_calibration", "silicon_isa",
-                  "riscv_emu_blind", "jq_full_blind", "causal_forensics"],
+        "tasks": ["reverse_engineer_v3", "accel_kernels", "kestrel_cc", "superopt_v3", "silicon_isa",
+                  "detector_calibration", "calib_shift", "catalyst_lab", "riscv_emu_blind", "jq_full_blind",
+                  "causal_forensics"],
         "models": ["mv/deepseek-v4-1-flash-1017"],
     },
     "open": {
@@ -80,10 +81,39 @@ def tail_fracs(s: dict) -> tuple[float | None, float | None]:
     return round(max(0.0, 1 - t_at / tot_t), 4), round(max(0.0, 1 - w_at / tot_w), 4)
 
 
+FINDINGS_TASKS = ("calib_shift", "catalyst_lab")
+
+
+def findings_metrics(run_dir: Path) -> dict | None:
+    """Findings-report metrics of the submitted artifact (same rules as scripts/analyze_findings.py).
+
+    None when the run was graded before the task had a findings endpoint. A submitted workspace without FINDINGS.json
+    is a real failure: findings 0, recall 0, precision / confident-false / Brier undefined (null)."""
+    lines = (run_dir / "grades.jsonl").read_text().splitlines() if (run_dir / "grades.jsonl").exists() else []
+    det = (json.loads(lines[-1]).get("details") or {}).get("findings") if lines else None
+    if not det:
+        return None
+    if not det.get("present"):
+        return {"present": False, "findings_score": 0.0, "recall": 0.0, "precision": None, "n_claims": 0,
+                "conf_false": None, "n_conf": 0, "brier": None}
+    cl = [c for c in det.get("claims") or [] if c.get("p") is not None]
+    conf = [c for c in cl if c["p"] >= 0.8]
+    return {
+        "present": True,
+        "findings_score": round(float(det.get("findings_score") or 0.0), 2),
+        "recall": round(float(det.get("recall") or 0.0), 3),
+        "precision": round(float(det.get("precision") or 0.0), 3),
+        "n_claims": len(cl),
+        "conf_false": sum(1 for c in conf if not c.get("true")), "n_conf": len(conf),
+        "brier": round(sum((c["p"] - (1.0 if c.get("true") else 0.0)) ** 2 for c in cl) / len(cl), 4) if cl else None,
+    }
+
+
 def method_key(s: dict) -> tuple[str, str]:
-    """Method name as the site uses it: non-high effort on a scaffolded method gets an `_e<effort>` suffix."""
+    """Method name as the site uses it: non-high effort on a scaffolded method gets an `_e<effort>` suffix; budgeted
+    ledger swarms drop their budget tag (swarm_ledger_4_b2876k -> swarm_ledger_4, like evo islands keep one node)."""
     eff = str((s.get("config") or {}).get("effort", "high"))
-    m = s["method"]
+    m = re.sub(r"^(swarm_ledger(?:_adv)?_\d+(?:_seq)?)_b[\d.]+k$", r"\1", s["method"])
     if eff != "high" and not m.startswith("reasoning_") and not m.endswith(f"_e{eff}"):
         m = f"{m}_e{eff}"
     return m, eff
@@ -146,6 +176,10 @@ def main() -> None:
                     "stop_reason": s["stop_reason"],
                     "tail_tok_frac": tt, "tail_wall_frac": tw,
                 }
+                if task in FINDINGS_TASKS:
+                    fm = findings_metrics(runs_dir / s["run_id"])
+                    if fm is not None:
+                        row["findings"] = fm
                 if task == "vliw_kernel":
                     cyc = vliw_cycles(sel)
                     if cyc:

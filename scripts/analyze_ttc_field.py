@@ -3,9 +3,10 @@
 Maps every natural-stopping run into explicit structural coordinates:
   - E: Per-turn reasoning depth   (none=0, low=1, medium=1.5, high=2, max=3)
   - D: Sequential chain depth     (1, 2, 4; "all" = one session per known item)
-  - M: Cross-step memory retention (single, continue, handoff, restart, itemloop)
+  - M: Cross-step memory retention (single, continue, handoff, restart, itemloop, workflow = scout -> loop [-> verify])
   - W: Parallel width             (1, 2, 4, 8)
-  - C: Inter-agent coupling       (single, isolated, artifacts, phase_barrier, board, evo, subagents)
+  - C: Inter-agent coupling       (single, isolated, artifacts, phase_barrier, board, evo, subagents, ledger,
+                                   ledger_adv = ledger with a skeptic gate)
 
 Input: docs/data/site_runs.json (scripts/export_site_data.py), whose best_hidden is the hidden score of the checkpoint
 the method itself would submit (max public score), not the max hidden score over all checkpoints.
@@ -83,6 +84,15 @@ def parse_coords(r: dict[str, Any]) -> dict[str, Any] | None:
     elif base.startswith("swarm_rogue_board_"):
         W = int(base.split("_")[3])
         C = "board"
+    elif base.startswith("wf_scout_loop"):
+        D = "scout_verify" if base == "wf_scout_loop_verify" else "scout_loop"
+        M = "workflow"
+    elif base.startswith("swarm_ledger_adv_"):
+        W = int(r.get("n_agents") or base.split("_")[3])
+        C = "ledger_adv"
+    elif base.startswith("swarm_ledger_"):
+        W = int(r.get("n_agents") or base.split("_")[2])
+        C = "ledger"
     elif base.startswith("swarm_evo"):
         W = int(r.get("n_agents") or 4)
         C = "evo"
@@ -234,9 +244,10 @@ def main() -> None:
     # SLICE 2: Sequential Depth D x Memory Retention M (E=high, W=1)
     print("\n=== SLICE 2: SEQUENTIAL DEPTH (D) x MEMORY RETENTION (M) at E=high, W=1 ===")
     s2 = {}
-    for M in ["continue", "handoff", "restart", "itemloop"]:
+    for M in ["continue", "handoff", "restart", "itemloop", "workflow"]:
         s2[M] = {}
-        for D in ([4, "all"] if M == "itemloop" else [2, 4]):
+        Ds = {"itemloop": [4, "all"], "workflow": ["scout_loop", "scout_verify"]}.get(M, [2, 4])
+        for D in Ds:
             key = f"{M}_D{D}"
             s2[M][str(D)] = {}
             line = [f"  M={M:8s} D={D} |"]
@@ -253,11 +264,12 @@ def main() -> None:
     # SLICE 3: Parallel Width W x Coupling Topology C (E=high, D=1)
     print("\n=== SLICE 3: PARALLEL WIDTH (W) x COUPLING TOPOLOGY (C) at E=high, D=1 ===")
     s3 = {}
-    for C in ["isolated", "board", "evo", "subagents", "artifacts", "phase_barrier"]:
+    for C in ["isolated", "board", "evo", "subagents", "artifacts", "phase_barrier", "ledger", "ledger_adv"]:
         s3[C] = {}
         for W in [2, 4, 8]:
             rows_any = sum(len(cell(t, E="high", D=1, W=W, C=C)) for t in UNSAT_TASKS)
-            if rows_any == 0 and (C in ("artifacts", "phase_barrier", "evo") or (C == "subagents" and W == 8)):
+            if rows_any == 0 and (C in ("artifacts", "phase_barrier", "evo", "ledger", "ledger_adv")
+                                  or (C == "subagents" and W == 8)):
                 continue
             s3[C][str(W)] = {}
             line = [f"  C={C:13s} W={W} |"]

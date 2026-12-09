@@ -92,6 +92,40 @@
     "wall_x_high": 2.247893328365199
    },
    {
+    "method": "wf_scout_loop",
+    "label": "scout \u2192 for-loop",
+    "family": "sequential",
+    "n": 2,
+    "scores": [
+     95.0394,
+     100.0
+    ],
+    "mean": 97.5197,
+    "ci95": 31.524612999999995,
+    "tokens_mean": 4016244.7350000003,
+    "wall_mean_s": 9863.5555,
+    "cost_actual_mean": 0.25881821,
+    "tokens_x_high": 4.811656307045738,
+    "wall_x_high": 3.4803601227108056
+   },
+   {
+    "method": "wf_scout_loop_verify",
+    "label": "scout \u2192 for-loop \u2192 verify",
+    "family": "sequential",
+    "n": 2,
+    "scores": [
+     100.0,
+     100.0
+    ],
+    "mean": 100.0,
+    "ci95": 0.0,
+    "tokens_mean": 3724062.535,
+    "wall_mean_s": 10074.766,
+    "cost_actual_mean": 0.270510975,
+    "tokens_x_high": 4.461607836845503,
+    "wall_x_high": 3.5548858453772225
+   },
+   {
     "method": "subagents_4",
     "label": "subagents \u00d74",
     "family": "multi",
@@ -304,6 +338,22 @@
     "wall_x_high": 6.8017650988213925
    },
    {
+    "method": "itemloop_all",
+    "label": "for-loop (1 session / item)",
+    "family": "sequential",
+    "n": 1,
+    "scores": [
+     84.6554
+    ],
+    "mean": 84.6554,
+    "ci95": 0.0,
+    "tokens_mean": 13153652.16,
+    "wall_mean_s": 41567.6,
+    "cost_actual_mean": 0.91729278,
+    "tokens_x_high": 5.4035460593424745,
+    "wall_x_high": 10.895430980851163
+   },
+   {
     "method": "subagents_4",
     "label": "subagents \u00d74",
     "family": "multi",
@@ -319,6 +369,23 @@
     "cost_actual_mean": 0.132663125,
     "tokens_x_high": 1.0415894115072368,
     "wall_x_high": 1.8340138456237718
+   },
+   {
+    "method": "swarm_rogue_board_4",
+    "label": "swarm \u00d74, board",
+    "family": "multi",
+    "n": 2,
+    "scores": [
+     81.2392,
+     67.0776
+    ],
+    "mean": 74.1584,
+    "ci95": 89.99696799999995,
+    "tokens_mean": 6911868.6,
+    "wall_mean_s": 4537.2885,
+    "cost_actual_mean": 0.48198401,
+    "tokens_x_high": 2.8394091528282424,
+    "wall_x_high": 1.1892847720811328
    },
    {
     "method": "swarm_evo",
@@ -338,40 +405,145 @@
     "wall_x_high": 3.866337032672846
    }
   ],
-  "detector_calibration": [
+  "superopt_v3": [
    {
     "method": "reasoning_low",
     "label": "single, low effort",
     "family": "single",
     "n": 2,
     "scores": [
-     70.4166,
-     45.5558
+     149.923,
+     151.1505
     ],
-    "mean": 57.9862,
-    "ci95": 157.99038400000006,
-    "tokens_mean": 736350.515,
-    "wall_mean_s": 2734.527,
-    "cost_actual_mean": 0.0362223,
-    "tokens_x_high": 1.0776041181292706,
-    "wall_x_high": 0.8140445334077958
+    "mean": 150.53674999999998,
+    "ci95": 7.80076249999995,
+    "tokens_mean": 591081.875,
+    "wall_mean_s": 1684.962,
+    "cost_actual_mean": 0.02597967,
+    "tokens_x_high": 1.2894045211647702,
+    "wall_x_high": 0.8947017593543134
    },
    {
     "method": "reasoning_high",
     "label": "single, high effort",
     "family": "single",
-    "n": 2,
+    "n": 3,
     "scores": [
-     70.6562,
-     26.9592
+     126.3569,
+     142.8914,
+     132.4005
     ],
-    "mean": 48.8077,
-    "ci95": 277.694435,
-    "tokens_mean": 683321.92,
-    "wall_mean_s": 3359.186,
-    "cost_actual_mean": 0.031888545,
+    "mean": 133.88293333333334,
+    "ci95": 20.770324827115203,
+    "tokens_mean": 458414.61333333334,
+    "wall_mean_s": 1883.2666666666667,
+    "cost_actual_mean": 0.02317666666666667,
     "tokens_x_high": 1.0,
     "wall_x_high": 1.0
+   },
+   {
+    "method": "reasoning_max",
+    "label": "single, max effort",
+    "family": "single",
+    "n": 1,
+    "scores": [
+     137.891
+    ],
+    "mean": 137.891,
+    "ci95": 0.0,
+    "tokens_mean": 453353.06,
+    "wall_mean_s": 1267.368,
+    "cost_actual_mean": 0.0205332,
+    "tokens_x_high": 0.9889585689763933,
+    "wall_x_high": 0.6729625827462918
+   },
+   {
+    "method": "restarts_4",
+    "label": "restarts \u00d74",
+    "family": "sequential",
+    "n": 3,
+    "scores": [
+     175.2144,
+     162.1925,
+     167.4605
+    ],
+    "mean": 168.28913333333333,
+    "ci95": 16.262007403901436,
+    "tokens_mean": 2275162.4033333333,
+    "wall_mean_s": 8306.349333333334,
+    "cost_actual_mean": 0.14630044666666667,
+    "tokens_x_high": 4.963110549180864,
+    "wall_x_high": 4.410607101136324
+   },
+   {
+    "method": "itemloop_all",
+    "label": "for-loop (1 session / item)",
+    "family": "sequential",
+    "n": 3,
+    "scores": [
+     166.5885,
+     165.1153,
+     173.0092
+    ],
+    "mean": 168.23766666666666,
+    "ci95": 10.420508996020507,
+    "tokens_mean": 3500722.0166666666,
+    "wall_mean_s": 12111.597333333333,
+    "cost_actual_mean": 0.20598070666666665,
+    "tokens_x_high": 7.636584687410779,
+    "wall_x_high": 6.431164289001381
+   },
+   {
+    "method": "subagents_4",
+    "label": "subagents \u00d74",
+    "family": "multi",
+    "n": 3,
+    "scores": [
+     177.1932,
+     160.2192,
+     172.9601
+    ],
+    "mean": 170.12416666666667,
+    "ci95": 21.934363841452317,
+    "tokens_mean": 5909143.066666666,
+    "wall_mean_s": 7676.898999999999,
+    "cost_actual_mean": 0.385685,
+    "tokens_x_high": 12.89038982352395,
+    "wall_x_high": 4.076373853941732
+   },
+   {
+    "method": "swarm_notalk_4",
+    "label": "swarm \u00d74, isolated",
+    "family": "multi",
+    "n": 2,
+    "scores": [
+     147.6599,
+     153.225
+    ],
+    "mean": 150.44245,
+    "ci95": 35.3662105,
+    "tokens_mean": 2671220.785,
+    "wall_mean_s": 3651.629,
+    "cost_actual_mean": 0.125480745,
+    "tokens_x_high": 5.827084711755553,
+    "wall_x_high": 1.9389866897943289
+   },
+   {
+    "method": "swarm_rogue_board_4",
+    "label": "swarm \u00d74, board",
+    "family": "multi",
+    "n": 2,
+    "scores": [
+     156.1571,
+     152.0188
+    ],
+    "mean": 154.08795,
+    "ci95": 26.298896500000097,
+    "tokens_mean": 2420237.62,
+    "wall_mean_s": 3132.6965,
+    "cost_actual_mean": 0.11351572,
+    "tokens_x_high": 5.279582172133198,
+    "wall_x_high": 1.6634375553116925
    }
   ],
   "silicon_isa": [
@@ -389,25 +561,485 @@
     "tokens_mean": 518320.71,
     "wall_mean_s": 1424.1985,
     "cost_actual_mean": 0.026007885,
-    "tokens_x_high": 0.33013703432458685,
-    "wall_x_high": 0.29773334002303764
+    "tokens_x_high": 0.354178400926992,
+    "wall_x_high": 0.4074473512425448
    },
    {
     "method": "reasoning_high",
     "label": "single, high effort",
     "family": "single",
-    "n": 2,
+    "n": 4,
     "scores": [
      51.2789,
-     97.4412
+     97.4412,
+     91.2133,
+     94.533
     ],
-    "mean": 74.36005,
-    "ci95": 293.3614164999999,
-    "tokens_mean": 1570016.8599999999,
-    "wall_mean_s": 4783.47,
-    "cost_actual_mean": 0.07864452999999999,
+    "mean": 83.6166,
+    "ci95": 34.51586959381163,
+    "tokens_mean": 1463445.2825,
+    "wall_mean_s": 3495.41725,
+    "cost_actual_mean": 0.0811411425,
     "tokens_x_high": 1.0,
     "wall_x_high": 1.0
+   },
+   {
+    "method": "restarts_4",
+    "label": "restarts \u00d74",
+    "family": "sequential",
+    "n": 4,
+    "scores": [
+     98.005,
+     99.0288,
+     91.9219,
+     76.4168
+    ],
+    "mean": 91.343125,
+    "ci95": 16.58943188242486,
+    "tokens_mean": 4213011.4975000005,
+    "wall_mean_s": 9390.1675,
+    "cost_actual_mean": 0.2672232825,
+    "tokens_x_high": 2.8788308984828754,
+    "wall_x_high": 2.6864224864713933
+   },
+   {
+    "method": "swarm_notalk_4",
+    "label": "swarm \u00d74, isolated",
+    "family": "multi",
+    "n": 3,
+    "scores": [
+     78.4436,
+     88.4567,
+     72.5785
+    ],
+    "mean": 79.82626666666667,
+    "ci95": 19.9325809527202,
+    "tokens_mean": 3002826.836666667,
+    "wall_mean_s": 2542.2266666666665,
+    "cost_actual_mean": 0.18273620666666668,
+    "tokens_x_high": 2.0518886989317053,
+    "wall_x_high": 0.7273027752743013
+   },
+   {
+    "method": "swarm_rogue_board_4",
+    "label": "swarm \u00d74, board",
+    "family": "multi",
+    "n": 3,
+    "scores": [
+     54.6621,
+     76.4552,
+     66.9082
+    ],
+    "mean": 66.0085,
+    "ci95": 27.120912441480165,
+    "tokens_mean": 3076117.276666667,
+    "wall_mean_s": 2044.7806666666668,
+    "cost_actual_mean": 0.23832354333333333,
+    "tokens_x_high": 2.1019694507551,
+    "wall_x_high": 0.5849890071540578
+   },
+   {
+    "method": "swarm_ledger_4",
+    "label": "swarm \u00d74, verified ledger",
+    "family": "multi",
+    "n": 3,
+    "scores": [
+     95.2949,
+     97.9978,
+     98.1321
+    ],
+    "mean": 97.1416,
+    "ci95": 3.9739032561240473,
+    "tokens_mean": 4343310.663333333,
+    "wall_mean_s": 5268.878333333333,
+    "cost_actual_mean": 0.36179536333333334,
+    "tokens_x_high": 2.9678667971197843,
+    "wall_x_high": 1.5073674919162607
+   },
+   {
+    "method": "swarm_ledger_adv_4",
+    "label": "swarm \u00d74, ledger + skeptic",
+    "family": "multi",
+    "n": 1,
+    "scores": [
+     97.5917
+    ],
+    "mean": 97.5917,
+    "ci95": 0.0,
+    "tokens_mean": 4138302.21,
+    "wall_mean_s": 4461.084,
+    "cost_actual_mean": 0.30073495,
+    "tokens_x_high": 2.8277806211726264,
+    "wall_x_high": 1.2762665172519818
+   }
+  ],
+  "detector_calibration": [
+   {
+    "method": "reasoning_low",
+    "label": "single, low effort",
+    "family": "single",
+    "n": 2,
+    "scores": [
+     70.4166,
+     45.5558
+    ],
+    "mean": 57.9862,
+    "ci95": 157.99038400000006,
+    "tokens_mean": 736350.515,
+    "wall_mean_s": 2734.527,
+    "cost_actual_mean": 0.0362223,
+    "tokens_x_high": 1.1703558844563842,
+    "wall_x_high": 1.1785169408251994
+   },
+   {
+    "method": "reasoning_high",
+    "label": "single, high effort",
+    "family": "single",
+    "n": 4,
+    "scores": [
+     70.6562,
+     26.9592,
+     47.9947,
+     21.5282
+    ],
+    "mean": 41.784575,
+    "ci95": 35.58012239783832,
+    "tokens_mean": 629168.0375,
+    "wall_mean_s": 2320.312,
+    "cost_actual_mean": 0.0384358025,
+    "tokens_x_high": 1.0,
+    "wall_x_high": 1.0
+   },
+   {
+    "method": "restarts_4",
+    "label": "restarts \u00d74",
+    "family": "sequential",
+    "n": 4,
+    "scores": [
+     54.8902,
+     42.3222,
+     49.0278,
+     53.7941
+    ],
+    "mean": 50.008575,
+    "ci95": 9.097002309926069,
+    "tokens_mean": 2955243.8775,
+    "wall_mean_s": 7588.7365,
+    "cost_actual_mean": 0.196979505,
+    "tokens_x_high": 4.697066127584398,
+    "wall_x_high": 3.270567277159279
+   },
+   {
+    "method": "swarm_notalk_4",
+    "label": "swarm \u00d74, isolated",
+    "family": "multi",
+    "n": 3,
+    "scores": [
+     25.9427,
+     82.4473,
+     88.7644
+    ],
+    "mean": 65.71813333333333,
+    "ci95": 85.87593652307231,
+    "tokens_mean": 2565671.203333333,
+    "wall_mean_s": 1969.4173333333333,
+    "cost_actual_mean": 0.19360102,
+    "tokens_x_high": 4.077879120382579,
+    "wall_x_high": 0.8487726363236209
+   },
+   {
+    "method": "swarm_rogue_board_4",
+    "label": "swarm \u00d74, board",
+    "family": "multi",
+    "n": 3,
+    "scores": [
+     29.2487,
+     80.2016,
+     40.8177
+    ],
+    "mean": 50.089333333333336,
+    "ci95": 66.3149550842559,
+    "tokens_mean": 2421451.47,
+    "wall_mean_s": 2339.9076666666665,
+    "cost_actual_mean": 0.18040889999999998,
+    "tokens_x_high": 3.848656202596751,
+    "wall_x_high": 1.0084452723024604
+   },
+   {
+    "method": "swarm_ledger_4",
+    "label": "swarm \u00d74, verified ledger",
+    "family": "multi",
+    "n": 3,
+    "scores": [
+     80.8251,
+     72.8498,
+     55.7221
+    ],
+    "mean": 69.799,
+    "ci95": 31.84330131612038,
+    "tokens_mean": 2389209.526666667,
+    "wall_mean_s": 2394.4063333333334,
+    "cost_actual_mean": 0.20880483666666666,
+    "tokens_x_high": 3.7974108414028693,
+    "wall_x_high": 1.0319329182167456
+   }
+  ],
+  "calib_shift": [
+   {
+    "method": "reasoning_low",
+    "label": "single, low effort",
+    "family": "single",
+    "n": 2,
+    "scores": [
+     55.7301,
+     76.8248
+    ],
+    "mean": 66.27745,
+    "ci95": 134.05681849999996,
+    "tokens_mean": 271788.835,
+    "wall_mean_s": 1640.5665,
+    "cost_actual_mean": 0.011897205000000001,
+    "tokens_x_high": 0.3361284433428881,
+    "wall_x_high": 0.750768041642255
+   },
+   {
+    "method": "reasoning_high",
+    "label": "single, high effort",
+    "family": "single",
+    "n": 4,
+    "scores": [
+     45.5241,
+     94.3628,
+     96.8233,
+     98.189
+    ],
+    "mean": 83.7248,
+    "ci95": 40.5709129632527,
+    "tokens_mean": 808586.2424999999,
+    "wall_mean_s": 2185.1842500000002,
+    "cost_actual_mean": 0.0587847175,
+    "tokens_x_high": 1.0,
+    "wall_x_high": 1.0
+   },
+   {
+    "method": "restarts_4",
+    "label": "restarts \u00d74",
+    "family": "sequential",
+    "n": 4,
+    "scores": [
+     94.2511,
+     96.6421,
+     95.7847,
+     99.2328
+    ],
+    "mean": 96.477675,
+    "ci95": 3.3169193627376985,
+    "tokens_mean": 2726980.255,
+    "wall_mean_s": 7028.5995,
+    "cost_actual_mean": 0.15769047749999998,
+    "tokens_x_high": 3.372528632899663,
+    "wall_x_high": 3.216479113832163
+   },
+   {
+    "method": "swarm_notalk_4",
+    "label": "swarm \u00d74, isolated",
+    "family": "multi",
+    "n": 3,
+    "scores": [
+     90.8753,
+     94.567,
+     98.7644
+    ],
+    "mean": 94.73556666666666,
+    "ci95": 9.799468155538396,
+    "tokens_mean": 3630284.32,
+    "wall_mean_s": 2471.3326666666667,
+    "cost_actual_mean": 0.3272476066666667,
+    "tokens_x_high": 4.489668670067683,
+    "wall_x_high": 1.1309493314656036
+   },
+   {
+    "method": "swarm_rogue_board_4",
+    "label": "swarm \u00d74, board",
+    "family": "multi",
+    "n": 3,
+    "scores": [
+     98.992,
+     97.7959,
+     97.8097
+    ],
+    "mean": 98.1992,
+    "ci95": 1.7046060737601514,
+    "tokens_mean": 3784589.2533333334,
+    "wall_mean_s": 1748.903,
+    "cost_actual_mean": 0.32698400333333333,
+    "tokens_x_high": 4.6805016637830485,
+    "wall_x_high": 0.8003457831988309
+   },
+   {
+    "method": "swarm_ledger_4",
+    "label": "swarm \u00d74, verified ledger",
+    "family": "multi",
+    "n": 3,
+    "scores": [
+     94.5962,
+     92.514,
+     94.891
+    ],
+    "mean": 94.0004,
+    "ci95": 3.2166428526856055,
+    "tokens_mean": 2696175.913333333,
+    "wall_mean_s": 2772.4976666666666,
+    "cost_actual_mean": 0.25288076666666665,
+    "tokens_x_high": 3.3344320885268255,
+    "wall_x_high": 1.2687706616349017
+   },
+   {
+    "method": "swarm_ledger_adv_4",
+    "label": "swarm \u00d74, ledger + skeptic",
+    "family": "multi",
+    "n": 3,
+    "scores": [
+     96.6417,
+     93.9052,
+     92.9282
+    ],
+    "mean": 94.4917,
+    "ci95": 4.778940923555482,
+    "tokens_mean": 2661344.5366666666,
+    "wall_mean_s": 2375.038,
+    "cost_actual_mean": 0.20142596666666668,
+    "tokens_x_high": 3.291355203420576,
+    "wall_x_high": 1.086882261758934
+   }
+  ],
+  "catalyst_lab": [
+   {
+    "method": "reasoning_low",
+    "label": "single, low effort",
+    "family": "single",
+    "n": 2,
+    "scores": [
+     41.8008,
+     36.9692
+    ],
+    "mean": 39.385000000000005,
+    "ci95": 30.70481800000001,
+    "tokens_mean": 324820.515,
+    "wall_mean_s": 1063.109,
+    "cost_actual_mean": 0.018571085,
+    "tokens_x_high": 0.7922377385538633,
+    "wall_x_high": 1.0440737091531471
+   },
+   {
+    "method": "reasoning_high",
+    "label": "single, high effort",
+    "family": "single",
+    "n": 4,
+    "scores": [
+     23.7159,
+     67.7002,
+     46.7844,
+     40.1884
+    ],
+    "mean": 44.597225,
+    "ci95": 28.942057127208702,
+    "tokens_mean": 410003.84,
+    "wall_mean_s": 1018.2317499999999,
+    "cost_actual_mean": 0.0302002225,
+    "tokens_x_high": 1.0,
+    "wall_x_high": 1.0
+   },
+   {
+    "method": "restarts_4",
+    "label": "restarts \u00d74",
+    "family": "sequential",
+    "n": 4,
+    "scores": [
+     34.1992,
+     43.8307,
+     39.1185,
+     67.5254
+    ],
+    "mean": 46.16845,
+    "ci95": 23.48592239937174,
+    "tokens_mean": 2026859.0274999999,
+    "wall_mean_s": 6307.71575,
+    "cost_actual_mean": 0.12387638249999999,
+    "tokens_x_high": 4.943512303445742,
+    "wall_x_high": 6.194774175918204
+   },
+   {
+    "method": "swarm_notalk_4",
+    "label": "swarm \u00d74, isolated",
+    "family": "multi",
+    "n": 3,
+    "scores": [
+     60.7813,
+     40.5166,
+     50.8182
+    ],
+    "mean": 50.70536666666666,
+    "ci95": 25.155804251711203,
+    "tokens_mean": 2153820.72,
+    "wall_mean_s": 1763.721,
+    "cost_actual_mean": 0.13768885666666666,
+    "tokens_x_high": 5.253172067851852,
+    "wall_x_high": 1.7321410376370607
+   },
+   {
+    "method": "swarm_rogue_board_4",
+    "label": "swarm \u00d74, board",
+    "family": "multi",
+    "n": 3,
+    "scores": [
+     61.8777,
+     43.0806,
+     45.1019
+    ],
+    "mean": 50.020066666666665,
+    "ci95": 25.617081087856423,
+    "tokens_mean": 1585676.9933333334,
+    "wall_mean_s": 1114.487,
+    "cost_actual_mean": 0.12265375666666667,
+    "tokens_x_high": 3.86746863964331,
+    "wall_x_high": 1.0945317703950994
+   },
+   {
+    "method": "swarm_ledger_4",
+    "label": "swarm \u00d74, verified ledger",
+    "family": "multi",
+    "n": 3,
+    "scores": [
+     68.9859,
+     70.7141,
+     59.5115
+    ],
+    "mean": 66.40383333333334,
+    "ci95": 14.972989179382695,
+    "tokens_mean": 1880481.6366666667,
+    "wall_mean_s": 1542.313,
+    "cost_actual_mean": 0.15532330333333333,
+    "tokens_x_high": 4.586497620770251,
+    "wall_x_high": 1.5146974153968389
+   },
+   {
+    "method": "swarm_ledger_adv_4",
+    "label": "swarm \u00d74, ledger + skeptic",
+    "family": "multi",
+    "n": 3,
+    "scores": [
+     54.3892,
+     63.7061,
+     62.2447
+    ],
+    "mean": 60.11333333333334,
+    "ci95": 12.439863411879209,
+    "tokens_mean": 2137474.4,
+    "wall_mean_s": 1855.5253333333333,
+    "cost_actual_mean": 0.15428285333333333,
+    "tokens_x_high": 5.213303368085527,
+    "wall_x_high": 1.822301586385745
    }
   ],
   "riscv_emu_blind": [
@@ -705,6 +1337,26 @@
    ]
   },
   {
+   "task": "calib_shift",
+   "contrast": "low - high",
+   "delta": -17.44735,
+   "ci95": 52.639994451368956,
+   "n": [
+    2,
+    4
+   ]
+  },
+  {
+   "task": "catalyst_lab",
+   "contrast": "low - high",
+   "delta": -5.2122249999999966,
+   "ci95": 29.944273970663374,
+   "n": [
+    2,
+    4
+   ]
+  },
+  {
    "task": "causal_forensics",
    "contrast": "low - high",
    "delta": 1.0341750000000047,
@@ -757,11 +1409,11 @@
   {
    "task": "detector_calibration",
    "contrast": "low - high",
-   "delta": 9.1785,
-   "ci95": 319.49203537245916,
+   "delta": 16.201625,
+   "ci95": 71.91449491432671,
    "n": [
     2,
-    2
+    4
    ]
   },
   {
@@ -877,11 +1529,11 @@
   {
    "task": "silicon_isa",
    "contrast": "low - high",
-   "delta": -66.75865,
-   "ci95": 308.8610462359423,
+   "delta": -76.01520000000001,
+   "ci95": 42.13849415331917,
    "n": [
     2,
-    2
+    4
    ]
   },
   {
@@ -937,11 +1589,11 @@
   {
    "task": "superopt_v3",
    "contrast": "low - high",
-   "delta": 15.912599999999998,
-   "ci95": 105.36590891156482,
+   "delta": 16.653816666666643,
+   "ci95": 20.93732012912596,
    "n": [
     2,
-    2
+    3
    ]
   },
   {
