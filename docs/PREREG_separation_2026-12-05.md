@@ -392,3 +392,15 @@ Addendum 19b graded every api/context failure on its saved FINDINGS.json. The fi
 practice of reporting only once no infrastructure errors remain: failures from provider capacity, rate limits, quota,
 5xx, timeouts or connections are excluded and rerun (moved to results/aborted_api_error/); context-length errors stay
 in, graded on the report saved at the last checkpoint. Implemented in analyze_findings.INFRA_ERRORS.
+
+## Addendum 19e (2026-12-10, before any successful v2 GLM run): GLM-5.4 route
+zai/glm-5.4 failed twice on provider capacity ("806 of 1065 providers ... out of quota"; no provider within our price
+limit). All v2 GLM-5.4 runs use the cb/glm-5.4 route instead (same model; smoke-tested tool calling; higher per-token
+price, ~$0.2-0.5/run). The v1 GLM runs used zai/; v1 and v2 are not pooled anyway.
+
+## Addendum 19f (2026-12-10): per-run spend limits; Gemini capped at 2 runs/task (cost)
+A v2 Gemini catalyst run was stopped by the harness, not the model: run_exp's --session-limit ($3) is per process, and
+the process had already spent $1.02 on the previous rep (stop_reason spend_limit -> excluded under the natural-stopping
+rule; moved to results/aborted_spend_limit/). Phase 2 now runs one process per run with --session-limit $5 (the $6/h
+account limit still applies). On cost, Gemini 4 Hydrogen is capped at 2 runs per task (supersedes 19c's 3); its two
+completed v2 runs so far are far from the other models' range, so n=2 still answers whether it differs, with wide SE.

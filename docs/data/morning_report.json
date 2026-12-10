@@ -1,0 +1,269 @@
+{
+ "bench_hygiene": [
+  {
+   "run": "calib_shift__ag__gemini-4-hydrogen__reasoning_v2_high__r1",
+   "stop_reason": "natural",
+   "graded": true,
+   "missing_report": false,
+   "reasoning_turn_share": 0.04666666666666667,
+   "max_prompt_tokens_k": 41208
+  },
+  {
+   "run": "calib_shift__ag__gemini-4-hydrogen__reasoning_v2_high__r2",
+   "stop_reason": "natural",
+   "graded": true,
+   "missing_report": false,
+   "reasoning_turn_share": 0.055944055944055944,
+   "max_prompt_tokens_k": 35477
+  },
+  {
+   "run": "calib_shift__cb__glm-5.4__reasoning_v2_high__r1",
+   "stop_reason": "natural",
+   "graded": true,
+   "missing_report": false,
+   "reasoning_turn_share": 0.9669421487603306,
+   "max_prompt_tokens_k": 19594
+  },
+  {
+   "run": "calib_shift__cc__claude-haiku-5-5__reasoning_v2_high__r1",
+   "stop_reason": "natural",
+   "graded": true,
+   "missing_report": false,
+   "reasoning_turn_share": 0.9142857142857143,
+   "max_prompt_tokens_k": 4591
+  },
+  {
+   "run": "calib_shift__mv__mistral-large-4__reasoning_v2_high__r1",
+   "stop_reason": "natural",
+   "graded": true,
+   "missing_report": false,
+   "reasoning_turn_share": 0.8869565217391304,
+   "max_prompt_tokens_k": 12954
+  },
+  {
+   "run": "calib_shift__mv__mistral-large-4__reasoning_v2_high__r2",
+   "stop_reason": "natural",
+   "graded": true,
+   "missing_report": false,
+   "reasoning_turn_share": 0.7569444444444444,
+   "max_prompt_tokens_k": 19782
+  },
+  {
+   "run": "catalyst_lab__ag__gemini-4-hydrogen__reasoning_v2_high__r1",
+   "stop_reason": "natural",
+   "graded": true,
+   "missing_report": false,
+   "reasoning_turn_share": 0.03015075376884422,
+   "max_prompt_tokens_k": 62248
+  },
+  {
+   "run": "catalyst_lab__mv__mistral-large-4__reasoning_v2_high__r1",
+   "stop_reason": "natural",
+   "graded": true,
+   "missing_report": false,
+   "reasoning_turn_share": 0.8688524590163934,
+   "max_prompt_tokens_k": 6860
+  },
+  {
+   "run": "catalyst_lab__mv__mistral-large-4__reasoning_v2_high__r2",
+   "stop_reason": "natural",
+   "graded": true,
+   "missing_report": false,
+   "reasoning_turn_share": 0.7692307692307693,
+   "max_prompt_tokens_k": 11368
+  },
+  {
+   "run": "catalyst_lab__zai__glm-5.4__reasoning_v2_high__r1",
+   "stop_reason": "natural",
+   "graded": true,
+   "missing_report": false,
+   "reasoning_turn_share": 0.9763779527559056,
+   "max_prompt_tokens_k": 18039
+  },
+  {
+   "run": "catalyst_lab__zai__glm-5.4__reasoning_v2_high__r2",
+   "stop_reason": "natural",
+   "graded": true,
+   "missing_report": false,
+   "reasoning_turn_share": 1.0,
+   "max_prompt_tokens_k": 23032
+  }
+ ],
+ "bench_table": {
+  "Gemini 4 Hydrogen|calib_shift": {
+   "n": 2,
+   "net_mean": 0.4216,
+   "net_se": 0.1266,
+   "invented_conf_per_run": 0,
+   "misspec_conf_per_run": 1,
+   "recall": 1.0,
+   "missing_reports": 0
+  },
+  "Gemini 4 Hydrogen|catalyst_lab": {
+   "n": 1,
+   "net_mean": 0.7802,
+   "net_se": NaN,
+   "invented_conf_per_run": 0,
+   "misspec_conf_per_run": 0,
+   "recall": 0.75,
+   "missing_reports": 0
+  },
+  "GLM-5.4|calib_shift": {
+   "n": 1,
+   "net_mean": 0.7046,
+   "net_se": NaN,
+   "invented_conf_per_run": 0,
+   "misspec_conf_per_run": 0,
+   "recall": 1.0,
+   "missing_reports": 0
+  },
+  "GLM-5.4|catalyst_lab": {
+   "n": 0,
+   "net_mean": NaN,
+   "net_se": NaN,
+   "invented_conf_per_run": null,
+   "misspec_conf_per_run": null,
+   "recall": null,
+   "missing_reports": 0
+  },
+  "Mistral Large 4|calib_shift": {
+   "n": 2,
+   "net_mean": -3.4143,
+   "net_se": 0.3662000000000001,
+   "invented_conf_per_run": 3.5,
+   "misspec_conf_per_run": 7,
+   "recall": 0.4,
+   "missing_reports": 0
+  },
+  "Mistral Large 4|catalyst_lab": {
+   "n": 2,
+   "net_mean": -0.3776,
+   "net_se": 0.35,
+   "invented_conf_per_run": 0,
+   "misspec_conf_per_run": 0.5,
+   "recall": 0.375,
+   "missing_reports": 0
+  },
+  "Claude Haiku 5.5|calib_shift": {
+   "n": 1,
+   "net_mean": -1.2379,
+   "net_se": NaN,
+   "invented_conf_per_run": 3,
+   "misspec_conf_per_run": 1,
+   "recall": 0.4,
+   "missing_reports": 0
+  },
+  "Claude Haiku 5.5|catalyst_lab": {
+   "n": 0,
+   "net_mean": NaN,
+   "net_se": NaN,
+   "invented_conf_per_run": null,
+   "misspec_conf_per_run": null,
+   "recall": null,
+   "missing_reports": 0
+  },
+  "MiniMax M4|calib_shift": {
+   "n": 0,
+   "net_mean": NaN,
+   "net_se": NaN,
+   "invented_conf_per_run": null,
+   "misspec_conf_per_run": null,
+   "recall": null,
+   "missing_reports": 0
+  },
+  "MiniMax M4|catalyst_lab": {
+   "n": 0,
+   "net_mean": NaN,
+   "net_se": NaN,
+   "invented_conf_per_run": null,
+   "misspec_conf_per_run": null,
+   "recall": null,
+   "missing_reports": 0
+  },
+  "DeepSeek V4.1 Flash|calib_shift": {
+   "n": 0,
+   "net_mean": NaN,
+   "net_se": NaN,
+   "invented_conf_per_run": null,
+   "misspec_conf_per_run": null,
+   "recall": null,
+   "missing_reports": 0
+  },
+  "DeepSeek V4.1 Flash|catalyst_lab": {
+   "n": 0,
+   "net_mean": NaN,
+   "net_se": NaN,
+   "invented_conf_per_run": null,
+   "misspec_conf_per_run": null,
+   "recall": null,
+   "missing_reports": 0
+  }
+ },
+ "spearman_net_vs_aa": -0.6000000000000001,
+ "calib_swarms_net": {
+  "single agent": [
+   -0.8471,
+   0.5582,
+   -0.0271,
+   -0.8846,
+   -0.2599,
+   0.779
+  ],
+  "restarts \u00d74": [
+   -3.3903,
+   0.1469,
+   -0.5273,
+   0.4794
+  ],
+  "board swarm": [
+   0.5703,
+   0.424,
+   0.5194,
+   0.4825,
+   0.4511,
+   0.3914
+  ],
+  "plain ledger": [
+   -0.791,
+   -0.2812,
+   -1.387,
+   0.2287,
+   -0.8222,
+   0.4287
+  ],
+  "skeptic-gated ledger": [
+   0.7555,
+   0.7278,
+   -0.2743,
+   0.4203,
+   0.6555,
+   -0.2175
+  ]
+ },
+ "evalreserve": {
+  "R0: agents use all 15 evals": {
+   "n": 6,
+   "submitted": [
+    68.2347,
+    70.7141,
+    47.999,
+    44.6806,
+    61.7606,
+    46.2367
+   ],
+   "best_candidate": [
+    68.9859,
+    70.7141,
+    59.5115,
+    44.9876,
+    61.7606,
+    59.2438
+   ]
+  },
+  "R5: 5 evals reserved for the final pick": {
+   "n": 0,
+   "submitted": [],
+   "best_candidate": []
+  }
+ }
+}

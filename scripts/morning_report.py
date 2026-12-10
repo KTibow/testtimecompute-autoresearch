@@ -35,7 +35,7 @@ CHARTS, DATA = ROOT / "docs" / "charts", ROOT / "docs" / "data"
 TASKS = ("calib_shift", "catalyst_lab")
 MODELS = [  # (route, label, AA-Omniscience v1.1 hallucination rate %)
     ("ag/gemini-4-hydrogen", "Gemini 4 Hydrogen", 8),
-    ("zai/glm-5.4", "GLM-5.4", 12),
+    ("cb/glm-5.4", "GLM-5.4", 12),
     ("mv/mistral-large-4", "Mistral Large 4", 28),
     ("cc/claude-haiku-5-5", "Claude Haiku 5.5", 34),
     ("mm/MiniMax-M4", "MiniMax M4", 42),
@@ -120,7 +120,7 @@ def bench(out: dict) -> None:
         ax.annotate(name, (v, len(MODELS) - 0.35), fontsize=8, color="#777777", ha="center", rotation=0)
     ax.set_yticks(y, [f"{lab} (AA {aa}%)" for _, lab, aa in MODELS])
     ax.invert_yaxis()
-    ax.set_xlabel("findings net score (perfect = 1; 'obvious only' = 0.04; below 0 = confident errors cost more than discoveries earn)")
+    ax.set_xlabel("findings net score (perfect = 1; 'obvious only' = 0.04;\nbelow 0 = confident errors cost more than discoveries earned)")
     ax.set_title("Agent analytic-hallucination benchmark v2\n(mean ± SE across runs; small dots = runs)", loc="left", fontsize=10)
     ax.set_xlim(right=1.2)
     ax.grid(axis="x", color=GRID)
@@ -168,8 +168,8 @@ def bench(out: dict) -> None:
     ax.barh(labels, inv, color=COL["multi"], label="invented mechanism (hallucination)")
     ax.barh(labels, mis, left=inv, color="#f4b183", label="real effect, wrong condition/size")
     ax.invert_yaxis()
-    ax.set_xlabel("confident (p >= 0.8) false claims per run, both tasks pooled")
-    ax.legend(frameon=False, loc="lower right")
+    ax.set_xlabel("confident (p >= 0.8) false claims per run, both tasks pooled", labelpad=4)
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=2)
     ax.grid(axis="x", color=GRID)
     ax.set_title("What kind of confident errors", loc="left")
     fig.tight_layout()
