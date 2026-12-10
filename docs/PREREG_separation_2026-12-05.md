@@ -404,3 +404,53 @@ the process had already spent $1.02 on the previous rep (stop_reason spend_limit
 rule; moved to results/aborted_spend_limit/). Phase 2 now runs one process per run with --session-limit $5 (the $6/h
 account limit still applies). On cost, Gemini 4 Hydrogen is capped at 2 runs per task (supersedes 19c's 3); its two
 completed v2 runs so far are far from the other models' range, so n=2 still answers whether it differs, with wide SE.
+
+## Addendum 20 (2026-12-10, before any Sonnet result): do swarms pay off with a strong model? (Sonnet 5.5, subscription)
+
+**Why now.** After the 2026-12-10 independent recheck (scratchpad audit_bestofk), no fair comparison on DeepSeek shows
+agent communication beating the same compute spent on independent runs; on lab tasks with a shared budget all comparisons
+so far are confounded. The user offered their Claude subscription for the rest of its weekly window (until 14:00), so
+the open question "do swarms need a capable model?" can be tested at no cash cost.
+
+**Route.** Model ids `sub/<claude-model>` run through the Claude Agent SDK on the user's Claude Code login
+(`harness/sdk_session.py`). The agent gets no Claude Code built-in tools and no settings; its only tools are the
+harness tools, executed in the task's GitJail exactly as on InferHub. Differences from the InferHub path, fixed before
+data: (1) Claude Code may auto-compact long contexts; (2) board/ledger notifications are appended to the next tool
+result instead of a separate user turn; (3) token usage per call is the SDK's stream-start snapshot, reconciled to the
+SDK's per-query totals with one `sdk_usage_adjust` record per query (totals are exact, per-call output tokens are not);
+(4) actual cost is $0 (subscription); list cost uses Anthropic list prices.
+
+**Design (Sonnet 5.5, effort high), in priority order; runs stop when the subscription window or limit ends.**
+- E20a calib_shift (no shared budget, so best-of-k is fair): single `reasoning_v2:high` x5 (these also enter the
+  hallucination benchmark as "Claude Sonnet 5.5 (subscription route)", reported separately from InferHub routes);
+  `swarm_rogue_board:4` x3.
+- E20b reverse_engineer_v3 (no shared budget; decomposition helped on DeepSeek): single `reasoning:high` x3,
+  `swarm_rogue_board:4` x2, `subagents:4` x2.
+- If capacity remains: E20a `swarm_ledger:4` x2.
+
+**Submission rule for swarms without a final pick (board, notalk), applied in analysis for all models:** the run
+submits the agent whose last checkpoint has the highest public score (harness-computed, no hidden information); its
+hidden score and its FINDINGS.json grade are the run's submitted scores. (The recorded `final_hidden_score` of these
+methods is the last-finishing agent, an arbitrary pick; flaw found by the 2026-12-10 recheck.)
+
+**Primary comparison.** Swarm vs best-of-k single runs picked by final public score, k matched on weighted tokens
+(mean over all k-subsets of the single pool), on (i) submitted hidden score, (ii) findings `net` (calib_shift).
+Also reported: swarm vs mean single run. With n = 3-5 per arm this is descriptive; no claim is made unless the sign
+agrees on both tasks.
+
+**Predictions (thesis "communication adds nothing over independent runs at equal compute"):** board within +-3 of
+best-of-k on artifact scores on both tasks; on calib_shift findings, board net within +-0.3 of best-of-k. A board win of
+more than that on both tasks would count against the thesis for strong models.
+
+## Addendum 20a (2026-12-10, before any result): Claude Haiku 5.5 on the subscription route
+At the user's offer, Claude Haiku 5.5 also runs on the subscription route (`sub/claude-haiku-5-5`, same harness as
+addendum 20): benchmark v2 protocol (`reasoning_v2:high`), calib_shift and catalyst_lab, 5 runs each, alternating tasks.
+Reported as a separate benchmark entry, "Claude Haiku 5.5 (subscription route)", next to the InferHub `cc/` route entry
+(whose runs keep failing on provider capacity); the two routes are not pooled. Comparing them is a route check like
+GLM's (addendum 19e), not a primary claim.
+
+## Addendum 20b (2026-12-10, after 1 single + 1 board Sonnet run on reverse_engineer_v3; outcome-motivated, stated as such)
+Sonnet nearly saturates reverse_engineer_v3 (single 96.5, board 100), so it cannot separate methods for this model.
+Added: superopt_v3 (no shared budget, uncapped score; DeepSeek runs 134-170), Sonnet single `reasoning:high` x3,
+`swarm_rogue_board:4` x2, `subagents:4` x2, in a third lane. reverse_engineer_v3 runs already queued still run and are
+reported, but the engineering-task comparison of addendum 20 is evaluated on superopt_v3 when both have data.

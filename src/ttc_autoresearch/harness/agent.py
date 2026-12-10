@@ -326,6 +326,19 @@ def run_agent_session(
     curve, so a helper's workspace can never be selected as the run's artifact. `attach_service=False` keeps the task
     service (and any shared probe budget) away from the session's jail. Both default to the old behaviour.
     """
+    from ttc_autoresearch.harness.sdk_session import is_subscription_model, run_agent_session_sdk
+    if is_subscription_model(model):  # Claude subscription via the Agent SDK (prereg addendum 20); tools stay in the jail
+        if initial_messages is not None or max_context_tokens is not None:
+            raise ValueError("subscription route supports neither initial_messages nor max_context_tokens")
+        res = run_agent_session_sdk(
+            tracker=tracker, jail=jail, model=model, reasoning_effort=reasoning_effort, user_prompt=user_prompt,
+            agent_id=agent_id, system_prompt=system_prompt, extra_tools=extra_tools, before_turn_hook=before_turn_hook,
+            continue_nudges=continue_nudges, continue_message=continue_message,
+            grade_each_mutation=grade_each_mutation, stop_event=stop_event, allowed_base_tools=allowed_base_tools,
+            max_wall_s=max_wall_s, grade=grade, attach_service=attach_service)
+        if messages_out is not None:
+            messages_out.clear()
+        return res
     if attach_service:
         tracker.attach_task_service(jail, agent_id)  # idempotent; methods normally attach when creating the jail
     dispatcher = ToolDispatcher(jail, allowed_base_tools=allowed_base_tools)
