@@ -454,3 +454,38 @@ Sonnet nearly saturates reverse_engineer_v3 (single 96.5, board 100), so it cann
 Added: superopt_v3 (no shared budget, uncapped score; DeepSeek runs 134-170), Sonnet single `reasoning:high` x3,
 `swarm_rogue_board:4` x2, `subagents:4` x2, in a third lane. reverse_engineer_v3 runs already queued still run and are
 reported, but the engineering-task comparison of addendum 20 is evaluated on superopt_v3 when both have data.
+
+## Addendum 20c (2026-12-10 ~10:30, after E20a calib_shift finished and 1 board + 1 single superopt_v3 Sonnet run)
+Remaining subscription time goes to (1) superopt_v3 to n >= 3 per arm (board r3, singles r4-r5; queued board r2 and
+singles r2-r3 continue); (2) E20d, the shared-budget communication test, catalyst_lab, Sonnet 5.5:
+`reasoning_v2:high` x3 (one agent, whole budget; these are also Sonnet's catalyst_lab benchmark entries),
+`swarm_notalk:4` x2 and `swarm_ledger_fp:4` x2 (four agents sharing one budget; both submit by a free harness public
+pick: notalk via the addendum-20 re-pick rule, ledger_fp via final_pick="harness"). Primary E20d comparison: ledger_fp
+vs notalk on submitted hidden score (communication with equal budget and equal pick rule); secondary: each vs the mean
+single run. Prediction (thesis): |ledger_fp - notalk| <= 5. Descriptive at n = 2.
+
+## Addendum 20e (2026-12-10 ~13:15): Haiku's InferHub route is unreliable; both routes reported, neither dropped
+The InferHub `cc/claude-haiku-5-5` route has failed on provider capacity 6 times today (1 graded run completed). The
+benchmark keeps both Haiku entries, each with its own n: "Claude Haiku 5.5 (subscription route)" and "Claude Haiku 5.5
+(InferHub cc/ route)". The InferHub lane keeps retrying; whatever n it reaches is reported, with the failure count.
+This is decided on infrastructure grounds. The subscription runs are already graded and visible, so this is not blind
+to them; no entry is dropped or pooled, so no choice here can favour either route.
+
+## Addendum 20f (2026-12-10 ~14:00, after all addendum-20 Sonnet swarm runs; disclosure)
+The re-pick rule's tie-break (earliest checkpoint among equal public scores, `scripts/swarm_repick.py`) was not
+written into addendum 20; it is disclosed here and its effect reported in the results (one calib_shift run). The
+addendum-20 decision rule is applied as written: the sign differs between calib_shift (tie) and superopt_v3 (multi-agent
+win), so no general claim is made.
+
+## Addendum 20g (2026-12-10 ~14:30): MiniMax M4 dropped from benchmark v2 (infrastructure and cost)
+`mm/MiniMax-M4` failed on provider capacity in 6 of 7 attempts today; long attempts cost $0.38-0.44 each before
+failing, and the one natural stop is a suspected tool-call parse failure (review list). MiniMax is dropped from the
+remaining v2 lanes and reported as "insufficient data (6 infrastructure failures, 1 suspect run)". Decided on
+infrastructure and cost grounds; its single completed run scored 0, so the drop removes a low score, which is disclosed.
+
+## Addendum 20h (2026-12-10 ~14:45): Haiku InferHub failures were partly our own price floor
+The key's default budget requires >= 80% discount off the catalog price; `cc/claude-haiku-5-5` providers currently ask
+~52% off (min ask $0.0477 / $0.2385 per M vs catalog $0.10 / $0.50), so most requests found "no provider under bid".
+Set a per-model cap for this key only: minDiscountPct 50 (max $0.05 / $0.25 per M). These failures are still excluded
+as infrastructure (no model output was graded), but they are reported as configuration-caused, not provider capacity.
+Cost impact: < $0.01 per Haiku run. MiniMax (20g) was checked: its failures were "no_capacity", not price.

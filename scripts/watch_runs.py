@@ -116,7 +116,7 @@ def main() -> None:
                 s = json.loads(summ.read_text())
                 if d.name not in seen_done:
                     seen_done.add(d.name)
-                    emit(f"[done] {short} sel={_selected(s):.2f} best_hid={s['best_hidden_score']:.2f} {s['wall_time_s']/60:.1f}min "
+                    emit(f"[done] {short} submitted={s["final_hidden_score"]:.2f} best_hid={s['best_hidden_score']:.2f} {s['wall_time_s']/60:.1f}min "
                          f"${s['usage']['cost_actual_usd']:.3f} stop={s['stop_reason']}")
                     if s["stop_reason"] not in ("natural", "natural_declined_continue"):
                         alert(f"stop:{d.name}", f"{short} stopped with {s['stop_reason']} (excluded from stats)")

@@ -274,3 +274,63 @@ Addendum 16 verdicts at full n (scripts/replication_status.py, 5 claims, Holm):
   two weaker skeptic runs pulled it down).
 The board swarm is the only design whose findings report is good in every run (39-57); the skeptic gate peaks higher
 (66-76) but misses in some runs; single agents succeed in 2 of 6; the plain ledger stays near zero (mean 11).
+
+## Do swarms pay off with a strong model? Claude Sonnet 5.5 on the subscription route (2026-12-10, addenda 20-20e)
+
+Method: `sub/claude-sonnet-5-5` through the Claude Agent SDK (harness tools only, executed in the jail). Swarms without
+a final pick (board, notalk) submit the agent whose last checkpoint has the best public score (scripts/swarm_repick.py).
+Comparison: swarm vs best-of-k single runs picked by final public score, k matched on weighted tokens
+(scripts/addendum20_status.py). Preregistered "no difference" margins: +-3 on artifact scores, +-0.3 on findings net.
+
+| task | method (n) | tokens vs single | swarm | best-of-k singles | difference | verdict |
+|---|---|---|---|---|---|---|
+| calib_shift (artifact) | board (3) | 3.7x | 97.9 | 98.6 (k=4) | -0.7 | tie |
+| calib_shift (findings net) | board (3) | 3.7x | +0.36 | +0.23 | +0.14 | tie |
+| calib_shift (artifact / net) | ledger (2) | 3.4x | 98.4 / +0.27 | 98.6 / +0.23 | -0.1 / +0.04 | tie |
+| reverse_engineer_v3 | board (2) | 2.4x | 100.0 | 98.8 (k=2) | +1.2 | tie (ceiling) |
+| reverse_engineer_v3 | subagents (2) | 1.1x | 100.0 | 96.4 (k=1) | +3.6 | small edge (ceiling) |
+| **superopt_v3** | **board (3)** | 2.8x | **179.6** (180.8, 180.0, 178.2) | 173.5 (k=3) | **+6.1** | **swarm wins** |
+| **superopt_v3** | **subagents (2)** | 3.9x | **182.1** (184.1, 180.1) | 173.6 (k=4) | **+8.5** | **swarm wins** |
+
+Sonnet single runs on superopt_v3: 172.1, 173.6, 173.4, 172.2, 173.3. A single agent plateaus near 173 with almost no
+spread, so best-of-k cannot exceed it; every multi-agent run (178.2-184.1) beats every single run.
+
+Shared-budget test (E20d), catalyst_lab, four agents sharing ONE lab budget, both swarms submit by a free harness pick:
+
+| arm | recipe (hidden) | findings net |
+|---|---|---|
+| one agent, whole budget (3) | 72.8, 98.1, 62.3 (mean 77.7) | +0.34, +0.62, +0.07 (mean +0.34) |
+| 4 isolated agents (notalk, 2) | 74.4, 81.9 (mean 78.2) | -0.17, +0.12 (mean -0.03) |
+| 4 agents + verified ledger (ledger_fp, 2) | 75.0, 76.8 (mean 75.9) | +0.22, +0.52 (mean +0.37) |
+
+Primary (ledger vs isolated, recipe): -2.3, inside the +-5 prediction. All three arms are level on the recipe
+(75.9-78.2). Exploratory: on findings the ledger (+0.37) matches one agent with the whole budget (+0.34) and beats the
+isolated swarm (-0.03): with a quarter of the experiments each, isolated agents understand less, and sharing verified
+results recovers it. Splitting the budget costs nothing on the recipe here.
+
+**Preregistered verdict (addendum 20: "no claim is made unless the sign agrees on both tasks"): no general claim.**
+calib_shift is a tie and superopt_v3 is a clear multi-agent win, so the signs disagree. superopt_v3 also replaced the
+saturated reverse_engineer_v3 after data were seen (addendum 20b). The superopt_v3 result stands as a strong
+task-specific, descriptive finding:
+- Every multi-agent run (178.2-184.1) beats every single run (172.1-173.6); the worst multi-agent run is ~6 single-run
+  standard deviations above the best single. Even a harness-side union of all 5 single runs (best program per kernel,
+  more tokens than any swarm) reaches only 175.3 (independent audit, 2026-12-10).
+- The gain is concrete: all 5 multi-agent runs found a 6-instruction udiv3 (and 4-instruction umod3) via a
+  modular-inverse range trick; none of the 5 single runs did (udiv3 checked exhaustively on all 2^32 inputs).
+- Audit checks passed: no hidden information reaches agents, identical starter tree and limits across arms, per-agent
+  token totals match the SDK's own totals, no context compaction; public == hidden at every superopt checkpoint, which
+  makes selection trivial for both arms (favours best-of-k, not swarms).
+
+**Reading for "swarms are overhyped":** on interpreting fixed data (calib_shift) swarms add nothing over independent
+runs at equal compute, for DeepSeek and Sonnet; when experiments are the scarce resource (catalyst_lab), four agents sharing one
+budget match one agent on the recipe, and only the communicating swarm matches it on understanding. On one decomposable engineering task (superopt_v3) multi-agent
+methods clearly win for Sonnet, and decomposition (subagents) beats a shared board, matching DeepSeek's ordering there.
+Hypothesis (not tested here): what decides it is whether the work splits into many parts that one agent cannot cover
+in one session, rather than the model's strength.
+
+Not preregistered and disclosed: `swarm_repick.py` breaks ties between equal public scores by the earliest checkpoint;
+on calib_shift board r1 this moves that run's findings net between +0.10 and +0.33 (arm mean +0.06 vs +0.14), no
+conclusion changes. Missing baseline: one single agent given k x the tokens (singles stop on their own at ~430k).
+
+Caveats: one model per route, n = 2-5 per arm, one engineering task with headroom; reverse_engineer_v3 is at ceiling
+for Sonnet. The swarm submission rule was fixed in addendum 20 before any Sonnet swarm finished.
