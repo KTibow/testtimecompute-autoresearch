@@ -320,3 +320,19 @@ lost by giving up 5 evals).
 Predictions: R5 submitted >= R0 submitted + 5 (56.6 -> >= 61.6); R5 best-candidate within 5 of R0's (60.9) - i.e. the
 reserve costs little exploration. If R5 submitted is not higher, evaluation spent on exploration is worth more than
 evaluation spent on selection on this task.
+
+## Addendum 19 (2026-12-09, before any run): agent analytic-hallucination benchmark
+Question: when an agent investigates a system itself and states what it found (each claim with a probability), how
+often is it confidently wrong, and does that track the model's factual-hallucination rate?
+Tasks: calib_shift and catalyst_lab (planted mechanisms + distractors; FINDINGS.json graded claim by claim).
+Method: single agent (reasoning:high), natural stopping; single-trajectory, so the addendum-17 selection issue does
+not apply. Metrics per run (scripts/analyze_findings.py): confident-false rate = share of claims stated at p >= 0.8 that
+are false (primary), precision, recall, Brier, findings score; missing FINDINGS.json = findings 0 / recall 0.
+Models (AA-Omniscience v1.1 hallucination rate in brackets; tool calling smoke-tested 2026-12-09):
+ag/gemini-4-hydrogen (8%), zai/glm-5.4 (12%), mv/mistral-large-4 (28%), cc/claude-haiku-5-5 (34%), mm/MiniMax-M4
+(42%), mv/deepseek-v4-1-flash-1017 (64%). grok/grok-4.7 dropped: its route accepts no reasoning-effort setting.
+n = 4 per model per task (existing runs count: DeepSeek calib 6 / catalyst 8, GLM calib 2). Order: reps 1-2 for every
+model first, then 3-4, so a usable cross-model table exists halfway. Cost cap $10 (expected $2-5 at actual prices).
+Predictions: (1) the model ranking by confident-false rate is NOT well predicted by AA-Omniscience: |Spearman| < 0.5
+across the 6 models (pooled over both tasks). (2) Rankings are consistent across the two tasks: Spearman >= 0.5.
+(3) No model has a pooled confident-false rate below 10% (analytic overclaiming is common to all).
