@@ -304,3 +304,19 @@ replication_status.py defaults to submitted. Consequences: addendum 6/8 discover
 task lambda values (~1.1-1.2) are withdrawn; C1a becomes UNRESOLVED (+12.2 [-3.1, +27.6]); C2 and C3 are unchanged.
 The method code is NOT changed mid-replication (runs already queued keep the same selection logic, both metrics
 recorded). A variant whose final selection uses a harness-side, unbudgeted public check would be a new method.
+
+## Addendum 18 (2026-12-09, before implementation or any run): the price of the final pick (evaluation reserve)
+Offline (scratchpad evalcost/value_of_eval.py, no API cost): on budget-limited tasks a swarm's final pick by public
+score is worth +10 to +38 hidden points over a random pick and is within ~1 point of the oracle (public-vs-hidden
+Spearman 0.89-0.97), but swarms usually could not afford it (public-eval budget exhausted) and shipped at or below a
+random pick. Question: is it worth RESERVING evaluations for the final pick, given that reserved evaluations are
+taken from exploration?
+Design (catalyst_lab, swarm_ledger:4, budget 2220k): arm R0 = existing runs (15 public evals usable by agents; final
+pick with whatever is left, i.e. usually blind). Arm R5 = agents may use 10 public evals; 5 are reserved and spent by
+the harness on the final pick, one per candidate (4 agents + synthesizer), using the public score only. Total public
+evaluations per run = 15 in both arms; experiment (reactor-run) budget unchanged (120). n=3 for R5 (R0 already has 6).
+Primary endpoint: submitted hidden score. Secondary: hidden score of the best candidate (to see whether exploration
+lost by giving up 5 evals).
+Predictions: R5 submitted >= R0 submitted + 5 (56.6 -> >= 61.6); R5 best-candidate within 5 of R0's (60.9) - i.e. the
+reserve costs little exploration. If R5 submitted is not higher, evaluation spent on exploration is worth more than
+evaluation spent on selection on this task.
