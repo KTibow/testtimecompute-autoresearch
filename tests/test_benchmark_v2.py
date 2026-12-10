@@ -90,3 +90,15 @@ def test_findings_metrics_v2(tmp_path):
     assert none["missing_report"] and none["net"] == 0.0
     assert af.run_metrics(_fake_run(tmp_path, "t__c__r1", "spend_limit: x", ok)) is None
     assert af.run_metrics(_fake_run(tmp_path, "t__d__r1", "natural", None)) is None  # pre-findings grading
+
+
+def test_infrastructure_failures_are_excluded_not_scored(tmp_path):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import analyze_findings as af
+
+    ok = {"present": True, "net": 0.3, "findings_score": 10.0, "recall": 0.4, "precision": 0.5, "claims": []}
+    cap = af.run_metrics(_fake_run(tmp_path, "t__f__r1", "api_error: RuntimeError: Failed after 12 attempts on zai/glm-5.4: "
+                                   "Mid-stream SSE error: {'code': 'capacity_saturated', 'error_class': 'rate_limit'}", ok))
+    assert cap is None  # provider congestion: rerun, not scored
+    ctx = af.run_metrics(_fake_run(tmp_path, "t__g__r1", "api_error: context length exceeded (prompt too long)", ok))
+    assert ctx is not None and ctx["net"] == 0.3  # the model's own limit: graded on its saved report

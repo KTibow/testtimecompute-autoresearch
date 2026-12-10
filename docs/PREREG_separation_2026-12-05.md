@@ -385,3 +385,10 @@ the $10 cap in addendum 19. Cost now matters (the account funds itself from anot
 Gemini 4 Hydrogen is capped at 3 runs per task; the other five models keep 5. Implemented by relaunching the second
 half of both lanes (reps 3-5) with Gemini at --reps 3. Charts and tables show n per model; Gemini's SE is wider.
 Decided on cost before any other v2 result existed.
+
+## Addendum 19d (2026-12-10, after the first infrastructure failure; rule-level, not result-driven)
+Addendum 19b graded every api/context failure on its saved FINDINGS.json. The first such failure (GLM-5.4 calib r1:
+"capacity_saturated ... 826 of 1065 providers out of quota") was the provider's, not the model's. Following Epoch's
+practice of reporting only once no infrastructure errors remain: failures from provider capacity, rate limits, quota,
+5xx, timeouts or connections are excluded and rerun (moved to results/aborted_api_error/); context-length errors stay
+in, graded on the report saved at the last checkpoint. Implemented in analyze_findings.INFRA_ERRORS.

@@ -20,7 +20,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from analyze_separation import score  # noqa: E402
 
-NATURAL = ("natural", "natural_declined_continue", "context_cap")  # context_cap = clean stop under the shared cap
+NATURAL = ("natural", "natural_declined_continue", "context_cap")
+# Failures caused by the provider, not the model: excluded and rerun (prereg addendum 19d). Context-length errors are
+# the model's own limit and stay in, graded on the FINDINGS.json saved at the last checkpoint.
+INFRA_ERRORS = ("capacity_saturated", "rate_limit", "rate limit", "out of quota", "http 5", "overloaded",
+                "service unavailable", "timeout", "connection")  # context_cap = clean stop under the shared cap
 
 
 # Benchmark v2 (prereg addendum 19b): split false claims into INVENTED (asserts a mechanism that does not exist: planted
@@ -40,8 +44,11 @@ def is_invented(c: dict) -> bool:
 def run_metrics(d: Path) -> dict | None:
     s = json.loads((d / "summary.json").read_text())
     failed = s.get("stop_reason") not in NATURAL
-    if failed and not str(s.get("stop_reason", "")).startswith(("api_error", "context", "error")):
+    reason = str(s.get("stop_reason", ""))
+    if failed and not reason.startswith(("api_error", "context", "error")):
         return None  # spend-limit / manual stops are not the model's doing; excluded as before
+    if failed and any(k in reason.lower() for k in INFRA_ERRORS):
+        return None  # provider capacity / rate limit / server errors: infrastructure, rerun instead (addendum 19d)
     # api/context failures count: graded on the FINDINGS.json they had saved at their last checkpoint (a missing one = 0)
     lines = (d / "grades.jsonl").read_text().splitlines()
     det = (json.loads(lines[-1]).get("details") or {}).get("findings") if lines else None
