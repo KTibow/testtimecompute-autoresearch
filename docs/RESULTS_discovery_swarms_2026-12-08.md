@@ -258,3 +258,19 @@ they grade the report in the submitted workspace and were always computed that w
 | C3 | calib_shift | skeptic gate > ledger (precision) | 3/3 (6/6) | 0.90 | 0.58 | +0.32 [+0.01, +0.62] | 0.023 | 0.068 | SUPPORTED |
 | C4 | detector_calibration | verified ledger > single (artifact) | 3/5 (6/6) | 69.80 | 49.48 | +20.32 [-13.41, +54.04] | 0.095 | 0.106 | UNRESOLVED |
 
+
+## Block C2/C3 complete (2026-12-10): calib_shift, DeepSeek V4.1 Flash, findings report
+| design | runs | findings score per run | mean | net per run | confident claims false |
+|---|---|---|---|---|---|
+| board swarm | 6 | 57, 42, 52, 48, 45, 39 | 47.3 | +0.57, +0.42, +0.52, +0.48, +0.45, +0.39 | 1/69 |
+| skeptic-gated ledger | 6 | 76, 73, 0, 42, 66, 0 | 42.7 | +0.76, +0.73, -0.27, +0.42, +0.66, -0.22 | 4/71 |
+| single agent | 6 | 0, 56, 0, 0, 0, 78 | 22.3 | -0.85, +0.56, -0.03, -0.88, -0.26, +0.78 | 8/63 |
+| restarts x4 | 4 | 0, 15, 0, 48 | 15.7 | -3.39, +0.15, -0.53, +0.48 | 15/78 |
+| plain ledger | 6 | 0, 0, 0, 23, 0, 43 | 11.0 | -0.79, -0.28, -1.39, +0.23, -0.82, +0.43 | 12/68 |
+
+Addendum 16 verdicts at full n (scripts/replication_status.py, 5 claims, Holm):
+- C2 board > plain ledger (findings score): +36.4 [+17.3, +55.4], Holm p = 0.008 -> SUPPORTED.
+- C3 skeptic gate > plain ledger (precision): +0.16 [-0.02, +0.35], Holm p = 0.16 -> UNRESOLVED (was "supported" at n=3;
+  two weaker skeptic runs pulled it down).
+The board swarm is the only design whose findings report is good in every run (39-57); the skeptic gate peaks higher
+(66-76) but misses in some runs; single agents succeed in 2 of 6; the plain ledger stays near zero (mean 11).
