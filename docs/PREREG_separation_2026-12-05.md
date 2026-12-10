@@ -285,3 +285,22 @@ Order: swarm lane C1a -> C2/C3 -> C1b -> C4; single lane catalyst -> calib -> si
 time plus one single-agent run when >= 1.5 GB is free.
 Out-of-sample test of the explanation (two new tasks, one fixed-data, one experiment-driven, winner predicted before
 any run) gets its own addendum before design starts.
+
+## Addendum 17 (2026-12-09): measurement correction — score what the method actually submitted
+Found by an independent re-analysis (scratchpad analyst/, ledger_blind.py): the comparison metric used so far
+("hidden score of the checkpoint with the max public score", analyze_separation.score) takes the max over the run's
+WHOLE curve using the HARNESS's public score, which is never budget-limited. Multi-agent methods (swarm_notalk,
+swarm_rogue_board, swarm_ledger*) and restarts must make their own final selection with eval_public.py inside the
+jail; on tasks where that evaluator draws on a per-run budget (catalyst_lab: 15 public evals; silicon_isa: board
+probes; detector_calibration: public sessions) the budget was usually exhausted, every candidate read -1 or 0, and the
+method fell back to an arbitrary pick. The old metric therefore credited multi-agent methods with a selection they
+could not make. Single-trajectory methods are unaffected (no cross-agent selection).
+Effect (credited -> submitted mean): silicon swarm_notalk 79.8 -> 22.5, rogue_board 66.0 -> 27.1, ledger 97.1 -> 69.1;
+detector notalk 65.7 -> 33.8, ledger 69.8 -> 56.9, restarts_4 50.0 -> 32.6; catalyst notalk 50.7 -> 32.6, ledger 62.4 ->
+56.6. Unbudgeted tasks (calib_shift and all coverage tasks): differences within ~2 points.
+Decision: from now on the PRIMARY artifact metric is the method's own submitted artifact (summary final_hidden_score,
+graded last after the method's own selection), for every method; the old metric is reported as "credited" only.
+replication_status.py defaults to submitted. Consequences: addendum 6/8 discovery-swarm conclusions and the research-
+task lambda values (~1.1-1.2) are withdrawn; C1a becomes UNRESOLVED (+12.2 [-3.1, +27.6]); C2 and C3 are unchanged.
+The method code is NOT changed mid-replication (runs already queued keep the same selection logic, both metrics
+recorded). A variant whose final selection uses a harness-side, unbudgeted public check would be a new method.

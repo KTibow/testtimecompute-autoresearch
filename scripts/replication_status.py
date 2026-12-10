@@ -22,6 +22,7 @@ from analyze_findings import run_metrics  # noqa: E402
 from analyze_separation import score  # noqa: E402
 
 MODEL = "mv/deepseek-v4-1-flash-1017"
+ARTIFACT = "submitted"  # or "credited"; set by --artifact
 NATURAL = ("natural", "natural_declined_continue")
 
 # (id, task, metric, A method prefix, B method prefix, description, target n for A, target n for B)
@@ -48,7 +49,17 @@ def values(runs: Path, task: str, metric: str, prefix: str) -> list[float]:
         if s.get("model") != MODEL or s.get("stop_reason") not in NATURAL or not _match(s["method"], prefix):
             continue
         if metric == "artifact":
-            out.append(float(score(s)))
+            # SUBMITTED = the method's own final artifact (graded last, after its own selection); CREDITED = the hidden
+            # score of the max-harness-public checkpoint across the run's whole curve (analyze_separation.score), which
+            # can select with public information the method could not see when the in-jail public evaluator's budget
+            # was exhausted (found 2026-12-09 for swarm_ledger on catalyst/detector/silicon).
+            if ARTIFACT == "submitted":
+                v = s.get("final_hidden_score")
+                if v is None:
+                    continue
+                out.append(float(v))
+            else:
+                out.append(float(score(s)))
             continue
         m = run_metrics(d)
         if m is None:  # graded before the findings endpoint existed
@@ -75,7 +86,10 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", default="results/runs")
     ap.add_argument("--markdown", action="store_true")
+    ap.add_argument("--artifact", choices=["submitted", "credited"], default="submitted")
     a = ap.parse_args()
+    global ARTIFACT
+    ARTIFACT = a.artifact
     runs = Path(a.runs)
     rows = []
     for cid, task, metric, pa, pb, desc, na, nb in CLAIMS:
