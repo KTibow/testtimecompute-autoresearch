@@ -57,6 +57,7 @@ OPTIONAL_TASKS: dict[str, tuple[str, str]] = {
     "detector_calibration": ("ttc_autoresearch.evals.detector_calibration", "DetectorCalibrationTask"),
     "calib_shift": ("ttc_autoresearch.evals.calib_shift", "CalibShiftTask"),
     "catalyst_lab": ("ttc_autoresearch.evals.catalyst_lab", "CatalystLabTask"),
+    "catalyst_lab_r5": ("ttc_autoresearch.evals.catalyst_lab", "CatalystLabR5Task"),
     "storage_recovery_nohint":("ttc_autoresearch.evals.ablations", "StorageRecoveryNoHintTask"),
     "storage_recovery_nodocs": ("ttc_autoresearch.evals.ablations", "StorageRecoveryNoDocsTask"),
     "storage_recovery_bare": ("ttc_autoresearch.evals.ablations", "StorageRecoveryBareTask"),

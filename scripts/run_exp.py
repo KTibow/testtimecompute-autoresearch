@@ -6,6 +6,7 @@ import argparse
 import concurrent.futures
 import fcntl
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -134,7 +135,7 @@ def dispatch_method(
         if len(parts) > 2 and parts[2]:
             evo_kw["token_budget"] = float(parts[2]) * 1000
         return run_swarm_evo(client, task, model, run_dir, run_id, effort=effort, **evo_kw)
-    if kind in ("swarm_ledger", "swarm_ledger_seq", "swarm_ledger_adv", "swarm_ledger_adv_svc"):
+    if kind in ("swarm_ledger", "swarm_ledger_seq", "swarm_ledger_adv", "swarm_ledger_adv_svc", "swarm_ledger_fp"):
         # swarm_ledger:N[:BUDGET_K]  structured swarm (see run_swarm_ledger), e.g. swarm_ledger:4 (natural stopping)
         # or swarm_ledger:4:3200 (3.2M weighted-token budget incl. synthesizer). _seq runs the agents one at a time.
         # swarm_ledger_adv:N[:BUDGET_K] adds the skeptic gate (prereg addendum 13).
@@ -144,6 +145,8 @@ def dispatch_method(
             led_kw["adversarial_gate"] = True
         if kind == "swarm_ledger_adv_svc":  # skeptics may spend the shared probe budget (prereg addendum 15)
             led_kw["skeptic_service"] = True
+        if kind == "swarm_ledger_fp":  # final pick spends one reserved harness-side public eval per candidate (add. 18)
+            led_kw["final_pick"] = "harness"
         if len(parts) > 1 and parts[1]:
             led_kw["token_budget"] = float(parts[1]) * 1000
         return run_swarm_ledger(client, task, model, run_dir, run_id, effort=effort, **led_kw)
@@ -158,6 +161,50 @@ def dispatch_method(
             )
         return run_swarm(client, task, model, run_dir, run_id, architecture=arch, n_agents=int(param), effort=effort)
     raise ValueError(f"Unknown method kind: {kind!r}")
+
+
+def _mem_available_mb() -> int:
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemAvailable:"):
+                return int(line.split()[1]) // 1024
+    except OSError:
+        pass
+    return 1 << 30
+
+
+def wait_start_gate(poll_s: float = 30.0) -> None:
+    """Shared-machine courtesy gate before each run STARTS (never mid-run), agreed with the other sessions on minibot:
+    wait while the shared heavy-step lock (env TTC_HEAVY_LOCK, e.g. ~/.cache/minibot-heavy.lock) is held by someone,
+    and while MemAvailable is below env TTC_START_MIN_AVAIL_MB (default 3000). The lock is only probed (taken and
+    released at once), because experiment runs last hours and must not starve other sessions' short heavy steps.
+    Setting both env vars to empty/0 disables the gate."""
+    # Default ON for this machine's shared lock (so already-queued sweeps honour it at their next run start);
+    # TTC_HEAVY_LOCK="" / TTC_START_MIN_AVAIL_MB=0 turn either check off.
+    lock_path = os.environ.get("TTC_HEAVY_LOCK", str(Path.home() / ".cache" / "minibot-heavy.lock"))
+    min_mb = int(os.environ.get("TTC_START_MIN_AVAIL_MB", "3000") or 0)
+    if not lock_path and not min_mb:
+        return
+    said = False
+    while True:
+        busy = ""
+        if min_mb and _mem_available_mb() < min_mb:
+            busy = f"MemAvailable {_mem_available_mb()} MB < {min_mb} MB"
+        elif lock_path:
+            lp = Path(lock_path).expanduser()
+            lp.parent.mkdir(parents=True, exist_ok=True)
+            with lp.open("a") as fh:
+                try:
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+                except BlockingIOError:
+                    busy = f"heavy lock {lp} held"
+        if not busy:
+            return
+        if not said:
+            print(f"[WAIT] start gate: {busy}", flush=True)
+            said = True
+        time.sleep(poll_s)
 
 
 def run_job(
@@ -189,6 +236,7 @@ def run_job(
         if s.get("stop_reason") in ("natural", "natural_declined_continue"):
             print(f"[SKIP] {run_id} (pub={s['best_public_score']:.1f}, hid={s['best_hidden_score']:.1f})", flush=True)
             return s
+    wait_start_gate()
     # Check spend/balance BEFORE creating run_dir or initializing a git jail
     client.governor.check_allowed(wait_on_hourly=True)
     run_dir.mkdir(parents=True, exist_ok=True)

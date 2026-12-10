@@ -183,3 +183,63 @@ def test_dispatch_swarm_ledger_adv_spec(monkeypatch):
     assert got[1] == {"effort": "high", "n_agents": 4, "parallel": True}
     assert got[2] == {"effort": "high", "n_agents": 4, "parallel": True, "token_budget": 2_220_000.0,
                       "adversarial_gate": True, "skeptic_service": True}
+
+
+class ExhaustedEvalTask(LedgerTask):
+    """In-jail eval_public reports an exhausted budget (public -1), like catalyst_lab after its public evals run out."""
+
+    name = "dummy_exhausted"
+
+    def starter_files(self):
+        files = dict(super().starter_files())
+        files["eval_public.py"] = "import json\nprint(json.dumps({'public_score': -1, 'error': 'no public evaluations left'}))\n"
+        return files
+
+
+def _final_pick_run(tmp_path, monkeypatch, final_pick):
+    def fake_session(client, tracker, jail, model, reasoning_effort, user_prompt, agent_id, **kw):
+        val = {"a1": "5\n", "a2": "30\n", "a3": "10\n"}.get(agent_id)
+        if val:
+            jail.write_file("a.txt", val)
+        elif agent_id == "synth":
+            jail.write_file("a.txt", "1\n")  # the synthesizer breaks the artifact
+        return {"stop_reason": "natural", "turns": 1, "final_text": ""}
+
+    monkeypatch.setattr(methods_mod, "run_agent_session", fake_session)
+    return methods_mod.run_swarm_ledger(None, ExhaustedEvalTask(), "m", tmp_path / f"run_{final_pick}", "fp",
+                                        n_agents=3, final_pick=final_pick)
+
+
+def test_final_pick_harness_sees_through_exhausted_eval(tmp_path, monkeypatch):
+    s = _final_pick_run(tmp_path, monkeypatch, "harness")
+    assert s["method"] == "swarm_ledger_fp_3" and s["config"]["final_pick"] == "harness"
+    assert s["extra"]["selected"]["source"] == "a2" and s["final_public_score"] == 30
+
+
+def test_final_pick_jail_is_blind_when_eval_exhausted(tmp_path, monkeypatch):
+    s = _final_pick_run(tmp_path, monkeypatch, "jail")
+    # every candidate reads -1; the tie goes to the synthesizer, which shipped the broken artifact
+    assert s["method"] == "swarm_ledger_3" and s["extra"]["selected"]["source"] == "synth"
+    assert s["final_public_score"] == 1
+
+
+def test_dispatch_swarm_ledger_fp_spec(monkeypatch):
+    path = Path(__file__).resolve().parents[1] / "scripts" / "run_exp.py"
+    spec = importlib.util.spec_from_file_location("run_exp_under_test_ledger_fp", path)
+    run_exp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(run_exp)
+    got: list[dict] = []
+    monkeypatch.setattr(run_exp, "get_task", lambda name: name)
+    monkeypatch.setattr(run_exp, "run_swarm_ledger", lambda *a, **kw: got.append(kw) or {})
+    run_exp.dispatch_method(None, "t", "m", "swarm_ledger_fp:4:2220", Path("/nonexistent"), "r")
+    assert got[0] == {"effort": "high", "n_agents": 4, "parallel": True, "token_budget": 2_220_000.0,
+                      "final_pick": "harness"}
+
+
+def test_catalyst_lab_r5_reserves_five_public_evals():
+    from ttc_autoresearch.evals.registry import get_task
+    base, r5 = get_task("catalyst_lab"), get_task("catalyst_lab_r5")
+    assert (base.public_evals, r5.public_evals) == (15, 10)
+    assert "**10 public evaluations**" in r5.prompt() + "".join(
+        v for v in r5.starter_files().values() if isinstance(v, str))
+    assert r5.experiment_budget == base.experiment_budget

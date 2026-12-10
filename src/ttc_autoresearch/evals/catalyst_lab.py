@@ -431,3 +431,15 @@ class CatalystLabTask(ResearchTask):
                      "errors": errors, "recommend_s": round(t_rec, 1), "findings": fnd},
             duration_s=time.monotonic() - t0,
         )
+
+
+class CatalystLabR5Task(CatalystLabTask):
+    """catalyst_lab with 5 of the run's 15 public evaluations reserved for the method's final pick (prereg addendum
+    18): agents get 10. Pair with a method whose final selection spends the reserve harness-side, one public
+    evaluation per candidate (swarm_ledger_fp). Same world, lots, grader and experiment budget as catalyst_lab."""
+
+    name = "catalyst_lab_r5"
+
+    def __init__(self, **kw):
+        kw.setdefault("public_evals", PUBLIC_EVALS - 5)
+        super().__init__(**kw)

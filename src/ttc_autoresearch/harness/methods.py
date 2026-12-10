@@ -277,6 +277,18 @@ def _public_score(jail: GitJail, task: ResearchTask) -> float:
     return -1.0
 
 
+def _harness_public(jail: GitJail, task: ResearchTask) -> float:
+    """Public score computed by the harness (task.grade without hidden), NOT drawing on any in-jail evaluation budget.
+    Used only by methods that explicitly spend a reserved evaluation per candidate on their final pick."""
+    try:
+        g = task.grade(jail, include_hidden=False)
+        if g.valid:
+            return float(g.public_score)
+    except Exception:
+        pass
+    return -1.0
+
+
 def _itemloop_prompt(task: ResearchTask, s: int, k: int, focuses: list[str]) -> str:
     scope = "\n".join(f"- {focus}" for focus in focuses)
     return (
@@ -2624,6 +2636,7 @@ def run_swarm_ledger(
     adversarial_gate: bool = False,
     skeptic_max_tokens: float = 60_000,
     skeptic_service: bool = False,
+    final_pick: str = "jail",
 ) -> dict[str, Any]:
     """`swarm_ledger` ("structured swarm"): diverse lenses + harness-verified findings ledger + final synthesis.
 
@@ -2677,6 +2690,10 @@ def run_swarm_ledger(
       count toward the run's usage and `token_budget`. Reviews are in extra["skeptic_reviews"].
       `skeptic_service=True` (method `swarm_ledger_adv_svc`; prereg addendum 15) instead attaches the task service to
       each skeptic jail, so skeptics can run experiments drawn from the run's SAME shared probe budget.
+    - `final_pick="harness"` (method `swarm_ledger_fp`; prereg addendum 18): the final selection scores each candidate
+      (every agent + the synthesizer) with ONE harness-side public evaluation instead of the in-jail evaluator, which
+      may have no budget left. Meant to be paired with a task variant that reserves those evaluations from the agents
+      (e.g. catalyst_lab_r5), so the run's total public evaluations stay the same.
     """
     lenses = [LEDGER_LENSES[i % len(LEDGER_LENSES)] for i in range(n_agents)]
     config: dict[str, Any] = {
@@ -2688,9 +2705,14 @@ def run_swarm_ledger(
         "adversarial_gate": adversarial_gate,
         "skeptic_max_tokens": skeptic_max_tokens if adversarial_gate else None,
         "skeptic_service": skeptic_service if adversarial_gate else None,
+        "final_pick": final_pick,
     }
+    if final_pick not in ("jail", "harness"):
+        raise ValueError(f"final_pick must be 'jail' or 'harness', got {final_pick!r}")
+    pick_public = (lambda j: _harness_public(j, task)) if final_pick == "harness" else (lambda j: _public_score(j, task))
     method_name = ("swarm_ledger_adv_svc_" if adversarial_gate and skeptic_service else
-                   "swarm_ledger_adv_" if adversarial_gate else "swarm_ledger_") + f"{n_agents}" + (
+                   "swarm_ledger_adv_" if adversarial_gate else
+                   "swarm_ledger_fp_" if final_pick == "harness" else "swarm_ledger_") + f"{n_agents}" + (
         "" if parallel else "_seq")
     if token_budget:
         method_name += f"_b{token_budget / 1000:g}k"
@@ -2897,7 +2919,7 @@ def run_swarm_ledger(
     for rec in agents:
         j = rec["jail"]
         j.snapshot_commit(f"swarm_ledger({rec['aid']}): end")
-        rec["public"] = _public_score(j, task)
+        rec["public"] = pick_public(j)
         j.snapshot_commit(f"swarm_ledger({rec['aid']}): post-eval")
     best = max(agents, key=lambda r: (r["public"], -r["idx"]))
 
@@ -2965,7 +2987,7 @@ def run_swarm_ledger(
             before_turn_hook=_synth_hook, stop_event=synth_stop,
         )
         synth_jail.snapshot_commit("swarm_ledger(synth): end")
-        spub = _public_score(synth_jail, task)
+        spub = pick_public(synth_jail)
         synth_jail.snapshot_commit("swarm_ledger(synth): post-eval")
         with tracker._lock:
             su = tracker.agent_usage.get("synth")
