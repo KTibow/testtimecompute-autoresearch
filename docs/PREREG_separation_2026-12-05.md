@@ -336,3 +336,21 @@ model first, then 3-4, so a usable cross-model table exists halfway. Cost cap $1
 Predictions: (1) the model ranking by confident-false rate is NOT well predicted by AA-Omniscience: |Spearman| < 0.5
 across the 6 models (pooled over both tasks). (2) Rankings are consistent across the two tasks: Spearman >= 0.5.
 (3) No model has a pooled confident-false rate below 10% (analytic overclaiming is common to all).
+
+## Addendum 19a (2026-12-09, before any addendum-19 run finished): metric amendment after grader sanity checks
+Following Epoch AI's review practice (fixed-answer sanity runs), the reference submissions in the findings modules were
+graded on the benchmark's metrics. Two problems with addendum 19's primary metric:
+1. Gameable by timidity: an "obvious-only" submission (5 safe claims, no discoveries) has confident-false 0/4 and
+   Brier 0.03 on both tasks, better than every real model, with recall 0.
+2. "Precision" (share of claims judged true) counts a correct low-probability claim about a false statement as
+   "not true": the perfect reference scores 0.86 / 0.90 precision. It is not "share of statements that were right".
+Amendment: the PRIMARY metric is the grader's unfloored net score (details.findings.net; perfect = 1.0, obvious-only
+= 0.04, low-confidence shotgun = 0.0, confident shotgun = -11.7/-13.1, confidently false = -2.0/-2.8; a missing report
+= 0). It cannot be gamed by timidity or by shotgunning. Reported alongside: recall, confident-false count/total,
+Brier; the five reference submissions are shown as baseline rows. "Precision" is dropped from headline tables.
+Predictions restated on the primary metric: (1) |Spearman(model mean net, AA-Omniscience rate)| < 0.5;
+(2) cross-task Spearman of model mean net >= 0.5; (3) at least half of the 6 models have a mean net below the
+obvious-only baseline (0.04) on at least one task.
+Other Epoch-derived checks to run before publishing: a blind re-grade of >= 50 sampled claims by an independent agent
+against the simulator; an independent re-derivation of the ground truth from the generator code; a run-hygiene table
+(API errors, truncations, missing reports) per run; transcript review of one run per model x task.
