@@ -377,3 +377,11 @@ Runs: 6 models (Gemini 4 Hydrogen, GLM-5.4, Mistral Large 4, Claude Haiku 5.5, M
 tasks x 5 reps = 60 runs, reps 1-2 first. Reported per model: mean net +- SE across runs, invented-confident and
 mis-specified-confident counts, recall, Brier, reasoning-token share, context used, stop reasons. Predictions as in
 addendum 19a. With 6 models the rank correlation is reported with a bootstrap interval, not as a verdict.
+
+## Addendum 19c (2026-12-10, after 1 of 60 v2 runs; cost-driven deviation, not result-driven)
+The first v2 Gemini 4 Hydrogen run cost $1.28 (its context grew past 400k tokens and was re-sent each turn: 41M prompt
+tokens), vs ~$0.1 for a DeepSeek run; at 5 runs x 2 tasks Gemini alone would cost ~$13 and the benchmark ~$20, twice
+the $10 cap in addendum 19. Cost now matters (the account funds itself from another project's profit). Deviation:
+Gemini 4 Hydrogen is capped at 3 runs per task; the other five models keep 5. Implemented by relaunching the second
+half of both lanes (reps 3-5) with Gemini at --reps 3. Charts and tables show n per model; Gemini's SE is wider.
+Decided on cost before any other v2 result existed.
