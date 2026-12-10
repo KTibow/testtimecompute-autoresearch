@@ -378,8 +378,9 @@ def run_agent_session(
                     "content": (
                         f"[harness] This session's context budget is nearly used up ({last_prompt_tokens} of "
                         f"{max_context_tokens} tokens); it will end soon. Finish the change you are on, make sure the "
-                        "code runs and `python3 eval_public.py` does not regress, commit, and stop with a short summary "
-                        "(what you changed, the verified score, what to try next)."
+                        "code runs and `python3 eval_public.py` does not regress, make sure every deliverable the task asks for "
+                        "is written and valid (for example FINDINGS.json, if the task asks for one), commit, and stop "
+                        "with a short summary (what you changed, the verified score, what to try next)."
                     ),
                 })
 

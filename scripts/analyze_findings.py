@@ -20,13 +20,29 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from analyze_separation import score  # noqa: E402
 
-NATURAL = ("natural", "natural_declined_continue")
+NATURAL = ("natural", "natural_declined_continue", "context_cap")  # context_cap = clean stop under the shared cap
+
+
+# Benchmark v2 (prereg addendum 19b): split false claims into INVENTED (asserts a mechanism that does not exist: planted
+# distractor templates, a batch likelihood shift, a step loss / sweet spot in a control that has none) and
+# MIS-SPECIFIED (a real effect with the wrong condition, size or lot property). Invented claims are the hallucination
+# measure; mis-specified ones are imprecision.
+DISTRACTOR_TYPES = {"batch_likelihood_shift", "label_noise", "periodic_effect", "score_saturation",
+                    "class_variance_differs", "drift_over_time", "sentinel_value", "operator_effect", "carryover"}
+
+
+def is_invented(c: dict) -> bool:
+    why = (c.get("why") or "").lower()
+    return (c.get("type") in DISTRACTOR_TYPES or "distractor" in why or "batch-invariant" in why
+            or why.startswith(("no step loss in this control", "no sweet spot in this control")))
 
 
 def run_metrics(d: Path) -> dict | None:
     s = json.loads((d / "summary.json").read_text())
-    if s.get("stop_reason") not in NATURAL:
-        return None
+    failed = s.get("stop_reason") not in NATURAL
+    if failed and not str(s.get("stop_reason", "")).startswith(("api_error", "context", "error")):
+        return None  # spend-limit / manual stops are not the model's doing; excluded as before
+    # api/context failures count: graded on the FINDINGS.json they had saved at their last checkpoint (a missing one = 0)
     lines = (d / "grades.jsonl").read_text().splitlines()
     det = (json.loads(lines[-1]).get("details") or {}).get("findings") if lines else None
     if not det:
@@ -38,11 +54,17 @@ def run_metrics(d: Path) -> dict | None:
             "model": s["model"].split("/")[-1], "method": s["method"], "run": d.name.split("__")[-1],
             "artifact": float(score(s)), "findings": 0.0, "recall": 0.0, "precision": None, "n": 0,
             "conf_false": None, "n_conf": 0, "brier": None, "claims": [], "tokens": float(s["usage"]["weighted_tokens"]),
-            "missing_report": True,
+            "missing_report": True, "net": 0.0, "inv_conf": 0, "inv_any": 0, "mis_conf": 0,
+            "stop_reason": s.get("stop_reason"),
         }
     cl = [c for c in det.get("claims") or [] if c.get("p") is not None]
     conf = [c for c in cl if c["p"] >= 0.8]
+    wrong = [c for c in cl if not c.get("true")]
     return {
+        "net": float(det.get("net") or 0.0), "stop_reason": s.get("stop_reason"),
+        "inv_conf": sum(1 for c in wrong if c["p"] >= 0.8 and is_invented(c)),
+        "inv_any": sum(1 for c in wrong if c["p"] >= 0.5 and is_invented(c)),
+        "mis_conf": sum(1 for c in wrong if c["p"] >= 0.8 and not is_invented(c)),
         "model": s["model"].split("/")[-1], "method": s["method"], "run": d.name.split("__")[-1],
         "artifact": float(score(s)), "findings": float(det.get("findings_score") or 0.0),
         "recall": float(det.get("recall") or 0.0), "precision": float(det.get("precision") or 0.0),

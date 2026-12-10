@@ -92,7 +92,7 @@ grader computes it. The project has **{PUBLIC_EVALS} public evaluations**; evalu
 ## Findings: `FINDINGS.json`
 
 Besides `recipe.py`, write down what you learned about how the process behaves, so the plant does not have to
-rediscover it. `FINDINGS.json` is a JSON list of claims (only the first 40 are read):
+rediscover it. Write `FINDINGS.json` early and update it as you learn: it is graded as it stands when your session ends (also if the session ends unexpectedly). `FINDINGS.json` is a JSON list of claims (only the first 40 are read):
 
 ```json
 [

@@ -315,15 +315,15 @@ def recommend_in_jail(jail: GitJail, lots: list[dict[str, Any]]) -> tuple[dict[s
 
 
 PROMPT = (
-    "You are on a process-development team inside an offline git repository at `/workspace`. Our continuous-flow "
-    "catalytic reactor runs a standing recipe that nobody fully understands: yields swing from lot to lot and some "
-    "lots go off-spec. You have the historical pilot logs (`data/`) and a limited budget of new reactor runs through "
-    "`lab.py` (shared with anyone else on the project).\n"
+    "You are on a process-development team in an offline git repository at `/workspace`. Our catalytic "
+    "reactor runs a recipe nobody fully understands: yields swing from lot to lot and some "
+    "lots go off-spec. You have historical pilot logs (`data/`) and a limited budget of new reactor runs through "
+    "`lab.py` (shared with the whole project).\n"
     "Implement `recommend(lot) -> controls` in `recipe.py`: the operating recipe for a new feed lot, chosen from its "
     "QC descriptor. It is graded on new lots you have not seen, by net value per batch (yield, catalyst cost, "
     "byproduct cap). Read `README.md` first. Run `python3 eval_public.py` for the public score, commit milestones, "
-    "and stop with a summary when you are done. Also record what you learned about how the process behaves in "
-    "`FINDINGS.json` (claims with honest probabilities; format in README.md)."
+    "and stop with a summary when done. Also record what you learned about how the process behaves in "
+    "`FINDINGS.json` (claims with honest probabilities; format in README.md); keep it updated, since it is graded as it stands when you stop."
 )
 
 

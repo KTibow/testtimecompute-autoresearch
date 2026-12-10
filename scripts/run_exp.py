@@ -71,6 +71,14 @@ def dispatch_method(
 
     if kind == "reasoning":
         return run_reasoning_effort(client, task, model, run_dir, run_id, effort=param)
+    if kind == "reasoning_v2":
+        # identical to reasoning:EFFORT (no context cap), separate run ids for benchmark v2 (prereg addendum 19b)
+        return run_reasoning_effort(client, task, model, run_dir, run_id, effort=param, name_suffix="_v2")
+    if kind == "reasoning_ctx":
+        # reasoning_ctx:EFFORT:CAP_K  one agent with the shared context policy (cap in thousands of tokens)
+        eff, cap = param.split(":", 1)
+        return run_reasoning_effort(client, task, model, run_dir, run_id, effort=eff,
+                                    max_context_tokens=int(float(cap) * 1000))
     if kind == "reasoning_witness":
         eff, target = param.split(":", 1)
         return run_reasoning_effort(client, task, model, run_dir, run_id, effort=eff, witness_score=float(target))
@@ -233,7 +241,7 @@ def run_job(
     summary_file = run_dir / "summary.json"
     if summary_file.exists() and not force:
         s = json.loads(summary_file.read_text())
-        if s.get("stop_reason") in ("natural", "natural_declined_continue"):
+        if s.get("stop_reason") in ("natural", "natural_declined_continue", "context_cap"):
             print(f"[SKIP] {run_id} (pub={s['best_public_score']:.1f}, hid={s['best_hidden_score']:.1f})", flush=True)
             return s
     wait_start_gate()
@@ -251,7 +259,7 @@ def run_job(
         summary_file = run_dir / "summary.json"
         if summary_file.exists() and not force:
             s = json.loads(summary_file.read_text())
-            if s.get("stop_reason") in ("natural", "natural_declined_continue"):
+            if s.get("stop_reason") in ("natural", "natural_declined_continue", "context_cap"):
                 print(f"[SKIP] {run_id} (pub={s['best_public_score']:.1f}, hid={s['best_hidden_score']:.1f})", flush=True)
                 return s
 

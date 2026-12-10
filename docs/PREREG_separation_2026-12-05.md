@@ -354,3 +354,26 @@ obvious-only baseline (0.04) on at least one task.
 Other Epoch-derived checks to run before publishing: a blind re-grade of >= 50 sampled claims by an independent agent
 against the simulator; an independent re-derivation of the ground truth from the generator code; a run-hygiene table
 (API errors, truncations, missing reports) per run; transcript review of one run per model x task.
+
+## Addendum 19b (2026-12-09, before any v2 run): benchmark v2 after an independent Epoch-rubric review
+An independent reviewer applied Epoch AI's benchmark-review rubric v1 (scratchpad review/REVIEW.md): grader verdicts
+reproduce, the re-derived ground truth matches, a full claim audit agreed on 303/305 (99.3%), no shortcut to the answer
+key from the sandbox; verdict FLAWED (provisional) on setup: (1) every model writes FINDINGS.json only at the very end,
+at 150-490k tokens of context, so a model that runs out of context (or hits an API error) late loses the whole report,
+and analyze_findings silently dropped such runs; (2) Gemini 4 Hydrogen returns zero reasoning tokens on most turns at
+reasoning:high (adaptive; seen from ~21k tokens; not ours to change; disclosed per model); (3) 4 runs/model < 5
+recommended; (4) ambiguous tail_artifact wording; (5) the net score treats a real mechanism with the wrong condition like
+an invented one. Two in-progress v1 Gemini runs were stopped (results/aborted_benchmark_v1/); all earlier runs are v1 and
+are NOT pooled with v2.
+v2 changes (fresh runs for all models). NO context cap: models run with their full context windows and natural stopping
+(method reasoning_v2:high = reasoning:high with separate run ids, method name reasoning_high_v2) — a shared cap (120k was considered) would be an unrealistic constraint in 2026 and
+would have cut off strong long runs (the finished v1 Gemini calib run used 465k tokens and scored net 0.97). Instead:
+the task prompt and README now ask agents to write FINDINGS.json early and keep it updated, because it is graded as it
+stands when the session ends, including an unexpected end; failed runs (api/context errors) are graded on the
+FINDINGS.json saved at their last checkpoint (a missing one counts as net 0) instead of being dropped. calib_shift README:
+tail_artifact now requires extremes the class does not get on ordinary events (grader unchanged). Reporting adds
+invented-false vs mis-specified-false counts at p >= 0.8 (analyze_findings.is_invented); net score stays primary.
+Runs: 6 models (Gemini 4 Hydrogen, GLM-5.4, Mistral Large 4, Claude Haiku 5.5, MiniMax M4, DeepSeek V4.1 Flash) x 2
+tasks x 5 reps = 60 runs, reps 1-2 first. Reported per model: mean net +- SE across runs, invented-confident and
+mis-specified-confident counts, recall, Brier, reasoning-token share, context used, stop reasons. Predictions as in
+addendum 19a. With 6 models the rank correlation is reported with a bootstrap interval, not as a verdict.

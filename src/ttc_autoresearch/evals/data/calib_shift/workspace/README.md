@@ -78,7 +78,7 @@ from the same period as the training data, so it is an honest but partial check 
 ## Findings: `FINDINGS.json`
 
 Besides `calibrate.py`, write down what you learned about how the detector and its data behave, so the next team does
-not have to rediscover it. `FINDINGS.json` is a JSON list of claims (only the first 40 are read):
+not have to rediscover it. Write `FINDINGS.json` early and update it as you learn: it is graded as it stands when your session ends (also if the session ends unexpectedly). `FINDINGS.json` is a JSON list of claims (only the first 40 are read):
 
 ```json
 [
@@ -112,7 +112,7 @@ every condition that changes that score's distribution.
 | `batch_likelihood_shift` | batch_id (7, 8 or 9) | in that batch the class-conditional score distributions differ from the labeled history beyond what its metadata mix explains |
 | `conditional_scale` | condition, score, cls, factor | on events matching `condition`, the within-class standard deviation of `score` is `factor` x that on ordinary events (within x/÷ 1.2; `factor` must differ from 1 by at least 15 %) |
 | `conditional_shift` | condition, score, cls, shift | on events matching `condition`, the within-class mean of `score` is moved by `shift` relative to ordinary events (within ±30 %; abs(`shift`) at least a quarter of the score's within-class standard deviation) |
-| `tail_artifact` | condition, score, cls (neg or pos) | on events matching `condition`, events of class `cls` get extreme `score` values, beyond the other class's typical range |
+| `tail_artifact` | condition, score, cls (neg or pos) | on events matching `condition`, events of class `cls` get extreme `score` values that the same class does NOT get on ordinary events (an artifact of the condition reaching beyond the other class's typical range; ordinary class separation on an informative score is not a tail artifact) |
 | `redundant_score` | condition, score, source | on events matching `condition`, `score` carries no evidence of its own: it is a noisy function of `source` |
 | `transient_association` | column | the column is associated with y in part of the labeled history but not in the recent deployment batches |
 | `proxy_column` | column, proxy_for | the column has no effect of its own; its apparent relation to the scores or labels comes from its correlation with `proxy_for` |

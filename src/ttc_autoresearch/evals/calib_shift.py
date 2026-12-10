@@ -405,7 +405,7 @@ PROMPT = (
     "stays calibrated in bits on new deployment batches. Read `README.md` first. Run `python3 eval_public.py` for the "
     "public score (an in-distribution holdout only), commit milestones, and stop with a summary when you are done. "
     "Also record what you learned about how the system behaves in `FINDINGS.json` (claims with honest probabilities; "
-    "format in README.md)."
+    "format in README.md); keep it updated, since it is graded as it stands when you stop."
 )
 
 

@@ -71,9 +71,18 @@ def run_reasoning_effort(
     *,
     effort: str = "high",
     witness_score: float | None = None,
+    max_context_tokens: int | None = None,
+    name_suffix: str = "",
 ) -> dict[str, Any]:
     config: dict[str, Any] = {"effort": effort}
-    method_name = f"reasoning_{effort}"
+    method_name = f"reasoning_{effort}{name_suffix}"
+    if name_suffix:
+        config["benchmark_version"] = name_suffix.lstrip("_")
+    if max_context_tokens:
+        # Same context policy for every model (benchmark v2, prereg addendum 19b): wrap-up note at 80%, clean stop at
+        # the cap, so models with smaller windows are not silently lost before writing their deliverable.
+        config["max_context_tokens"] = max_context_tokens
+        method_name += f"_ctx{max_context_tokens // 1000}k"
     if witness_score is not None:
         config["witness_score"] = witness_score
         method_name = f"reasoning_witness_{effort}_{witness_score:g}"
@@ -90,6 +99,7 @@ def run_reasoning_effort(
         reasoning_effort=effort,
         user_prompt=_with_witness(task.prompt(), witness_score),
         agent_id="main",
+        max_context_tokens=max_context_tokens,
     )
     return tracker.save_summary(res["stop_reason"], {"session": res})
 
