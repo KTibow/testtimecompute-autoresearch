@@ -6,7 +6,7 @@
 2. Anthropic's "token usage by itself explains 80% of the variance": within-task R^2 of score on log(weighted tokens),
    vs a model that adds method dummies.
 
-Scores are the public-selected hidden score (what a method submits) unless stated.
+Scores are the submitted-artifact hidden score (analyze_separation.score default, addendum 17) unless stated.
 """
 
 from __future__ import annotations

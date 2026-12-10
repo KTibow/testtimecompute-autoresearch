@@ -26,14 +26,18 @@ N_AGENTS = {"subagents_4": 4, "swarm_notalk_4": 4, "swarm_rogue_board_4": 4, "su
 SERIAL_METHODS = ("reasoning_high", "restarts_2", "restarts_4", "continue_2")
 
 
-METRIC = "selected"  # "selected": hidden score of the public-best checkpoint (what the method would submit); "best": max hidden
+METRIC = "submitted"
+# "submitted" (primary since prereg addendum 17, 2026-12-09): hidden score of the artifact the method itself shipped
+#   (summary.json final_hidden_score, graded last after the method's OWN final selection).
+# "selected" (= "credited"): hidden score of the checkpoint with the max HARNESS public score across the whole curve.
+#   The harness public score is never budget-limited, so on tasks whose in-jail eval_public.py draws on a per-run budget
+#   (catalyst_lab, silicon_isa, detector_calibration) this credits multi-agent methods and restarts with a final
+#   selection they could not make once that budget was spent. Reported as secondary only.
+# "best": max hidden score over all checkpoints (hidden-oracle selection; diagnostics only).
 
 
-def score(s: dict) -> float:
-    """Hidden score used for comparisons. Default: the checkpoint the method itself would pick (max PUBLIC score, latest
-    on ties), so multi-agent methods are not credited with hidden-oracle selection across agents/checkpoints."""
-    if METRIC == "best":
-        return s["best_hidden_score"]
+def credited(s: dict) -> float:
+    """Hidden score of the max-harness-public checkpoint (latest on ties) across the run's whole curve."""
     best = None
     for p in s.get("curve", []):
         if best is None or p.get("public_score", -1) >= best.get("public_score", -1):
@@ -41,9 +45,27 @@ def score(s: dict) -> float:
     return best["hidden_score"] if best else s["best_hidden_score"]
 
 
+def submitted(s: dict) -> float:
+    """Hidden score of the artifact the method shipped (final_hidden_score); falls back to credited() if absent."""
+    v = s.get("final_hidden_score")
+    return float(v) if v is not None else credited(s)
+
+
+def score(s: dict) -> float:
+    """Hidden score used for comparisons, per METRIC (default "submitted", see above)."""
+    if METRIC == "best":
+        return s["best_hidden_score"]
+    if METRIC == "selected":
+        return credited(s)
+    return submitted(s)
+
+
 def so_far(curve: list[dict]) -> list[float]:
-    """Score after each checkpoint under METRIC: the public-selected hidden score so far ("selected") or the running
-    max hidden score ("best")."""
+    """Score-so-far after each checkpoint, used to build the SERIAL scaling frontier: the running max hidden score
+    ("best") or, for both "selected" and "submitted", the public-selected hidden score so far. A serial run has no
+    cross-agent selection, and its in-run artifact is the public-best state so far, so the frontier is built the same
+    way under both; the N-agent run being placed on it is scored with score() (submitted by default). This is
+    conservative for lambda: the serial frontier is never lowered by the correction."""
     if METRIC == "best":
         return [p["best_hidden_so_far"] for p in curve]
     out, best = [], None
@@ -160,7 +182,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tasks", nargs="+", required=True)
     ap.add_argument("--json", default=None)
-    ap.add_argument("--metric", choices=["selected", "best"], default="selected")
+    ap.add_argument("--metric", choices=["submitted", "selected", "best"], default="submitted")
     args = ap.parse_args()
     global METRIC
     METRIC = args.metric

@@ -1,4 +1,4 @@
-# Discovery-task swarm screens: scored against prereg addenda 6 and 8 (2026-12-08)
+# Discovery-task swarm screens: scored against prereg addenda 6 and 8 (2026-12-08). SEE THE CORRECTION SECTION AT THE END (addendum 17): tables before it use the withdrawn "credited" metric.
 
 Model mv/deepseek-v4-1-flash-1017. Score = hidden score of the submitted (max-public) checkpoint. Probe budgets are
 shared per run, so swarms get no extra probes. Discovery line (prereg): silicon_isa >= 70, detector_calibration >= 80.
@@ -163,3 +163,98 @@ The three new ledger runs (55.2, 61.8, 58.5) came in lower than the first three 
 mean of 66.4 was optimistic, but every ledger run is above the single-agent median (44.5) and all but one single run.
 Status of all claims at this point (scripts/replication_status.py): C1a SUPPORTED, C2 SUPPORTED, C3 SUPPORTED (Holm
 p 0.068), C1b and C4 UNRESOLVED pending their blocks.
+
+# Correction (prereg addendum 17, 2026-12-09): every table re-scored on the SUBMITTED artifact
+
+The tables above use the old metric (now called *credited*: hidden score of the max-harness-public checkpoint
+across the run's curve). The harness public score is never rationed; multi-agent methods and restarts select
+their final output with the in-jail evaluator, which on silicon_isa, detector_calibration and catalyst_lab draws
+on a per-run budget the team had usually exhausted (every candidate read 0 or -1, arbitrary fallback). Below,
+each run is scored by the artifact the method actually shipped (summary `final_hidden_score`). Credited means
+are kept in the last column for comparison. Findings-report metrics (calib_shift, catalyst_lab) are unchanged:
+they grade the report in the submitted workspace and were always computed that way.
+
+## silicon_isa (DeepSeek)
+| method | submitted runs | submitted mean | reached 70 (submitted) | credited mean |
+|---|---|---|---|---|
+| reasoning_high | 51.3, 97.4, 91.2, 94.8, 56.6, 91.7 | 80.5 | 4/6 (credited 4/6) | 80.5 |
+| reasoning_low | 0.0, 15.1 | 7.5 | 0/2 (credited 0/2) | 7.6 |
+| restarts_4 | 98.0, 99.0, 91.9, 96.4 | 96.3 | 4/4 (credited 4/4) | 91.3 |
+| swarm_notalk_4 | 18.9, 48.6, 0.0 | 22.5 | 0/3 (credited 3/3) | 79.8 |
+| swarm_rogue_board_4 | 44.2, 0.0, 37.1 | 27.1 | 0/3 (credited 1/3) | 66.0 |
+| swarm_ledger_4 | 13.4, 95.9, 98.1 | 69.1 | 2/3 (credited 3/3) | 97.1 |
+| swarm_ledger_adv_4 | 97.6, 93.5 | 95.5 | 2/2 (credited 2/2) | 95.5 |
+
+## detector_calibration (DeepSeek)
+| method | submitted runs | submitted mean | reached 80 (submitted) | credited mean |
+|---|---|---|---|---|
+| reasoning_high | 70.7, 35.8, 49.1, 24.1, 80.3 | 52.0 | 1/5 (credited 1/5) | 49.5 |
+| reasoning_low | 70.4, 45.6 | 58.0 | 0/2 (credited 0/2) | 58.0 |
+| restarts_4 | 24.7, 42.3, 42.4, 20.9 | 32.6 | 0/4 (credited 0/4) | 50.0 |
+| swarm_notalk_4 | 20.1, 49.3, 32.1 | 33.8 | 0/3 (credited 2/3) | 65.7 |
+| swarm_rogue_board_4 | 30.2, 80.2, 17.1 | 42.5 | 1/3 (credited 1/3) | 50.1 |
+| swarm_ledger_4 | 80.3, 26.4, 63.9 | 56.9 | 1/3 (credited 1/3) | 69.8 |
+
+## catalyst_lab (DeepSeek)
+| method | submitted runs | submitted mean | credited mean |
+|---|---|---|---|
+| reasoning_high | 24.6, 67.7, 46.8, 40.2, 51.3, 56.0, 42.7, 25.7 | 44.4 | 44.3 |
+| reasoning_low | 41.8, 37.0 | 39.4 | 39.4 |
+| restarts_4 | 34.2, 43.8, 39.1, 67.5 | 46.2 | 46.2 |
+| swarm_notalk_4 | 25.9, 40.5, 31.4 | 32.6 | 50.7 |
+| swarm_rogue_board_4 | 59.3, 43.1, 45.2 | 49.2 | 50.0 |
+| swarm_ledger_4 | 68.2, 70.7, 48.0, 44.7, 61.8, 46.2 | 56.6 | 62.4 |
+| swarm_ledger_adv_4 | 36.8, 63.4, 44.7 | 48.3 | 60.1 |
+| swarm_ledger_adv_svc_4 | 44.6, 46.7 | 45.7 | 46.7 |
+
+## calib_shift (DeepSeek)
+| method | submitted runs | submitted mean | credited mean |
+|---|---|---|---|
+| reasoning_high | 53.0, 94.4, 96.8, 98.2, 97.4, 89.1, 90.6, 95.0 | 89.3 | 88.4 |
+| reasoning_low | 58.3, 76.8 | 67.6 | 66.3 |
+| restarts_4 | 94.3, 96.7, 95.8, 99.2 | 96.5 | 96.5 |
+| swarm_notalk_4 | 94.9, 87.7, 98.8 | 93.8 | 94.7 |
+| swarm_rogue_board_4 | 99.0, 92.7, 97.8, 94.3 | 96.0 | 97.7 |
+| swarm_ledger_4 | 94.6, 92.5, 94.9 | 94.0 | 94.0 |
+| swarm_ledger_adv_4 | 96.6, 95.9, 93.9 | 95.5 | 94.5 |
+
+## calib_shift (GLM-5.4, addendum 12)
+| method | submitted runs | submitted mean | credited mean |
+|---|---|---|---|
+| reasoning_high | 63.1, 79.9 | 71.5 | 71.5 |
+| swarm_ledger_4 | 97.7, 98.5 | 98.1 | 98.1 |
+
+## What changes in the readings above
+- Addendum 6/8 discovery-swarm conclusions are withdrawn: on silicon_isa the isolated, board and plain-ledger
+  swarms ship far below one agent; on detector_calibration no swarm design is clearly above one agent, and the
+  isolated swarm's 2/3 discovery rate was a credited-metric artifact. The skeptic-gated ledger on silicon_isa
+  (n=2) is the only design whose shipped score held up there.
+- Restarts ship more than credited on silicon_isa (96.3 vs 91.3) but far less on detector_calibration (32.6 vs
+  50.0): the in-jail regression check also depends on the rationed evaluator.
+- calib_shift (unrationed) is essentially unchanged: board 96.0 vs 97.7 credited, all others within ~1 point;
+  the findings-report results (board > ledger; skeptic precision) stand.
+- Block C1a (catalyst_lab, ledger > single): submitted +12.2 [-3.1, +27.6], UNRESOLVED (was SUPPORTED, credited).
+- Research-task Ord lambda: the ~1.1-1.2 values are withdrawn; on the submitted metric the research-task median is
+  about 0.5 and the remaining values near 1 (catalyst ledger, detector ledger) are lower bounds at a low serial
+  ceiling, not measured exponents.
+
+## Replication status (addendum 16), submitted metric (primary)
+
+| claim | task | claim | n (A / B, target) | mean A | mean B | diff [95% CI] | one-sided p | Holm p | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| C1a | catalyst_lab | verified ledger > single (artifact) | 6/8 (6/8) | 56.60 | 44.37 | +12.24 [-3.10, +27.57] | 0.054 | 0.161 | UNRESOLVED |
+| C1b | silicon_isa | verified ledger > single (artifact) | 3/6 (6/6) | 69.13 | 80.51 | -11.38 [-119.39, +96.63] | 0.636 | 0.812 | UNRESOLVED |
+| C2 | calib_shift | board > ledger (findings score) | 4/3 (6/6) | 49.90 | 0.00 | +49.90 [+40.10, +59.71] | 0.000 | 0.001 | SUPPORTED |
+| C3 | calib_shift | skeptic gate > ledger (precision) | 3/3 (6/6) | 0.90 | 0.58 | +0.32 [+0.01, +0.62] | 0.023 | 0.091 | SUPPORTED |
+| C4 | detector_calibration | verified ledger > single (artifact) | 3/5 (6/6) | 56.86 | 51.99 | +4.87 [-49.48, +59.22] | 0.406 | 0.812 | UNRESOLVED |
+
+## Replication status, credited metric (old, for comparison)
+
+| claim | task | claim | n (A / B, target) | mean A | mean B | diff [95% CI] | one-sided p | Holm p | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| C1a | catalyst_lab | verified ledger > single (artifact) | 6/8 (6/8) | 62.45 | 44.26 | +18.19 [+5.25, +31.13] | 0.005 | 0.021 | SUPPORTED |
+| C1b | silicon_isa | verified ledger > single (artifact) | 3/6 (6/6) | 97.14 | 80.47 | +16.67 [-5.06, +38.40] | 0.053 | 0.106 | UNRESOLVED |
+| C2 | calib_shift | board > ledger (findings score) | 4/3 (6/6) | 49.90 | 0.00 | +49.90 [+40.10, +59.71] | 0.000 | 0.001 | SUPPORTED |
+| C3 | calib_shift | skeptic gate > ledger (precision) | 3/3 (6/6) | 0.90 | 0.58 | +0.32 [+0.01, +0.62] | 0.023 | 0.068 | SUPPORTED |
+| C4 | detector_calibration | verified ledger > single (artifact) | 3/5 (6/6) | 69.80 | 49.48 | +20.32 [-13.41, +54.04] | 0.095 | 0.106 | UNRESOLVED |
+

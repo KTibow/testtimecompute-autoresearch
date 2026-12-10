@@ -1,7 +1,7 @@
 """Status of the five frozen claims in prereg addendum 16 (2026-12-09): per-claim difference, 95% Welch interval,
 verdict (SUPPORTED / REFUTED / UNRESOLVED) and Holm-adjusted p-values across the five claims.
 
-Scores: submitted-artifact hidden score (analyze_separation.score) or findings metrics (analyze_findings.run_metrics,
+Scores: submitted-artifact hidden score (analyze_separation.submitted; --artifact credited uses .credited) or findings metrics (analyze_findings.run_metrics,
 where a missing FINDINGS.json counts as findings 0 / recall 0 and precision is undefined). mv route only.
 
   uv run python scripts/replication_status.py [--runs results/runs] [--markdown]
@@ -19,7 +19,7 @@ from scipy import stats
 
 sys.path.insert(0, str(Path(__file__).parent))
 from analyze_findings import run_metrics  # noqa: E402
-from analyze_separation import score  # noqa: E402
+from analyze_separation import credited, submitted  # noqa: E402
 
 MODEL = "mv/deepseek-v4-1-flash-1017"
 ARTIFACT = "submitted"  # or "credited"; set by --artifact
@@ -53,13 +53,7 @@ def values(runs: Path, task: str, metric: str, prefix: str) -> list[float]:
             # score of the max-harness-public checkpoint across the run's whole curve (analyze_separation.score), which
             # can select with public information the method could not see when the in-jail public evaluator's budget
             # was exhausted (found 2026-12-09 for swarm_ledger on catalyst/detector/silicon).
-            if ARTIFACT == "submitted":
-                v = s.get("final_hidden_score")
-                if v is None:
-                    continue
-                out.append(float(v))
-            else:
-                out.append(float(score(s)))
+            out.append(float(submitted(s) if ARTIFACT == "submitted" else credited(s)))
             continue
         m = run_metrics(d)
         if m is None:  # graded before the findings endpoint existed

@@ -2,7 +2,7 @@
 
 Per run (final grades.jsonl entry, details["findings"]): recall, precision, confident-false rate
 P(false | p >= 0.8), Brier over claims, findings_score, and a matched-volume precision over each run's top-k claims by
-stated p (k = minimum claim count across all runs of the task). Artifact = public-selected hidden score.
+stated p (k = minimum claim count across all runs of the task). Artifact = submitted-artifact hidden score (addendum 17).
 Unit of analysis is the run; cell lines show mean over runs.
 
   uv run python scripts/analyze_findings.py [--tasks calib_shift catalyst_lab] [--runs results/runs]

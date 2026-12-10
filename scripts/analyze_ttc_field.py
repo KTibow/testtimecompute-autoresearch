@@ -8,8 +8,9 @@ Maps every natural-stopping run into explicit structural coordinates:
   - C: Inter-agent coupling       (single, isolated, artifacts, phase_barrier, board, evo, subagents, ledger,
                                    ledger_adv = ledger with a skeptic gate)
 
-Input: docs/data/site_runs.json (scripts/export_site_data.py), whose best_hidden is the hidden score of the checkpoint
-the method itself would submit (max public score), not the max hidden score over all checkpoints.
+Input: docs/data/site_runs.json (scripts/export_site_data.py), whose best_hidden is the hidden score of the artifact
+the method itself SUBMITTED (final_hidden_score, after its own selection; prereg addendum 17), not the max hidden score
+over all checkpoints and not the old max-public-checkpoint ("credited") score.
 
 Computes per-slice means, SDs, 95% bootstrap CIs, sample sizes (n),
 spend/time efficiency, cross-axis interaction terms (substitutability vs

@@ -5,15 +5,21 @@ left out so every number is one model on one route), hinted "witness" runs exclu
   - "portfolio" (default view): the many-item task set.
   - "open": the earlier open-ended tasks (vliw_kernel, spectral_compress, circuit_synth).
 
-Metric: every run is scored by the hidden score of the checkpoint the method itself would submit -- the checkpoint with
-the maximum PUBLIC score, latest on ties (analyze_separation.score). The field is still called `best_hidden` because
-the page and analyze_ttc_field.py use that name; the old max-over-all-checkpoints hidden score is not exported.
+Metric (prereg addendum 17, 2026-12-09): every run is scored by the hidden score of the artifact the method itself
+SUBMITTED (summary final_hidden_score, graded last after the method's own final selection; analyze_separation.submitted).
+The field is still called `best_hidden` because the page and analyze_ttc_field.py read that name. `credited` is the
+old metric: the hidden score of the max-HARNESS-public checkpoint across the whole curve (analyze_separation.credited),
+which on tasks whose in-jail public evaluator is budget-limited credited multi-agent methods and restarts with a
+final selection they could not make. `best_public` is the submitted artifact's public score; `credited_public` the
+credited checkpoint's.
 
 Also per run:
   - `lambda` / `lambda_lb`: Ord's parallel-scaling exponent for N-agent methods (subagents_*, swarm_*). N agents with
-    total weighted tokens T reach score S; X = tokens the serial curve (public-selected best-so-far of single-high,
-    restarts and continue runs, median envelope) needs to reach S; lambda = ln(X / (T/N)) / ln N. If S is above the
-    serial curve's ceiling, X is set to the ceiling's token count and lambda_lb = true (a lower bound).
+    total weighted tokens T SUBMIT an artifact scoring S; X = tokens the serial curve needs to reach S;
+    lambda = ln(X / (T/N)) / ln N. The serial curve is unchanged by addendum 17: the public-selected best-so-far of
+    single-high, restarts and continue runs (median envelope over their curve points; a serial run has no cross-agent
+    selection), so the correction never lowers the serial frontier. If S is above the serial curve's ceiling, X is set
+    to the ceiling's token count and lambda_lb = true (a lower bound).
   - `tail_tok_frac` / `tail_wall_frac`: share of the run's weighted tokens / active wall time spent after the last
     checkpoint that raised the public-selected score by >= 0.2 points.
 
@@ -142,7 +148,7 @@ def main() -> None:
     ap.add_argument("--out", default=str(ROOT / "docs" / "data" / "site_runs.json"))
     args = ap.parse_args()
     runs_dir = Path(args.runs)
-    sep.METRIC = "selected"
+    sep.METRIC = "submitted"
 
     rows: list[dict] = []
     for suite, spec in SUITES.items():
@@ -167,8 +173,11 @@ def main() -> None:
                 row = {
                     "run_id": s["run_id"], "suite": suite, "task": task, "model": s["model"], "method": m,
                     "effort": eff,
-                    "best_hidden": round(float(sep.score(s)), 2),
-                    "best_public": round(float(sel["public_score"] if sel else s["best_public_score"]), 2),
+                    "best_hidden": round(float(sep.submitted(s)), 2),
+                    "best_public": round(float(s.get("final_public_score") if s.get("final_public_score") is not None
+                                               else (sel["public_score"] if sel else s["best_public_score"])), 2),
+                    "credited": round(float(sep.credited(s)), 2),
+                    "credited_public": round(float(sel["public_score"] if sel else s["best_public_score"]), 2),
                     "weighted_tokens": round(float(u["weighted_tokens"]), 1),
                     "cost_actual_usd": round(float(u.get("cost_actual_usd", 0.0)), 4),
                     "cost_list_usd": round(float(u["cost_list_usd"]), 4),
@@ -197,10 +206,12 @@ def main() -> None:
 
     out = {
         "generated": dt.datetime.now().isoformat(timespec="seconds"),
-        "metric": "best_hidden = hidden score of the checkpoint the method would submit (max public score, latest on "
-                  "ties; analyze_separation.score). Natural-stopping runs only. cost_list_usd = official list prices.",
-        "lambda": "Ord lambda vs a serial curve built from public-selected best-so-far of reasoning_high / restarts_2 / "
-                  "restarts_4 / continue_2 runs on the same task; lambda_lb = score above the serial ceiling (lower bound).",
+        "metric": "best_hidden = hidden score of the artifact the method SUBMITTED (final_hidden_score, after the "
+                  "method's own selection; prereg addendum 17). credited = old metric: hidden score of the max-harness-"
+                  "public checkpoint across the curve. Natural-stopping runs only. cost_list_usd = official list prices.",
+        "lambda": "Ord lambda: the N-agent run's SUBMITTED score placed on a serial curve built from public-selected "
+                  "best-so-far of reasoning_high / restarts_2 / restarts_4 / continue_2 runs on the same task; "
+                  "lambda_lb = score above the serial ceiling (lower bound).",
         "wall_note": "active_wall_min excludes grading; some 2026-12-06 runs still include a spend-governor pause.",
         "suites": {k: v["tasks"] for k, v in SUITES.items()},
         "runs": rows,

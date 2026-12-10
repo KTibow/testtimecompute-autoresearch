@@ -8,59 +8,72 @@ actually separate: reasoning effort, fresh sessions, orchestrated subagents and 
 > **Report:** [`docs/index.html`](docs/index.html) (GitHub Pages) &bull; **Charts:** [`docs/charts/sep_*.png`](docs/charts)
 > &bull; **Per-cell data:** [`docs/data/separation.json`](docs/data/separation.json)
 > **Results scored against predictions:** [`docs/RESULTS_discovery_swarms_2026-12-08.md`](docs/RESULTS_discovery_swarms_2026-12-08.md)
-> **Preregistrations (written before results; addenda 1-14):** [mine](docs/PREREG_separation_2026-12-05.md) &bull;
+> **Preregistrations (written before results; addenda 1-17):** [mine](docs/PREREG_separation_2026-12-05.md) &bull;
 > [Gemini 4 Neon's](docs/PREREG_separation_neon_2026-12-05.md)
 > **Prior work we build on:** [Paradigm 3, *Swarms do not yet raise the roof*](https://paradigm3.org/research/swarms) &bull;
 > [Ord, *Swarm Scaling*](https://tobyord.com/writing/swarm-scaling)
 
 ## What we found (2026-12-09)
 
-Scores are the hidden score of the artifact each method would submit (its best public-score checkpoint). Most
-comparisons have 2-4 runs per method, so only the ones with a p-value are more than suggestive. Full numbers and the
-scoring of every preregistered prediction: [`docs/RESULTS_discovery_swarms_2026-12-08.md`](docs/RESULTS_discovery_swarms_2026-12-08.md).
+> **Correction (2026-12-09, [prereg addendum 17](docs/PREREG_separation_2026-12-05.md)).** Until today we scored every
+> run by its best checkpoint as rated by the harness's own public score, which is never rationed. Multi-agent methods
+> and restarts have to pick their final output themselves with the task's public evaluator, and on the three research
+> tasks where that evaluator is rationed per run (silicon_isa, detector_calibration, catalyst_lab) they had usually
+> used it up, so every candidate read as 0 or -1 and the method shipped an arbitrary pick. The old metric credited
+> them with a choice they could not make. **All scores now use what each method actually shipped.** Withdrawn: swarms
+> beating single agents on the discovery tasks, the isolated swarm "finding hidden structure", and research-task
+> lambda of about 1.1-1.2. Still standing: the calib_shift findings-report results and the serial-agent and
+> coverage-task results.
+>
+> | task | method | runs | credited (old) | **shipped** |
+> |---|---|---:|---:|---:|
+> | silicon_isa | swarm ×4, isolated | 3 | 79.8 | **22.5** |
+> | silicon_isa | swarm ×4, shared board | 3 | 66.0 | **27.1** |
+> | silicon_isa | swarm ×4, verified ledger | 3 | 97.1 | **69.1** |
+> | detector_calibration | swarm ×4, isolated | 3 | 65.7 | **33.8** |
+> | detector_calibration | swarm ×4, verified ledger | 3 | 69.8 | **56.9** |
+> | detector_calibration | restarts ×4 | 4 | 50.0 | **32.6** |
+> | catalyst_lab | swarm ×4, isolated | 3 | 50.7 | **32.6** |
+> | catalyst_lab | swarm ×4, verified ledger | 6 | 62.4 | **56.6** |
+> | all three | single agent (high effort) | 6 / 5 / 8 | 80.5 / 49.5 / 44.3 | **80.5 / 52.0 / 44.4** |
 
-1. **On research tasks where evidence must be gathered by experiment, a swarm that shares only verified findings is the
-   best design.** Four agents with different research angles share a ledger; a finding enters it only if the harness
-   re-runs the agent's evidence script, and a synthesizer merges the result.
+Scores are the hidden score of the artifact each method shipped. Most comparisons have 2-8 runs per method; the
+preregistered replication claims (addendum 16) are tracked by `scripts/replication_status.py`. Full numbers:
+[`docs/RESULTS_discovery_swarms_2026-12-08.md`](docs/RESULTS_discovery_swarms_2026-12-08.md).
 
-   | task | single agent | restarts ×4 | swarm, isolated | swarm, shared board | **swarm, verified ledger** |
-   |---|---:|---:|---:|---:|---:|
-   | silicon_isa (undocumented chip) | 83.6 | 91.3 | 79.8 | 66.0 | **97.1** |
-   | catalyst_lab (undocumented reactor) | 44.6 | 46.2 | 50.7 | 50.0 | **66.4** |
-   | detector_calibration (undocumented instrument) | 41.8 | 50.0 | 65.7 | 50.1 | **69.8** |
-
-   The same four agents with a free-for-all board score 31 points lower on the chip (p = 0.04): unchecked ideas
-   spread and everyone chases them. On catalyst_lab the ledger beats single agents and restarts (p ≈ 0.01). On
-   detector_calibration 4 of 9 swarm runs found the hidden instrument behaviour (score ≥ 80) against 0 of 8
-   single-agent and restart runs (p ≈ 0.05).
-2. **Building the artifact and understanding the system are different results.** calib_shift and catalyst_lab also
-   grade a findings report: claims about how the system works, each with a stated probability, checked against what
-   was planted. On calib_shift (a fixed dataset), almost every method builds a near-perfect calibrator, but:
-   - the shared-board swarm wrote a good report in all 3 runs (79% of claims true, 0 of 33 confident claims false);
-   - the verified ledger scored 0 in all 3 runs: its check confirms that a number reproduces, not that the
-     explanation is right, and "verified" misreadings then spread;
-   - adding a skeptic that must find a simpler explanation before a finding is accepted (`swarm_ledger_adv`) gave the
-     most precise reports (90% of claims true, Brier 0.084) but missed in 1 of 3 runs.
-
-   Neither advantage carried over to catalyst_lab, where skeptics have too little saved data to test alternatives
-   (our preregistered out-of-sample prediction was refuted). Reading so far: where evidence costs experiments, the
-   plain ledger wins; where it is a fixed dataset, review (open argument or a skeptic) is what improves understanding.
-3. **On coverage tasks (many independent items), a scripted for-loop matches a manager with subagents for fewer
-   tokens.** reverse_engineer_v3 (24 functions): single 51.7, restarts ×4 82.3, for-loop 97.0, subagents ×4 100;
-   the for-loop costs 2.6× single-agent tokens against 4.9× for subagents. A scout that writes its own item list
-   works as well (97.5), and adding a skeptic per item scored 100 in both runs. On superopt_v3 (16 routines, no score
-   ceiling) for-loop, restarts and subagents tie at about 168-170, roughly 35 above a single agent (p < 0.01).
-4. **Swarms of identical agents lose on coverage tasks**: they solve the same easy items and stall on the same hard
-   ones (reverse_engineer_v3: 60.2 isolated, 66.6 shared board).
-5. **Reasoning effort rarely matters.** Exceptions: on silicon_isa low effort collapses (7.6 vs 83.6, p < 0.01)
-   because it burns the probe budget on blind sweeps; on superopt_v3 low effort beats high (150.5 vs 133.9, p ≈ 0.07).
-6. **A better-calibrated model is not a more careful analyst.** GLM-5.4 hallucinates far less than DeepSeek on
+1. **To run one model serially, use many short fresh sessions, not one long one.** reverse_engineer_v3 (24
+   functions): one session 51.7; the same session nudged to continue ×4, 59.9; four fresh sessions on the same repo
+   (restarts ×4), 82.3; one fresh session per item (for-loop), 97.0. Restarts beat a single agent on every task except
+   detector_calibration, whose rationed evaluator they used up (32.6 vs 52.0), and beat "continue" in 6 of 9 matched
+   comparisons. The per-item loop needs separable items: on superopt_v3 it only ties restarts.
+2. **On coverage tasks (many independent items), a scripted loop matches a manager with subagents for fewer
+   tokens.** reverse_engineer_v3: for-loop 97.0 at 2.6× single-agent tokens vs subagents 100 at 4.9×; a scout that
+   writes its own item list works as well (97.5), and a skeptic per item scored 100 in both runs. superopt_v3 (16
+   routines, no ceiling): for-loop, restarts and subagents tie at 168-170, about 35 above a single agent.
+3. **A team needs evaluation budget to choose its own output.** On tasks with a rationed public evaluator, the
+   parallel teams spent it while working and could not tell their good candidates from their bad ones (table above).
+   On the chip, one agent ships 80.5 and restarts 96.3; the isolated, shared-board and verified-ledger swarms ship 22.5,
+   27.1 and 69.1 (only the skeptic-gated ledger, 95.5 at n = 2, held up). The verified-
+   ledger swarm is the least affected and still leads on catalyst_lab (56.6 vs 44.4, n = 6 vs 8), but that gap is
+   no longer significant: +12.2, 95% interval -3.1 to +27.6.
+4. **On a fixed dataset, open argument beats verified-only sharing for understanding.** calib_shift also grades a
+   findings report (claims about how the system works, each with a stated probability, checked against what was
+   planted). The shared-board swarm wrote a good report in all 4 runs (report scores 57, 42, 52, 48; 0 of 45 confident
+   claims false); the verified ledger scored 0 in all 3 (+49.9, interval +40 to +60, Holm p = 0.001). Its check
+   confirms that a number reproduces, not that the explanation is right. Adding a skeptic that must find a simpler
+   explanation before a finding is accepted (`swarm_ledger_adv`) raised the share of true claims from 58% to 90%
+   (Holm p ≈ 0.09) but missed in 1 of 3 runs. A single agent writes a good report in 2 of 6 runs. Neither design's
+   advantage carried over to catalyst_lab (preregistered prediction refuted).
+5. **Swarms of identical agents lose on coverage tasks**: they solve the same easy items and stall on the same hard
+   ones (reverse_engineer_v3: 52.3 isolated, 67.1 shared board, against 97.0 for the for-loop).
+6. **Reasoning effort rarely matters.** Low effort collapses only on silicon_isa (7.5 vs 80.5; it burns the probe
+   budget on blind sweeps) and beats high on superopt_v3 (150.5 vs 133.9).
+7. **A better-calibrated model is not a more careful analyst.** GLM-5.4 hallucinates far less than DeepSeek on
    AA-Omniscience (12% vs 64%), yet on calib_shift 41% of its confident claims were false (DeepSeek: about 15-19%).
-   Its verified-ledger swarm lifted its calibrator from 71.5 to 98.1 (n = 2).
-7. **Tasks an agent can check by itself saturate** within an hour for a single agent (spec ports, a RISC-V emulator,
+8. **Tasks an agent can check by itself saturate** within an hour for a single agent (spec ports, a RISC-V emulator,
    data analysis, a 12-bug KV store); causal_forensics and jq_full_blind are flat across methods.
-8. **Still open:** kestrel_cc (one compiler, 15 program types sharing code) — a for-loop over program types scored
-   84.7 against 77.2 for restarts ×4, but n = 1 and each run takes about a day.
+9. **Still open:** replication blocks for silicon_isa and detector_calibration are running; kestrel_cc's for-loop over
+   program types scored 84.7 against 77.2 for restarts ×4 (n = 1, about a day per run).
 
 ![Score by method](docs/charts/sep_scores.png)
 ![Score vs tokens](docs/charts/sep_efficiency.png)
@@ -92,9 +105,13 @@ the harness reached through a Unix socket, under a probe budget shared by the wh
 `docs/data/swarm_research_hydrogen_2026-12-06.md`.
 
 Measurement details that matter:
-- **Submitted-artifact metric.** Comparisons use the hidden score of the checkpoint a method would submit (best public
-  score), not the best hidden score across all checkpoints. The latter lets the hidden grader pick a swarm's best
-  agent: it inflated one old swarm result by 25 points.
+- **Submitted-artifact metric (prereg addendum 17).** Every run is scored by the hidden score of the artifact the
+  method itself shipped: `final_hidden_score`, graded last, after the method's own final selection
+  (`analyze_separation.submitted`). The previous metric, the hidden score of the checkpoint with the best *harness*
+  public score across the whole run (`analyze_separation.credited`), is reported as "credited" only: the harness's
+  public score is never rationed, so on tasks whose in-jail evaluator draws on a per-run budget it credited
+  multi-agent methods and restarts with a final selection they could not make. The best hidden score across all
+  checkpoints is a hidden-oracle selection and is used for diagnostics only.
 - **Active time.** Active time excludes grading. Since 2026-12-06 it also excludes waits on the shared-account spend
   governor.
 - **Shared budgets.** Probe budgets are per run, so multi-agent methods don't get one board per agent.

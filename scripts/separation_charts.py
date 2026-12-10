@@ -1,6 +1,7 @@
 """Separation charts (2026-12-06): per-task score / tokens / time by method, plus the cross-task effort contrasts.
 
-Metric: hidden score of the PUBLIC-selected checkpoint (what the method would submit), see analyze_separation.score.
+Metric (prereg addendum 17): hidden score of the artifact the method itself SUBMITTED (final_hidden_score, after its own
+final selection), see analyze_separation.submitted. The old public-selected-checkpoint metric is in site_runs.json as "credited".
 Intervals: mean +/- t(0.975, n-1) * sd / sqrt(n) (no interval when n < 2). Every run is also drawn as a dot.
 Method colour encodes family only (single agent / sequential fresh sessions / multi-agent); the method name is always
 on the axis, so identity never relies on colour. Palette validated with the dataviz skill's validator (light mode).
@@ -278,7 +279,7 @@ def main() -> None:
     chart_scores(summary, args.tasks, CHARTS / "sep_scores.png")
     chart_efficiency(summary, ["reverse_engineer_v3", "accel_kernels", "kestrel_cc"], CHARTS / "sep_efficiency.png")
     chart_effort(effort, CHARTS / "sep_effort.png")
-    (DATA / "separation.json").write_text(json.dumps({"metric": "public-selected hidden score", "tasks": summary,
+    (DATA / "separation.json").write_text(json.dumps({"metric": "submitted-artifact hidden score (addendum 17)", "tasks": summary,
                                                        "effort_contrasts": effort}, indent=1))
     print("wrote", CHARTS / "sep_scores.png", CHARTS / "sep_efficiency.png", CHARTS / "sep_effort.png")
 
