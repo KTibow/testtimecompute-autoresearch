@@ -489,3 +489,19 @@ The key's default budget requires >= 80% discount off the catalog price; `cc/cla
 Set a per-model cap for this key only: minDiscountPct 50 (max $0.05 / $0.25 per M). These failures are still excluded
 as infrastructure (no model output was graded), but they are reported as configuration-caused, not provider capacity.
 Cost impact: < $0.01 per Haiku run. MiniMax (20g) was checked: its failures were "no_capacity", not price.
+
+## Addendum 21 (2026-12-10 evening): token-matched best-of-k for DeepSeek on superopt_v3
+Motivation: a shared chart of team-of-10 vs single-agent gains across Claude generations; it does not show a
+compute-matched baseline. To place a cheap model on the same "multi-agent gain at equal compute" axis as Sonnet 5.5
+(addendum 20), add DeepSeek V4.1 Flash `reasoning:high` singles r4-r8 on superopt_v3 (n = 3 -> 8; ~$0.02 each), so
+best-of-k can be token-matched (k = 5-6 for board/notalk/restarts; subagents' 12.9x stays capped and flagged).
+Analysis: scripts/addendum20_status.py --model mv/deepseek-v4-1-flash-1017. Prediction: none; this fixes a baseline.
+Single-agent spread for DeepSeek (126-143) is far larger than Sonnet's (172-174), so best-of-k will rise with k.
+
+## Addendum 21a (2026-12-10 evening): provider "finish_reason: error" responses are infrastructure, not stops
+Found: calib_shift GLM-5.4 r5 ended after 2 calls because the provider returned a normal-looking response with
+finish_reason "error" and content "</think></arg_value>"; the harness read "no tool calls" as the agent choosing to
+stop and graded it 0. Rule from now on (harness/agent.py): such a response is retried up to 3 times; if it persists
+the session ends with stop_reason "api_error: provider returned finish_reason=error ...", which analysis treats as
+infrastructure (excluded and rerun, addendum 19d). A scan of every run directory found exactly one affected run
+(that GLM r5); it is moved to results/aborted_harness/ and rerun. Rule-level fix; no other score changes.

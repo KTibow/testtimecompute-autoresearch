@@ -282,6 +282,8 @@ class RunTracker:
         return summary
 
 
+PROVIDER_ERROR_RETRIES = 3  # extra attempts when a provider answers with finish_reason "error"
+
 SYSTEM_PROMPT_BASE = (
     "You are an autonomous research engineer working inside an offline git repository at `/workspace`.\n"
     "Work methodically: inspect the files, run `python3 eval_public.py` to understand the baseline, design and "
@@ -405,16 +407,23 @@ def run_agent_session(
 
         tracker.begin_llm()
         try:
-            resp = client.chat(
-                model,
-                messages,
-                reasoning_effort=reasoning_effort,
-                strict_reasoning=True,
-                tools=dispatcher.schemas,
-                max_tokens=65536,
-                max_retries=10,
-                session_id=session_id,
-            )
+            # A provider-side failure can arrive as a normal response with finish_reason "error" (e.g. GLM on cb/
+            # returned "</think></arg_value>"). Never treat that as the agent choosing to stop: retry the same call,
+            # and if it persists end the session as an infrastructure error (prereg addendum 21a).
+            for _attempt in range(PROVIDER_ERROR_RETRIES + 1):
+                resp = client.chat(
+                    model,
+                    messages,
+                    reasoning_effort=reasoning_effort,
+                    strict_reasoning=True,
+                    tools=dispatcher.schemas,
+                    max_tokens=65536,
+                    max_retries=10,
+                    session_id=session_id,
+                )
+                if resp.finish_reason != "error" or resp.tool_calls:
+                    break
+                tracker.record_llm(agent_id, resp, tag="provider_error")
         except SpendLimitExceeded as e:
             stop_reason = f"spend_limit: {e}"
             break
@@ -423,6 +432,10 @@ def run_agent_session(
             break
         finally:
             tracker.end_llm()
+        if resp.finish_reason == "error" and not resp.tool_calls:
+            stop_reason = (f"api_error: provider returned finish_reason=error {PROVIDER_ERROR_RETRIES + 1} times "
+                           f"(last content {str(resp.content)[:80]!r})")
+            break
 
         tracker.record_llm(agent_id, resp, tag="agent_turn")
         turn += 1

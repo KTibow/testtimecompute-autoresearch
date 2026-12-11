@@ -23,7 +23,7 @@ from analyze_separation import score  # noqa: E402
 NATURAL = ("natural", "natural_declined_continue", "context_cap")
 # Failures caused by the provider, not the model: excluded and rerun (prereg addendum 19d). Context-length errors are
 # the model's own limit and stay in, graded on the FINDINGS.json saved at the last checkpoint.
-INFRA_ERRORS = ("capacity_saturated", "rate_limit", "rate limit", "out of quota", "http 5", "overloaded",
+INFRA_ERRORS = ("finish_reason=error", "capacity_saturated", "rate_limit", "rate limit", "out of quota", "http 5", "overloaded",
                 "service unavailable", "timeout", "connection")  # context_cap = clean stop under the shared cap
 
 
