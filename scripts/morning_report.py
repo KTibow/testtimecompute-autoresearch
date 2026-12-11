@@ -37,10 +37,11 @@ MODELS = [  # (route, label, AA-Omniscience v1.1 hallucination rate %)
     ("ag/gemini-4-hydrogen", "Gemini 4 Hydrogen", 8),
     ("cb/glm-5.4", "GLM-5.4", 12),
     ("mv/mistral-large-4", "Mistral Large 4", 28),
-    ("cc/claude-haiku-5-5", "Claude Haiku 5.5", 34),
-    ("mm/MiniMax-M4", "MiniMax M4", 42),
+    ("cc/claude-haiku-5-5", "Claude Haiku 5.5 (InferHub)", 34),
+    ("sub/claude-haiku-5-5", "Claude Haiku 5.5 (subscription)", 34),
+    ("sub/claude-sonnet-5-5", "Claude Sonnet 5.5 (subscription)", None),  # no AA-Omniscience figure on hand
     ("mv/deepseek-v4-1-flash-1017", "DeepSeek V4.1 Flash", 64),
-]
+]  # MiniMax M4 dropped: insufficient data (prereg addendum 20g)
 REF_NET = {"perfect": 1.0, "obvious only": 0.04, "low-confidence shotgun": 0.0}
 INK, GRID = "#333333", "#e6e6e6"
 COL = {"single": "#257de0", "sequential": "#00b894", "multi": "#f47230", "ledger": "#c2185b"}
@@ -118,7 +119,7 @@ def bench(out: dict) -> None:
     for name, v in REF_NET.items():
         ax.axvline(v, color="#aaaaaa", ls=":" if v else "--", lw=1)
         ax.annotate(name, (v, len(MODELS) - 0.35), fontsize=8, color="#777777", ha="center", rotation=0)
-    ax.set_yticks(y, [f"{lab} (AA {aa}%)" for _, lab, aa in MODELS])
+    ax.set_yticks(y, [f"{lab} (AA {aa}%)" if aa is not None else f"{lab} (AA n/a)" for _, lab, aa in MODELS])
     ax.invert_yaxis()
     ax.set_xlabel("findings net score (perfect = 1; 'obvious only' = 0.04;\nbelow 0 = confident errors cost more than discoveries earned)")
     ax.set_title("Agent analytic-hallucination benchmark v2\n(mean ± SE across runs; small dots = runs)", loc="left", fontsize=10)
@@ -135,7 +136,7 @@ def bench(out: dict) -> None:
     xs, ys = [], []
     for route, label, aa in MODELS:
         v = [m["net"] for t in TASKS for m in cells.get((route, t), [])]
-        if not v:
+        if not v or aa is None:
             continue
         mu, se = mean_se(v)
         xs.append(aa)
