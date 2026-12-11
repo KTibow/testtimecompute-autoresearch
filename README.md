@@ -8,10 +8,23 @@ actually separate: reasoning effort, fresh sessions, orchestrated subagents and 
 > **Report:** [`docs/index.html`](docs/index.html) (GitHub Pages) &bull; **Charts:** [`docs/charts/sep_*.png`](docs/charts)
 > &bull; **Per-cell data:** [`docs/data/separation.json`](docs/data/separation.json)
 > **Results scored against predictions:** [`docs/RESULTS_discovery_swarms_2026-12-08.md`](docs/RESULTS_discovery_swarms_2026-12-08.md)
-> **Preregistrations (written before results; addenda 1-17):** [mine](docs/PREREG_separation_2026-12-05.md) &bull;
+> **Preregistrations (written before results; addenda 1-21b):** [mine](docs/PREREG_separation_2026-12-05.md) &bull;
 > [Gemini 4 Neon's](docs/PREREG_separation_neon_2026-12-05.md)
 > **Prior work we build on:** [Paradigm 3, *Swarms do not yet raise the roof*](https://paradigm3.org/research/swarms) &bull;
 > [Ord, *Swarm Scaling*](https://tobyord.com/writing/swarm-scaling)
+
+## New (2026-12-10/11)
+
+- **Agent analytic-hallucination benchmark v2** (7 model/route entries, 2 research tasks, independently audited):
+  [`docs/RESULTS_benchmark_v2_2026-12-11.md`](docs/RESULTS_benchmark_v2_2026-12-11.md). Mistral Large 4 overclaims by
+  far the most; Gemini 4 Hydrogen ranks first; the same model (Claude Haiku 5.5) scores about as differently on two
+  serving routes as different models do.
+- **Swarms vs best-of-k at equal compute** (DeepSeek V4.1 Flash and Claude Sonnet 5.5):
+  [`docs/RESULTS_discovery_swarms_2026-12-08.md`](docs/RESULTS_discovery_swarms_2026-12-08.md), sections from
+  2026-12-10. On interpreting fixed data, swarms add nothing over independent runs. On superopt_v3 (many independent
+  kernels) every multi-agent run beats every single run for Sonnet; for DeepSeek, isolated agents equal best-of-k, a
+  shared board adds a little, and the large gains come from carrying work forward (restarts, subagents). Per the
+  preregistered rule there is no general claim, because the two tasks disagree.
 
 ## What we found (2026-12-09)
 

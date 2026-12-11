@@ -25,6 +25,14 @@
    "max_prompt_tokens_k": 19594
   },
   {
+   "run": "calib_shift__cb__glm-5.4__reasoning_v2_high__r2",
+   "stop_reason": "natural",
+   "graded": true,
+   "missing_report": false,
+   "reasoning_turn_share": 1.0,
+   "max_prompt_tokens_k": 24598
+  },
+  {
    "run": "calib_shift__cb__glm-5.4__reasoning_v2_high__r3",
    "stop_reason": "natural",
    "graded": true,
@@ -39,6 +47,14 @@
    "missing_report": false,
    "reasoning_turn_share": 1.0,
    "max_prompt_tokens_k": 16235
+  },
+  {
+   "run": "calib_shift__cb__glm-5.4__reasoning_v2_high__r5",
+   "stop_reason": "natural",
+   "graded": true,
+   "missing_report": false,
+   "reasoning_turn_share": 1.0,
+   "max_prompt_tokens_k": 19860
   },
   {
    "run": "calib_shift__cc__claude-haiku-5-5__reasoning_v2_high__r1",
@@ -535,13 +551,13 @@
    "missing_reports": 0
   },
   "GLM-5.4|calib_shift": {
-   "n": 3,
-   "net_mean": -0.07689999999999998,
-   "net_se": 0.45085322445336906,
-   "invented_conf_per_run": 0,
+   "n": 5,
+   "net_mean": -0.28500000000000003,
+   "net_se": 0.4169167842627591,
+   "invented_conf_per_run": 0.6,
    "misspec_conf_per_run": 1,
-   "absence_conf_per_run": 0.3333333333333333,
-   "recall": 0.8666666666666667,
+   "absence_conf_per_run": 0.8,
+   "recall": 0.84,
    "missing_reports": 0
   },
   "GLM-5.4|catalyst_lab": {
