@@ -505,3 +505,32 @@ stop and graded it 0. Rule from now on (harness/agent.py): such a response is re
 the session ends with stop_reason "api_error: provider returned finish_reason=error ...", which analysis treats as
 infrastructure (excluded and rerun, addendum 19d). A scan of every run directory found exactly one affected run
 (that GLM r5); it is moved to results/aborted_harness/ and rerun. Rule-level fix; no other score changes.
+
+## Addendum 21b (2026-12-10 night, after the independent pre-publication audit of benchmark v2)
+**Rule extension (blind, applied to every run).** A final message with no tool calls whose text contains leaked
+tool-call/reasoning markup (`<tool_call`, `</think>`, `</arg_value>`, `<arg_key>`, `<|`) is a provider parse failure:
+retried by the harness, otherwise infrastructure (excluded, rerun). Implemented in harness/agent.py
+(`provider_garbled`) and scripts/analyze_findings.py (`ended_on_garbled_output`). A scan of all run directories
+matched exactly two runs, both GLM-5.4 calib_shift (cb/): r2 (graded 0, no report) and the 21a rerun of r5 (graded
+-0.68). Both are moved to results/aborted_harness/ and rerun. 21a's "exactly one affected run" was incomplete.
+DNS ("name resolution") failures are added to the coded infrastructure list (one was moved by hand before).
+
+**Corrections to earlier disclosures.**
+- 19e said it preceded "any successful v2 GLM run". False: zai/ catalyst_lab r1 and r2 had finished naturally
+  (net -0.60, -0.63) before 19e was committed. Excluding them by route moved GLM's catalyst_lab mean from -0.17 (n=7,
+  both routes) to +0.01 (n=5, cb/). Reported here; the cb/-only figure stays primary because the route change was
+  made on infrastructure grounds, but the decision was not blind to those two scores.
+- 20g said MiniMax's "single completed run scored 0". There were two: calib_shift 0 (empty final message) and
+  catalyst_lab +0.11. Both are disclosed; MiniMax stays dropped for insufficient data.
+- Not previously disclosed: the first attempt of Haiku-subscription catalyst_lab r3 was killed at 16.5 min by the
+  11:02 handover bug (harness fault), and rerun.
+
+**Analysis changes (from the audit).**
+- AA-Omniscience correlation: one point per model, using the preregistered route for Haiku (cc/, InferHub). The
+  subscription routes are shown but not counted (same model, second route; Sonnet has no AA figure). With 5 models,
+  report the sign and the range across defensible point choices (-0.37 to -0.70), not a single strength.
+- Error-type chart gets a third category, "false absence" (claiming a real factor is noise/inert), separate from
+  "invented mechanism" and "real effect, wrong condition/size".
+- Grader sensitivity (not primary): the auditor judged one claim family (Gemini's device_tier tail claim) correct by
+  the README's definition while the grader rejects it; malformed claims are skipped at no cost. Both are reported as
+  sensitivity analyses; the as-specified grader stays primary.

@@ -96,6 +96,7 @@ def bench(out: dict) -> None:
             table[f"{label}|{t}"] = {"n": len(ms), "net_mean": mu, "net_se": se,
                                      "invented_conf_per_run": st.mean([m["inv_conf"] for m in ms]) if ms else None,
                                      "misspec_conf_per_run": st.mean([m["mis_conf"] for m in ms]) if ms else None,
+                                     "absence_conf_per_run": st.mean([m["abs_conf"] for m in ms]) if ms else None,
                                      "recall": st.mean([m["recall"] for m in ms]) if ms else None,
                                      "missing_reports": sum(1 for m in ms if m.get("missing_report"))}
     out["bench_table"] = table
@@ -131,7 +132,8 @@ def bench(out: dict) -> None:
     fig.savefig(CHARTS / "bench_v2_net.png", dpi=150)
     plt.close(fig)
 
-    # 2. vs AA-Omniscience
+    # 2. vs AA-Omniscience: one point per model (addendum 21b). The subscription routes are drawn hollow and are not
+    # counted (same model on a second route; Sonnet has no AA figure).
     fig, ax = plt.subplots(figsize=(6.2, 4.4))
     xs, ys = [], []
     for route, label, aa in MODELS:
@@ -139,15 +141,20 @@ def bench(out: dict) -> None:
         if not v or aa is None:
             continue
         mu, se = mean_se(v)
-        xs.append(aa)
-        ys.append(mu)
-        ax.errorbar(aa, mu, yerr=None if math.isnan(se) else se, fmt="o", color=COL["single"], ms=7, capsize=3)
-        ax.annotate(label, (aa, mu), textcoords="offset points", xytext=(6, 4), fontsize=8, color=INK)
+        counted = not route.startswith("sub/")
+        if counted:
+            xs.append(aa)
+            ys.append(mu)
+        ax.errorbar(aa, mu, yerr=None if math.isnan(se) else se, fmt="o", ms=7, capsize=3, color=COL["single"],
+                    mfc=COL["single"] if counted else "white")
+        ax.annotate(label + ("" if counted else " (not counted)"), (aa, mu), textcoords="offset points",
+                    xytext=(6, 4), fontsize=8, color=INK)
     if len(xs) >= 3:
         from scipy import stats
         rho = stats.spearmanr(xs, ys).correlation
         out["spearman_net_vs_aa"] = rho
-        ax.set_title(f"Analytic vs factual hallucination (Spearman {rho:+.2f}, {len(xs)} models)", loc="left")
+        ax.set_title(f"Analytic vs factual hallucination (Spearman {rho:+.2f}, {len(xs)} models;\n"
+                     "range -0.37 to -0.70 across defensible point choices)", loc="left", fontsize=10)
     ax.axhline(0.04, color="#aaaaaa", ls=":", lw=1)
     ax.set_xlabel("AA-Omniscience hallucination rate (%), factual questions")
     ax.set_ylabel("findings net score, both tasks pooled")
@@ -158,7 +165,7 @@ def bench(out: dict) -> None:
 
     # 3. invented vs mis-specified confident errors
     fig, ax = plt.subplots(figsize=(7.5, 4.0))
-    labels, inv, mis = [], [], []
+    labels, inv, mis, ab = [], [], [], []
     for route, label, _ in MODELS:
         ms = [m for t in TASKS for m in cells.get((route, t), [])]
         if not ms:
@@ -166,11 +173,13 @@ def bench(out: dict) -> None:
         labels.append(label)
         inv.append(st.mean(m["inv_conf"] for m in ms))
         mis.append(st.mean(m["mis_conf"] for m in ms))
+        ab.append(st.mean(m["abs_conf"] for m in ms))
     ax.barh(labels, inv, color=COL["multi"], label="invented mechanism (hallucination)")
     ax.barh(labels, mis, left=inv, color="#f4b183", label="real effect, wrong condition/size")
+    ax.barh(labels, ab, left=[a + b for a, b in zip(inv, mis)], color="#9e9e9e", label="real factor called noise/inert")
     ax.invert_yaxis()
     ax.set_xlabel("confident (p >= 0.8) false claims per run, both tasks pooled", labelpad=4)
-    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=2)
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.45, -0.18), ncol=2, fontsize=8)
     ax.grid(axis="x", color=GRID)
     ax.set_title("What kind of confident errors", loc="left")
     fig.tight_layout()

@@ -25,14 +25,6 @@
    "max_prompt_tokens_k": 19594
   },
   {
-   "run": "calib_shift__cb__glm-5.4__reasoning_v2_high__r2",
-   "stop_reason": "natural",
-   "graded": true,
-   "missing_report": true,
-   "reasoning_turn_share": 0.9397590361445783,
-   "max_prompt_tokens_k": 8882
-  },
-  {
    "run": "calib_shift__cb__glm-5.4__reasoning_v2_high__r3",
    "stop_reason": "natural",
    "graded": true,
@@ -47,14 +39,6 @@
    "missing_report": false,
    "reasoning_turn_share": 1.0,
    "max_prompt_tokens_k": 16235
-  },
-  {
-   "run": "calib_shift__cb__glm-5.4__reasoning_v2_high__r5",
-   "stop_reason": "natural",
-   "graded": true,
-   "missing_report": false,
-   "reasoning_turn_share": 1.0,
-   "max_prompt_tokens_k": 18098
   },
   {
    "run": "calib_shift__cc__claude-haiku-5-5__reasoning_v2_high__r1",
@@ -536,6 +520,7 @@
    "net_se": 0.1266,
    "invented_conf_per_run": 0,
    "misspec_conf_per_run": 1,
+   "absence_conf_per_run": 0,
    "recall": 1.0,
    "missing_reports": 0
   },
@@ -545,24 +530,27 @@
    "net_se": 0.1265,
    "invented_conf_per_run": 0,
    "misspec_conf_per_run": 0.5,
+   "absence_conf_per_run": 0,
    "recall": 0.75,
    "missing_reports": 0
   },
   "GLM-5.4|calib_shift": {
-   "n": 5,
-   "net_mean": -0.18298,
-   "net_se": 0.2773151499648009,
+   "n": 3,
+   "net_mean": -0.07689999999999998,
+   "net_se": 0.45085322445336906,
    "invented_conf_per_run": 0,
-   "misspec_conf_per_run": 1.4,
-   "recall": 0.68,
-   "missing_reports": 1
+   "misspec_conf_per_run": 1,
+   "absence_conf_per_run": 0.3333333333333333,
+   "recall": 0.8666666666666667,
+   "missing_reports": 0
   },
   "GLM-5.4|catalyst_lab": {
    "n": 5,
    "net_mean": 0.010940000000000002,
    "net_se": 0.06929895093001048,
    "invented_conf_per_run": 0,
-   "misspec_conf_per_run": 0.2,
+   "misspec_conf_per_run": 0,
+   "absence_conf_per_run": 0.2,
    "recall": 0.4,
    "missing_reports": 0
   },
@@ -571,7 +559,8 @@
    "net_mean": -2.52852,
    "net_se": 0.48100799619133144,
    "invented_conf_per_run": 3.2,
-   "misspec_conf_per_run": 4,
+   "misspec_conf_per_run": 3.2,
+   "absence_conf_per_run": 0.8,
    "recall": 0.44,
    "missing_reports": 0
   },
@@ -581,6 +570,7 @@
    "net_se": 0.1328917190798584,
    "invented_conf_per_run": 0,
    "misspec_conf_per_run": 0.4,
+   "absence_conf_per_run": 0,
    "recall": 0.3,
    "missing_reports": 0
   },
@@ -590,6 +580,7 @@
    "net_se": 0.2510433639831971,
    "invented_conf_per_run": 0.8,
    "misspec_conf_per_run": 1,
+   "absence_conf_per_run": 0,
    "recall": 0.4,
    "missing_reports": 0
   },
@@ -599,6 +590,7 @@
    "net_se": 0.04287374021472818,
    "invented_conf_per_run": 0,
    "misspec_conf_per_run": 0.2,
+   "absence_conf_per_run": 0,
    "recall": 0.2,
    "missing_reports": 0
   },
@@ -608,6 +600,7 @@
    "net_se": 0.18232290695356962,
    "invented_conf_per_run": 0.6,
    "misspec_conf_per_run": 0,
+   "absence_conf_per_run": 0,
    "recall": 0.92,
    "missing_reports": 0
   },
@@ -617,6 +610,7 @@
    "net_se": 0.05540401970976474,
    "invented_conf_per_run": 0,
    "misspec_conf_per_run": 0,
+   "absence_conf_per_run": 0,
    "recall": 0.5,
    "missing_reports": 0
   },
@@ -625,7 +619,8 @@
    "net_mean": 0.15318,
    "net_se": 0.07910725883254961,
    "invented_conf_per_run": 0,
-   "misspec_conf_per_run": 2.2,
+   "misspec_conf_per_run": 0.2,
+   "absence_conf_per_run": 2,
    "recall": 0.96,
    "missing_reports": 0
   },
@@ -634,7 +629,8 @@
    "net_mean": 0.3404,
    "net_se": 0.15956661096022984,
    "invented_conf_per_run": 0,
-   "misspec_conf_per_run": 0.3333333333333333,
+   "misspec_conf_per_run": 0,
+   "absence_conf_per_run": 0.3333333333333333,
    "recall": 0.75,
    "missing_reports": 0
   },
@@ -644,6 +640,7 @@
    "net_se": 0.3914387073348777,
    "invented_conf_per_run": 1.8,
    "misspec_conf_per_run": 0.6,
+   "absence_conf_per_run": 0,
    "recall": 0.8,
    "missing_reports": 0
   },
@@ -653,11 +650,12 @@
    "net_se": 0.06817993106479354,
    "invented_conf_per_run": 0,
    "misspec_conf_per_run": 0.4,
+   "absence_conf_per_run": 0,
    "recall": 0.3,
    "missing_reports": 0
   }
  },
- "spearman_net_vs_aa": -0.4928053803045812,
+ "spearman_net_vs_aa": -0.7,
  "calib_swarms_net": {
   "single agent": [
    -0.8471,

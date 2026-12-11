@@ -60,3 +60,26 @@ def test_analysis_excludes_provider_error_runs():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     assert any(k in "api_error: provider returned finish_reason=error 4 times".lower() for k in mod.INFRA_ERRORS)
+
+
+class _Garble(_Script):
+    def chat(self, model, messages, **kw):
+        self.n += 1
+        if self.n == 1:
+            call = {"id": "c1", "type": "function",
+                    "function": {"name": "write_file", "arguments": '{"path": "a.txt", "content": "7\\n"}'}}
+            return _resp(model, "", [call], "tool_calls")
+        return _resp(model, "<tool_call>(err.whether).exists.alloc", [], "stop")
+
+
+def test_garbled_final_message_is_infrastructure(tmp_path):
+    res, client = _run(tmp_path, _Garble([]))
+    assert res["stop_reason"].startswith("api_error: provider returned finish_reason=error or garbled markup")
+    assert client.n == 1 + PROVIDER_ERROR_RETRIES + 1
+
+
+def test_plain_final_summary_is_not_garbled():
+    from ttc_autoresearch.harness.agent import provider_garbled
+    assert not provider_garbled("Done. Verified score 98.1; FINDINGS.json written.", "stop", False)
+    assert provider_garbled("x</think>y", "stop", False)
+    assert not provider_garbled("<tool_call>", "tool_calls", True)

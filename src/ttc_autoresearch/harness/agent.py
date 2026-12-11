@@ -282,7 +282,17 @@ class RunTracker:
         return summary
 
 
-PROVIDER_ERROR_RETRIES = 3  # extra attempts when a provider answers with finish_reason "error"
+PROVIDER_ERROR_RETRIES = 3  # extra attempts when a provider answers with finish_reason "error" or garbled markup
+# Tool-call / reasoning markup that leaked into a final text message means the provider's output parser failed
+# (e.g. GLM on cb/: "<tool_call>(err.whether).exists.alloc..."), not that the agent chose to stop (addendum 21b).
+GARBLE_MARKERS = ("<tool_call", "</think>", "</arg_value>", "<arg_key>", "<|")
+
+
+def provider_garbled(content: str | None, finish_reason: str | None, has_tool_calls: bool) -> bool:
+    if has_tool_calls:
+        return False
+    return finish_reason == "error" or any(m in (content or "") for m in GARBLE_MARKERS)
+
 
 SYSTEM_PROMPT_BASE = (
     "You are an autonomous research engineer working inside an offline git repository at `/workspace`.\n"
@@ -421,7 +431,7 @@ def run_agent_session(
                     max_retries=10,
                     session_id=session_id,
                 )
-                if resp.finish_reason != "error" or resp.tool_calls:
+                if not provider_garbled(resp.content, resp.finish_reason, bool(resp.tool_calls)):
                     break
                 tracker.record_llm(agent_id, resp, tag="provider_error")
         except SpendLimitExceeded as e:
@@ -432,9 +442,9 @@ def run_agent_session(
             break
         finally:
             tracker.end_llm()
-        if resp.finish_reason == "error" and not resp.tool_calls:
-            stop_reason = (f"api_error: provider returned finish_reason=error {PROVIDER_ERROR_RETRIES + 1} times "
-                           f"(last content {str(resp.content)[:80]!r})")
+        if provider_garbled(resp.content, resp.finish_reason, bool(resp.tool_calls)):
+            stop_reason = (f"api_error: provider returned finish_reason=error or garbled markup "
+                           f"{PROVIDER_ERROR_RETRIES + 1} times (last content {str(resp.content)[:80]!r})")
             break
 
         tracker.record_llm(agent_id, resp, tag="agent_turn")
