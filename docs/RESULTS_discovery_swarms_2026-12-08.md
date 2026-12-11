@@ -334,3 +334,18 @@ conclusion changes. Missing baseline: one single agent given k x the tokens (sin
 
 Caveats: one model per route, n = 2-5 per arm, one engineering task with headroom; reverse_engineer_v3 is at ceiling
 for Sonnet. The swarm submission rule was fixed in addendum 20 before any Sonnet swarm finished.
+
+### Addendum 21 result: DeepSeek on superopt_v3 at token-matched best-of-k (2026-12-10 night)
+DeepSeek single runs (n = 8): 126.4, 142.9, 132.4, 146.2, 127.7, 142.3, 150.2, 149.3 (spread 24, vs Sonnet's 1.5).
+
+| method (n) | tokens vs single | method score | best-of-k singles (k) | gain |
+|---|---|---|---|---|
+| swarm_notalk_4 (2), isolated agents | 5.7x | 150.4 | 149.8 (6) | +0.6 |
+| swarm_rogue_board_4 (2) | 5.2x | 154.1 | 149.4 (5) | +4.6 (was +11.2 vs a capped k=3) |
+| restarts_4 (3), one agent continuing in fresh sessions | 4.8x | 168.3 | 149.4 (5) | +18.8 |
+| subagents_4 (3) | 12.6x | 170.1 | 150.2 (8, capped from 13) | +20.0 |
+
+Reading: an isolated swarm is equivalent to best-of-k (sanity check passes); a shared board adds a little; the large gain
+comes from carrying work forward (restarts, a single agent, +18.8) and from decomposition (subagents). For Sonnet the
+same order holds where measured (subagents +8.5 > board +6.1); Sonnet restarts/notalk were not run, so its
+communication share is unmeasured. Descriptive (n = 2-3 per method).
