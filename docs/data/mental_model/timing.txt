@@ -1,0 +1,47 @@
+== reverse_engineer_v3 | deepseek-v4-1-flash-1017 | single: score 51.7, 47 min
+   continue_4             n=2 score   59.9  tokens  1.9x  time  0.8x  (  39 min, range 37-40)
+   restarts_4             n=2 score   82.3  tokens  3.3x  time  3.3x  ( 158 min, range 96-219)
+   itemloop_all           n=2 score   97.0  tokens  2.6x  time  2.2x  ( 106 min, range 99-113)
+   wf_scout_loop          n=2 score   97.5  tokens  4.8x  time  3.5x  ( 164 min, range 158-171)
+   subagents_4            n=2 score  100.0  tokens  4.9x  time  3.0x  ( 142 min, range 99-184)
+   swarm_notalk_4         n=2 score   60.2  tokens  3.3x  time  1.3x  (  62 min, range 61-63)
+   swarm_rogue_board_4    n=2 score   67.1  tokens  3.5x  time  1.3x  (  61 min, range 39-83)
+== superopt_v3 | deepseek-v4-1-flash-1017 | single: score 139.7, 36 min
+   restarts_4             n=3 score  168.3  tokens  4.8x  time  3.9x  ( 138 min, range 120-162)
+   itemloop_all           n=3 score  168.2  tokens  7.5x  time  5.6x  ( 202 min, range 177-220)
+   subagents_4            n=3 score  170.1  tokens 12.6x  time  3.6x  ( 128 min, range 110-150)
+   swarm_notalk_4         n=2 score  150.4  tokens  5.7x  time  1.7x  (  61 min, range 60-61)
+   swarm_rogue_board_4    n=2 score  154.1  tokens  5.2x  time  1.5x  (  52 min, range 52-52)
+== superopt_v3 | claude-sonnet-5-5 | single: score 172.9, 42 min
+   subagents_4            n=2 score  182.1  tokens  3.9x  time  2.1x  (  88 min, range 74-102)
+   swarm_rogue_board_4    n=3 score  179.6  tokens  2.8x  time  1.1x  (  45 min, range 34-61)
+== accel_kernels | deepseek-v4-1-flash-1017 | single: score 75.2, 76 min
+   restarts_4             n=2 score   93.6  tokens  3.1x  time  2.3x  ( 175 min, range 114-236)
+   itemloop_all           n=2 score   98.1  tokens  4.7x  time  4.5x  ( 344 min, range 329-358)
+   subagents_4            n=2 score   98.9  tokens  8.2x  time  3.5x  ( 264 min, range 207-321)
+== riscv_emu_blind | deepseek-v4-1-flash-1017 | single: score 84.1, 81 min
+   restarts_4             n=2 score   97.8  tokens  2.3x  time  3.3x  ( 267 min, range 264-270)
+   subagents_4            n=2 score   93.7  tokens  3.8x  time  2.4x  ( 192 min, range 172-211)
+== kestrel_cc | deepseek-v4-1-flash-1017 | single: score 69.7, 64 min
+   restarts_4             n=2 score   77.2  tokens  2.7x  time  6.8x  ( 432 min, range 402-463)
+   itemloop_all           n=2 score   80.1  tokens  6.1x  time 16.0x  (1019 min, range 693-1344)
+   subagents_4            n=2 score   74.3  tokens  1.0x  time  1.8x  ( 117 min, range 95-138)
+   swarm_rogue_board_4    n=2 score   74.2  tokens  2.8x  time  1.2x  (  76 min, range 74-77)
+== silicon_isa | deepseek-v4-1-flash-1017 | single: score 80.5, 59 min
+   restarts_4             n=4 score   96.3  tokens  3.4x  time  2.7x  ( 157 min, range 120-201)
+   swarm_notalk_4         n=3 score   80.2  tokens  2.4x  time  0.7x  (  42 min, range 33-58)
+   swarm_rogue_board_4    n=3 score   66.0  tokens  2.4x  time  0.6x  (  34 min, range 30-39)
+   swarm_ledger_4_*       n=3 score   69.1  tokens  3.5x  time  1.5x  (  88 min, range 51-134)
+== catalyst_lab | deepseek-v4-1-flash-1017 | single: score 44.4, 26 min
+   restarts_4             n=4 score   46.2  tokens  4.9x  time  4.1x  ( 105 min, range 67-131)
+   swarm_notalk_4         n=3 score   49.7  tokens  5.2x  time  1.1x  (  29 min, range 26-35)
+   swarm_rogue_board_4    n=3 score   50.5  tokens  3.8x  time  0.7x  (  19 min, range 15-20)
+   swarm_ledger_4_*       n=6 score   56.6  tokens  4.6x  time  2.0x  (  51 min, range 19-96)
+== calib_shift | deepseek-v4-1-flash-1017 | single: score 89.3, 52 min
+   restarts_4             n=4 score   96.5  tokens  3.8x  time  2.3x  ( 117 min, range 86-136)
+   swarm_notalk_4         n=3 score   92.3  tokens  5.0x  time  0.8x  (  41 min, range 28-53)
+   swarm_rogue_board_4    n=6 score   97.4  tokens  5.0x  time  1.3x  (  68 min, range 27-142)
+   swarm_ledger_4_*       n=6 score   93.9  tokens  3.9x  time  1.6x  (  85 min, range 31-158)
+== reverse_engineer_v3 | claude-sonnet-5-5 | single: score 96.4, 23 min
+   subagents_4            n=2 score  100.0  tokens  1.1x  time  0.8x  (  20 min, range 20-20)
+   swarm_rogue_board_4    n=2 score  100.0  tokens  2.4x  time  0.6x  (  14 min, range 13-15)

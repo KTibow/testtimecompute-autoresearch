@@ -15,6 +15,11 @@ actually separate: reasoning effort, fresh sessions, orchestrated subagents and 
 
 ## New (2026-12-10/11)
 
+- **Mental model and negative results (post-hoc, not preregistered):**
+  [`docs/RESULTS_mental_model_2026-12-11.md`](docs/RESULTS_mental_model_2026-12-11.md). Picking the output is free
+  when checking is free and loses 8-34 points for multi-agent methods when checks are rationed. Per token, swarms are
+  dominated in 5 of 14 task/model cells, tied in 7 and ahead in 2. They are never dominated per hour, and nothing is
+  settled at n = 2-3. The doc ends with a frank account of what went wrong in how the agenda was driven.
 - **Agent analytic-hallucination benchmark v2** (7 model/route entries, 2 research tasks, independently audited):
   [`docs/RESULTS_benchmark_v2_2026-12-11.md`](docs/RESULTS_benchmark_v2_2026-12-11.md). Mistral Large 4 overclaims by
   far the most; Gemini 4 Hydrogen ranks first; the same model (Claude Haiku 5.5) scores about as differently on two

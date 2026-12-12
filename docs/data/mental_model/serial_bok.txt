@@ -1,0 +1,71 @@
+== accel_kernels: single n=4 mean 75.2 sd 2.3
+   itemloop_all           n=2  4.7x  best-of-4*   78.0 | method   98.1 |  +20.0   runs [98.4, 97.8]
+   restarts_4             n=2  3.1x  best-of-3    77.7 | method   93.6 |  +15.9   runs [93.3, 94.0]
+== calib_shift: single n=8 mean 89.3 sd 14.1
+   restarts_4             n=4  3.8x  best-of-4    97.1 | method   96.5 |   -0.6   runs [94.3, 96.7, 95.8, 99.2]
+== catalyst_lab: single n=8 mean 44.4 sd 13.7
+   restarts_4             n=4  4.9x  best-of-5    59.6 | method   46.2 |  -13.5   runs [34.2, 43.8, 39.1, 67.5]
+== causal_forensics: single n=4 mean 88.6 sd 2.3
+   restarts_4             n=2  3.5x  best-of-3    87.6 | method   92.2 |   +4.5   runs [93.9, 90.4]
+== circuit_synth: single n=4 mean 70.3 sd 1.8
+   continue_2             n=1  2.0x  best-of-2    71.7 | method   74.0 |   +2.4   runs [74.0]
+   continue_2_elow        n=2  1.1x  best-of-1    70.3 | method   71.0 |   +0.7   runs [70.5, 71.6]
+   continue_2_emax        n=1  3.0x  best-of-3    72.4 | method   78.2 |   +5.8   runs [78.2]
+   continue_4             n=1  1.9x  best-of-2    71.7 | method   78.9 |   +7.2   runs [78.9]
+   restarts_2             n=1  2.3x  best-of-2    71.7 | method   79.9 |   +8.2   runs [79.9]
+   restarts_2_elow        n=2  1.6x  best-of-2    71.7 | method   77.8 |   +6.1   runs [79.8, 75.8]
+   restarts_2_emax        n=2  3.4x  best-of-3    72.4 | method   79.1 |   +6.7   runs [78.2, 80.0]
+   restarts_4             n=1  4.9x  best-of-4*   72.8 | method   80.8 |   +8.0   runs [80.8]
+   restarts_handoff_2     n=1  1.8x  best-of-2    71.7 | method   78.2 |   +6.5   runs [78.2]
+   restarts_handoff_4     n=1  4.4x  best-of-4    72.8 | method   81.0 |   +8.2   runs [81.0]
+== detector_calibration: single n=6 mean 52.5 sd 19.2
+   restarts_4             n=4  4.2x  best-of-4    76.0 | method   32.6 |  -43.5   runs [24.7, 42.3, 42.4, 20.9]
+== jq_full_blind: single n=4 mean 80.8 sd 2.4
+   restarts_4             n=2  3.2x  best-of-3    78.4 | method   81.0 |   +2.6   runs [80.7, 81.3]
+== jq_port: single n=2 mean 92.1 sd 0.7
+   continue_2             n=1  1.3x  best-of-1    92.1 | method   90.3 |   -1.8   runs [90.3]
+   restarts_2             n=1  1.4x  best-of-1    92.1 | method   92.3 |   +0.1   runs [92.3]
+== kestrel_cc: single n=2 mean 69.7 sd 7.3
+   itemloop_all           n=2  6.1x  best-of-2*   77.1 | method   80.1 |   +3.0   runs [84.7, 75.5]
+   restarts_4             n=2  2.7x  best-of-2*   77.1 | method   77.2 |   +0.1   runs [73.7, 80.7]
+== reverse_engineer_v3: single n=4 mean 51.7 sd 4.7
+   continue_2             n=2  1.4x  best-of-1    51.7 | method   55.0 |   +3.3   runs [55.3, 54.8]
+   continue_4             n=2  1.9x  best-of-2    55.1 | method   59.9 |   +4.8   runs [65.9, 53.8]
+   itemloop_4             n=2  2.4x  best-of-2    55.1 | method   75.7 |  +20.6   runs [62.5, 88.8]
+   itemloop_all           n=2  2.6x  best-of-3    56.1 | method   97.0 |  +40.9   runs [100.0, 93.9]
+   restarts_2             n=2  1.4x  best-of-1    51.7 | method   57.5 |   +5.8   runs [54.2, 60.8]
+   restarts_4             n=2  3.3x  best-of-3    56.1 | method   82.3 |  +26.2   runs [88.8, 75.7]
+   wf_scout_loop          n=2  4.8x  best-of-4*   56.7 | method   97.5 |  +40.8   runs [95.0, 100.0]
+   wf_scout_verify        n=2  4.5x  best-of-4    56.7 | method  100.0 |  +43.3   runs [100.0, 100.0]
+== riscv_emu_blind: single n=4 mean 84.1 sd 13.6
+   restarts_4             n=2  2.3x  best-of-2    75.7 | method   97.8 |  +22.0   runs [97.8, 97.8]
+== silicon_isa: single n=6 mean 80.5 sd 19.0
+   restarts_4             n=4  3.4x  best-of-3    95.5 | method   96.3 |   +0.9   runs [98.0, 99.0, 91.9, 96.4]
+== spectral_compress: single n=4 mean 94.4 sd 0.9
+   continue_2             n=1  1.1x  best-of-1    94.4 | method   95.6 |   +1.1   runs [95.6]
+   continue_2_elow        n=2  1.0x  best-of-1    94.4 | method   94.8 |   +0.3   runs [94.1, 95.5]
+   continue_2_emax        n=2  2.8x  best-of-3    95.4 | method   97.7 |   +2.3   runs [96.5, 98.9]
+   continue_4             n=1  3.8x  best-of-4    95.5 | method   97.3 |   +1.8   runs [97.3]
+   restarts_2             n=1  1.5x  best-of-1    94.4 | method   95.4 |   +1.0   runs [95.4]
+   restarts_2_elow        n=3  1.5x  best-of-1    94.4 | method   96.8 |   +2.3   runs [97.2, 96.3, 96.8]
+   restarts_2_emax        n=2  3.2x  best-of-3    95.4 | method   99.1 |   +3.7   runs [98.4, 99.9]
+   restarts_4             n=1  4.5x  best-of-4    95.5 | method  104.3 |   +8.8   runs [104.3]
+   restarts_handoff_2     n=2  1.9x  best-of-2    95.0 | method   97.9 |   +2.9   runs [95.6, 100.3]
+   restarts_handoff_4     n=1  4.0x  best-of-4    95.5 | method   98.6 |   +3.1   runs [98.6]
+== superopt_v3: single n=8 mean 139.7 sd 8.9
+   continue_2             n=2  1.1x  best-of-1   139.7 | method  138.6 |   -1.1   runs [137.1, 140.0]
+   itemloop_all           n=3  7.5x  best-of-7   150.1 | method  168.2 |  +18.2   runs [166.6, 165.1, 173.0]
+   restarts_2             n=1  2.2x  best-of-2   145.3 | method  135.7 |   -9.6   runs [135.7]
+   restarts_4             n=3  4.8x  best-of-5   149.4 | method  168.3 |  +18.8   runs [175.2, 162.2, 167.5]
+== vliw_kernel: single n=4 mean 96.4 sd 2.0
+   continue_2             n=2  1.5x  best-of-2    97.6 | method   97.8 |   +0.2   runs [97.3, 98.4]
+   continue_2_elow        n=3  1.0x  best-of-1    96.4 | method   96.4 |   -0.0   runs [92.4, 99.0, 97.8]
+   continue_2_emax        n=3  0.9x  best-of-1    96.4 | method   98.6 |   +2.1   runs [100.3, 97.8, 97.7]
+   continue_4             n=2  1.5x  best-of-2    97.6 | method   95.5 |   -2.1   runs [92.1, 98.9]
+   restarts_2             n=2  1.5x  best-of-2    97.6 | method   96.5 |   -1.2   runs [95.2, 97.7]
+   restarts_2_elow        n=3  1.6x  best-of-2    97.6 | method   98.1 |   +0.5   runs [97.9, 98.7, 97.9]
+   restarts_2_emax        n=2  1.9x  best-of-2    97.6 | method   98.1 |   +0.4   runs [93.8, 102.3]
+   restarts_4             n=2  2.8x  best-of-3    97.7 | method   98.6 |   +0.9   runs [98.8, 98.4]
+   restarts_handoff_2     n=2  2.0x  best-of-2    97.6 | method   99.5 |   +1.9   runs [98.9, 100.2]
+   restarts_handoff_4     n=2  3.8x  best-of-4    97.8 | method   99.4 |   +1.7   runs [100.1, 98.8]
+[('natural', 109)]
